@@ -57,7 +57,7 @@ interface BubbleProps {
 export default function Bubble(props: BubbleProps) {
   const { data } = props;
   const {
-    date,
+    timestamp,
     user,
     message,
     first = false,
@@ -92,7 +92,7 @@ export default function Bubble(props: BubbleProps) {
       <Box flexGrow={1} sx={{ textAlign: mine ? '-webkit-right' : 'left' }}>
         <Stack direction='column'>
           <UserLabel user={user} first={first} />
-          <Tooltip title={date.toUTCString()}>
+          <Tooltip title={timestamp}>
             <Box
               component='p'
               className={classes}

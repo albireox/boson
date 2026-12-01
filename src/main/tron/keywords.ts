@@ -48,10 +48,17 @@ export default function parseLine(
   if (!lineMatched || !lineMatched.groups) return [null, []];
 
   if (lineMatched.groups.keywords) {
-    const matchedKeywords = lineMatched.groups.keywords;
+    const payload = lineMatched.groups.keywords;
+    // Chat text can contain the delimiters used by ordinary actor keywords.
+    const chat =
+      lineMatched.groups.sender === 'msg'
+        ? payload.match(/^msg\s*=\s*([^,;]+),\s*"((?:[^"\\]|\\.)*)"\s*(?:;\s*|$)/)
+        : null;
+    const matchedKeywords = chat ? payload.slice(chat[0].length) : payload;
 
-    const keywords = matchedKeywords
-      .split(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/)
+    const keywords = (matchedKeywords
+      ? matchedKeywords.split(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/)
+      : [])
       .map((kw: string) => {
         let key: string;
         let values: string;
@@ -91,6 +98,19 @@ export default function parseLine(
         };
         return keyword;
       });
+
+    if (chat) {
+      keywords.unshift({
+        name: 'msg',
+        sender: lineMatched.groups.sender,
+        commander: lineMatched.groups.commander,
+        values: [chat[1].trim(), chat[2].replace(/\\(["\\])/g, '$1')],
+        isCurrent: true,
+        isGenuine: true,
+        timestamp: Date.now(),
+        replyCode: lineMatched.groups.code,
+      });
+    }
 
     return [lineMatched, keywords];
   }
