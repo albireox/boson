@@ -168,6 +168,20 @@ const ElectronAPI = {
     listFiles: async (): Promise<{ filePaths: string[] }> =>
       ipcRenderer.invoke('dialog:list-files'),
   },
+  scripts: {
+    open(kind: 'commands' | 'grid'): Promise<{ path: string; text: string } | null> {
+      return ipcRenderer.invoke('scripts:open', kind);
+    },
+    saveCommands(text: string, saveAs: boolean): Promise<string | null> {
+      return ipcRenderer.invoke('scripts:save-commands', text, saveAs);
+    },
+    createPointingData(name: string, header: string): Promise<string | null> {
+      return ipcRenderer.invoke('scripts:create-pointing-data', name, header);
+    },
+    appendPointingData(row: string): Promise<void> {
+      return ipcRenderer.invoke('scripts:append-pointing-data', row);
+    },
+  },
 };
 
 contextBridge.exposeInMainWorld('electron', ElectronAPI);

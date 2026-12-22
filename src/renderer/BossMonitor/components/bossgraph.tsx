@@ -413,7 +413,7 @@ export default function BOSSTemperatureMonitor() {
           yAxis={[
             {
               min: 0.1,
-              max: 12,
+              max: 15,
               label: "Ln2 Pressure",
             },
           ]}

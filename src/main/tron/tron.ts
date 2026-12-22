@@ -21,6 +21,7 @@ import Command from './command';
 import parseLine from './keywords';
 import Reply from './reply';
 import {
+  CommandStatus,
   ConnectionStatus,
   Keyword,
   ReplyCode,
@@ -122,6 +123,14 @@ export class TronConnection {
 
   set status(value: ConnectionStatus) {
     this.connectionStatus = value;
+    if (value & ConnectionStatus.Disconnected) {
+      this.commands.forEach((command) => {
+        if (!command.isDone()) {
+          command.status = CommandStatus.Failed;
+          command.lock?.disable();
+        }
+      });
+    }
     webContents
       .getAllWebContents()
       .map((wc) => wc.send('tron:connection-status', value));

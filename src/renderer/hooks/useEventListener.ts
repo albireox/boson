@@ -16,7 +16,7 @@ export default function useEventListener(
   handler: (...args: any[]) => void,
   removeAllListeners = false
 ) {
-  const savedHandler = React.useRef<(...args: any[]) => void>();
+  const savedHandler = React.useRef(handler);
   // Update ref.current value if handler changes.
   // This allows our effect below to always get latest handler ...
   // ... without us needing to pass it in effect deps array ...
@@ -29,16 +29,8 @@ export default function useEventListener(
     if (removeAllListeners)
       window.electron.ipcRenderer.removeAllListeners(eventName);
 
-    const eventListener = (...args: any[]) => {
-      if (!savedHandler || !savedHandler.current) return {};
-      return savedHandler.current(...args);
-    };
-
-    // Add event listener
-    window.electron.ipcRenderer.on(eventName, eventListener);
-
-    // Remove event listener on cleanup
-    return () =>
-      window.electron.ipcRenderer.removeListener(eventName, eventListener);
+    return window.electron.ipcRenderer.on(eventName, (...args: any[]) => {
+      savedHandler.current(...args);
+    });
   }, [eventName, removeAllListeners]);
 }

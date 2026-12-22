@@ -15,6 +15,20 @@ interface DarwinMenuItemConstructorOptions extends MenuItemConstructorOptions {
   submenu?: DarwinMenuItemConstructorOptions[] | Menu;
 }
 
+const scriptsMenu: MenuItemConstructorOptions = {
+  label: 'Scripts',
+  submenu: [
+    { label: 'Run Commands', click: () => createWindow('run_commands') },
+    {
+      label: 'Engineering',
+      submenu: [
+        { label: 'Loop Commands', click: () => createWindow('loop_commands') },
+        { label: 'Pointing Data', click: () => createWindow('pointing_data') },
+      ],
+    },
+  ],
+};
+
 export default class MenuBuilder {
   mainWindow: BrowserWindow;
 
@@ -283,6 +297,7 @@ export default class MenuBuilder {
       subMenuTools,
       subMenuTCC,
       subMenuInstr,
+      scriptsMenu,
       subMenuWindow,
     ];
   }
@@ -349,6 +364,6 @@ export default class MenuBuilder {
       },
     ];
 
-    return templateDefault;
+    return [...templateDefault, scriptsMenu];
   }
 }

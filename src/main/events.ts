@@ -7,6 +7,8 @@
 
 import { exec } from 'child_process';
 import { randomUUID } from 'crypto';
+import { appendFile, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import {
   app,
   BrowserWindow,
@@ -15,6 +17,7 @@ import {
   MessageBoxOptions,
   safeStorage,
   shell,
+  WebContents,
 } from 'electron';
 import { promisify } from 'util';
 import { createWindow } from './main';
@@ -235,5 +238,59 @@ export default function loadEvents() {
       filters: [{ name: 'Sounds', extensions: ['wav', 'mp3'] }],
     });
     return selection;
+  });
+
+  const commandFiles = new WeakMap<WebContents, string>();
+  const pointingFiles = new WeakMap<WebContents, string>();
+
+  ipcMain.handle('scripts:open', async ({ sender }, kind: 'commands' | 'grid') => {
+    const parent = BrowserWindow.fromWebContents(sender);
+    if (!parent || (kind !== 'commands' && kind !== 'grid')) return null;
+    const selection = await dialog.showOpenDialog(parent, {
+      title: kind === 'commands' ? 'Open command file' : 'Open azimuth/altitude grid',
+      properties: ['openFile'],
+    });
+    if (selection.canceled) return null;
+    const [path] = selection.filePaths;
+    const text = await readFile(path, 'utf8');
+    if (kind === 'commands') commandFiles.set(sender, path);
+    return { path, text };
+  });
+
+  ipcMain.handle('scripts:save-commands', async ({ sender }, text: string, saveAs: boolean) => {
+    const parent = BrowserWindow.fromWebContents(sender);
+    if (!parent) return null;
+    let path = commandFiles.get(sender);
+    if (!path || saveAs) {
+      const selection = await dialog.showSaveDialog(parent, {
+        title: 'Save command file',
+        defaultPath: path,
+      });
+      if (selection.canceled || !selection.filePath) return null;
+      path = selection.filePath;
+    }
+    await writeFile(path, text, 'utf8');
+    commandFiles.set(sender, path);
+    return path;
+  });
+
+  ipcMain.handle('scripts:create-pointing-data', async ({ sender }, name: string, header: string) => {
+    const parent = BrowserWindow.fromWebContents(sender);
+    if (!parent) return null;
+    const selection = await dialog.showSaveDialog(parent, {
+      title: 'Save pointing data',
+      defaultPath: join(app.getPath('documents'), name),
+      filters: [{ name: 'Pointing data', extensions: ['dat'] }],
+    });
+    if (selection.canceled || !selection.filePath) return null;
+    await writeFile(selection.filePath, header, 'utf8');
+    pointingFiles.set(sender, selection.filePath);
+    return selection.filePath;
+  });
+
+  ipcMain.handle('scripts:append-pointing-data', async ({ sender }, row: string) => {
+    const path = pointingFiles.get(sender);
+    if (!path) throw new Error('Select a pointing data file first.');
+    await appendFile(path, row, 'utf8');
   });
 }
