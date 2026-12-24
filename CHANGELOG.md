@@ -45,7 +45,7 @@
   - Rewrote the back-end in Rust.
   - Migrated to Vite+ and updated MUI to version 9, with all the style defined in the theme.
   - Added workflows to test, and to build the application for macOS and Linux when a tag is pushed.
-- Use the same naming conventions in all the front-end, and describe them in `AGENTS.md`. The linter checks the names of the files.
+- [#46](https://github.com/albireox/boson/pull/46): Use the same naming conventions in all the front-end, and describe them in `AGENTS.md`. The linter checks the names of the files.
 
 ## 0.7.0 - 2026-08-20
 
