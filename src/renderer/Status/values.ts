@@ -245,7 +245,8 @@ export function getSlew(keywords: Keywords) {
   const duration = getNumber(keywords['tcc.SlewDuration']) ?? 0;
 
   return {
-    visible: slewing && !superseded,
+    // At LCO the duration is not known.
+    visible: slewing && !superseded && duration > 0,
     duration: Number.isFinite(duration) ? duration : 0,
   };
 }

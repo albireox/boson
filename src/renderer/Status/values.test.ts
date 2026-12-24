@@ -151,8 +151,15 @@ describe('slew', () => {
       duration: 20,
     });
     expect(
-      getSlew(keywords({ ...values, SlewSuperseded: [true] })).visible
+      getSlew(
+        keywords({ ...values, SlewDuration: [20], SlewSuperseded: [true] })
+      ).visible
     ).toBe(false);
+  });
+
+  it('is not shown if the duration is not known', () => {
+    const values = { AxisCmdState: ['Slewing', 'Slewing', 'Tracking'] };
+    expect(getSlew(keywords(values)).visible).toBe(false);
   });
 
   it('computes the progress', () => {

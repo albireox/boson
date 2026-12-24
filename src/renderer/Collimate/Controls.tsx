@@ -9,7 +9,7 @@ import { Alert, Box, Button, MenuItem, Stack, TextField } from '@mui/material';
 import React from 'react';
 import type { Keyword } from 'renderer/api';
 import { CommandButton } from 'renderer/Components';
-import { useFeedback } from 'renderer/hooks';
+import { useFeedback, useObservatory } from 'renderer/hooks';
 import { getRotatorPosition, isSlewing } from './values';
 import {
   comaFreeCommands,
@@ -76,6 +76,7 @@ interface ControlsProps {
 export default function Controls(props: ControlsProps) {
   const { axePos, axisCmdState, expose, offset } = props;
   const { showError } = useFeedback();
+  const observatory = useObservatory();
 
   const [az, setAz] = React.useState('180');
   const [alt, setAlt] = React.useState('70');
@@ -87,6 +88,11 @@ export default function Controls(props: ControlsProps) {
   const [translation, setTranslation] = React.useState('30');
 
   const handleExpose = () => {
+    // The commands, and the limits of the rotator, are those of the telescope at APO.
+    if (observatory === 'LCO') {
+      showError('This sequence is not available at LCO. No command was sent.');
+      return;
+    }
     const rotPos = getRotatorPosition(axePos);
     if (rotPos === undefined) {
       showError('The rotator position is not known. No command was sent.');

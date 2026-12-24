@@ -17,4 +17,5 @@ export { default as useObservatory } from './useObservatory';
 export { default as useServerChanges } from './useServerChanges';
 export { default as useStageStatus } from './useStageStatus';
 export { default as useStore } from './useStore';
+export { useTCCKeywords } from './useTCCKeywords';
 export { default as useWindowSize } from './useWindowSize';
