@@ -6,8 +6,12 @@
  */
 
 export {
-  default as Js9Frame,
+  default as FitsFrame,
   type ImageOptions,
-  type Js9FrameHandle,
-} from './Js9Frame';
+  type FitsFrameHandle,
+} from './FitsFrame';
+export {
+  default as ImageToolbar,
+  type ImageToolbarProps,
+} from './ImageToolbar';
 export { getImagePath } from './files';

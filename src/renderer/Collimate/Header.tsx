@@ -5,26 +5,12 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, LinearProgress, Stack, Typography } from '@mui/material';
-import {
-  Aperture,
-  CircleDot,
-  Contrast,
-  Maximize,
-  Palette,
-  RotateCcw,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react';
+import { Box, LinearProgress, Typography } from '@mui/material';
 import React from 'react';
 import type { Keyword } from 'renderer/api';
-import {
-  BosonHeader,
-  BosonIconMenu,
-  BosonMenuItem,
-  HeaderIconButton,
-} from 'renderer/components';
-import { useKeywordListener, useStore } from 'renderer/hooks';
+import { BosonHeader } from 'renderer/components';
+import { ImageToolbar, type ImageToolbarProps } from 'renderer/FitsFrame';
+import { useKeywordListener } from 'renderer/hooks';
 import { getExposureNumber, NO_EXPOSURE, updateExposure } from './values';
 
 function Progress() {
@@ -61,39 +47,12 @@ function Progress() {
   );
 }
 
-interface OptionMenuProps {
-  storeKey: string;
-  label: string;
-  Icon: typeof Palette;
-  options: string[];
-}
-
-function OptionMenu({ storeKey, label, Icon, options }: OptionMenuProps) {
-  const [value, setValue] = useStore<string>(storeKey);
-
-  return (
-    <BosonIconMenu name={storeKey} label={label} Icon={Icon}>
-      {options.map((option) => (
-        <BosonMenuItem
-          key={option}
-          text={option}
-          checked={value === option}
-          onSelect={setValue}
-        />
-      ))}
-    </BosonIconMenu>
-  );
-}
-
-interface HeaderProps {
+interface HeaderProps extends ImageToolbarProps {
   bundle: Keyword | undefined;
-  onZoom: (direction: 'in' | 'out' | 'toFit') => void;
-  onReset: () => void;
-  onOpenInDs9: () => void;
 }
 
-export default function Header(props: HeaderProps) {
-  const number = getExposureNumber(props.bundle);
+export default function Header({ bundle, ...toolbar }: HeaderProps) {
+  const number = getExposureNumber(bundle);
 
   return (
     <BosonHeader>
@@ -106,69 +65,7 @@ export default function Header(props: HeaderProps) {
         </Typography>
       )}
       <Progress />
-      <Stack direction='row'>
-        <HeaderIconButton
-          Icon={Maximize}
-          label='Zoom to fit'
-          onClick={() => props.onZoom('toFit')}
-        />
-        <HeaderIconButton
-          Icon={ZoomOut}
-          label='Zoom out'
-          onClick={() => props.onZoom('out')}
-        />
-        <HeaderIconButton
-          Icon={ZoomIn}
-          label='Zoom in'
-          onClick={() => props.onZoom('in')}
-        />
-        <HeaderIconButton
-          Icon={RotateCcw}
-          label='Reset all'
-          onClick={props.onReset}
-        />
-        <OptionMenu
-          storeKey='guider.scalelim'
-          label='Scale limits'
-          Icon={CircleDot}
-          options={['zscale', 'dataminmax']}
-        />
-        <OptionMenu
-          storeKey='guider.scale'
-          label='Scale'
-          Icon={Contrast}
-          options={[
-            'linear',
-            'log',
-            'histeq',
-            'power',
-            'sqrt',
-            'squared',
-            'asinh',
-            'sinh',
-          ]}
-        />
-        <OptionMenu
-          storeKey='guider.colormap'
-          label='Colormap'
-          Icon={Palette}
-          options={[
-            'grey',
-            'heat',
-            'cool',
-            'viridis',
-            'magma',
-            'red',
-            'green',
-            'blue',
-          ]}
-        />
-        <HeaderIconButton
-          Icon={Aperture}
-          label='Open in DS9'
-          onClick={props.onOpenInDs9}
-        />
-      </Stack>
+      <ImageToolbar {...toolbar} />
     </BosonHeader>
   );
 }

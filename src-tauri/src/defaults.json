@@ -169,8 +169,7 @@
     "xpaset": "/usr/local/bin/xpaset",
     "colormap": "heat",
     "scale": "linear",
-    "scalelim": "zscale",
-    "refreshInterval": 10
+    "scalelim": "zscale"
   },
   "hal": {
     "allowGotoFieldAutoMode": true,

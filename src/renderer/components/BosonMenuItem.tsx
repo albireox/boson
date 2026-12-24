@@ -10,6 +10,8 @@ import { Check } from 'lucide-react';
 
 export interface BosonMenuItemProps extends Omit<MenuItemProps, 'onSelect'> {
   text: string;
+  /** Shown before the text. */
+  preview?: React.ReactNode;
   /** Shows if the item is selected. If missing the item cannot be selected. */
   checked?: boolean;
   onSelect: (text: string) => void;
@@ -17,7 +19,7 @@ export interface BosonMenuItemProps extends Omit<MenuItemProps, 'onSelect'> {
 
 /** An item of a menu that can be on or off. */
 export default function BosonMenuItem(props: BosonMenuItemProps) {
-  const { text, checked, onSelect, ...rest } = props;
+  const { text, preview, checked, onSelect, ...rest } = props;
 
   return (
     <MenuItem
@@ -26,6 +28,7 @@ export default function BosonMenuItem(props: BosonMenuItemProps) {
       onClick={() => onSelect(text)}
       {...rest}
     >
+      {preview}
       <Box sx={{ flexGrow: 1, pr: 3 }}>{text}</Box>
       <Check size={14} visibility={checked ? 'visible' : 'hidden'} />
     </MenuItem>

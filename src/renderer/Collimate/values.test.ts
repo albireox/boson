@@ -58,7 +58,7 @@ describe('axes', () => {
 describe('images', () => {
   it('labels them with the camera and the number', () => {
     expect(getImageLabel('/data/gcam/1/gimg-gfa2n-0042.fits')).toBe(
-      'gfa2n: 0042'
+      'GFA2n: 0042'
     );
     expect(getImageLabel(null)).toBeUndefined();
   });

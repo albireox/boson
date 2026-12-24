@@ -12,9 +12,9 @@ import { useWindowSize } from 'renderer/hooks';
 import {
   getImagePath,
   type ImageOptions,
-  Js9Frame,
-  type Js9FrameHandle,
-} from 'renderer/Js9';
+  FitsFrame,
+  type FitsFrameHandle,
+} from 'renderer/FitsFrame';
 
 const CAMERAS = ['gfa1', 'gfa2', 'gfa3', 'gfa4', 'gfa5', 'gfa6'];
 const GAP = 4;
@@ -26,7 +26,7 @@ interface ImageGridProps {
   /** The camera that the user has selected, if any. */
   selected: string | null;
   onSelect: (camera: string | null) => void;
-  frames: React.RefObject<Map<string, Js9FrameHandle>>;
+  frames: React.RefObject<Map<string, FitsFrameHandle>>;
 }
 
 /**
@@ -53,7 +53,7 @@ export default function ImageGrid(props: ImageGridProps) {
       }}
     >
       {CAMERAS.map((camera) => (
-        <Js9Frame
+        <FitsFrame
           key={camera}
           display={camera}
           path={getImagePath(bundle, camera)}
@@ -64,7 +64,8 @@ export default function ImageGrid(props: ImageGridProps) {
           onClick={() => {
             if (!expanded) onSelect(camera === selected ? null : camera);
           }}
-          onDoubleClick={() => {
+          expanded={camera === expanded}
+          onExpand={() => {
             const next = expanded ? null : camera;
             setExpanded(next);
             onSelect(next);

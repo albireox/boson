@@ -12,6 +12,9 @@
   "homepage": "https://github.com/albireox/boson",
   "bugs": "https://github.com/albireox/boson/issues",
   "license": "BSD-3-Clause",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "start": "tauri dev",
     "package": "tauri build",
@@ -34,7 +37,7 @@
     "@mui/x-charts": "^9.20.0",
     "@tauri-apps/api": "^2.13.0",
     "emoji-mart": "^5.6.0",
-    "js9": "^3.9.0",
+    "fits-viewer": "workspace:*",
     "lucide-react": "^1.96.0",
     "material-ui-popup-state": "^5.3.7",
     "pdfjs-dist": "6.5.438",
