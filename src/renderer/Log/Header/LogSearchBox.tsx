@@ -5,29 +5,11 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import AutoFixNormalIcon from '@mui/icons-material/AutoFixNormal';
-import ClearIcon from '@mui/icons-material/Clear';
-import CropFreeIcon from '@mui/icons-material/CropFree';
-import SearchIcon from '@mui/icons-material/Search';
-import { Fade, Stack, Tooltip } from '@mui/material';
+import { Stack } from '@mui/material';
+import { Focus, Regex, X } from 'lucide-react';
 import React from 'react';
-import { IconButtonFlat, SearchBox } from 'renderer/Components';
+import { HeaderIconButton, SearchBox } from 'renderer/Components';
 import { useLogConfig } from '../hooks';
-
-function NoSearchIcon(props: { value: string }) {
-  const { value } = props;
-
-  return (
-    <Fade appear={false} in={value === ''} timeout={{ exit: 0 }}>
-      <SearchIcon
-        sx={{
-          fontSize: '16px',
-          color: 'text.secondary',
-        }}
-      />
-    </Fade>
-  );
-}
 
 function SearchingIcons(props: {
   value: string;
@@ -55,47 +37,31 @@ function SearchingIcons(props: {
   };
 
   return (
-    <Fade in={value !== ''} timeout={{ enter: 1500 }}>
-      {/* See https://stackoverflow.com/a/63535710 */}
-      <Stack
-        direction='row'
-        spacing={1}
-        sx={{
-          display: value === '' ? 'none' : undefined,
-        }}
-      >
-        <IconButtonFlat onClick={clear}>
-          <ClearIcon
-            sx={{
-              fontSize: '16px',
-              color: 'text.secondary',
-            }}
-          />
-        </IconButtonFlat>
-
-        <IconButtonFlat onClick={handleShowMatches}>
-          <Tooltip title='Show matches only'>
-            <CropFreeIcon
-              sx={{
-                fontSize: '16px',
-                color: showMatches ? 'text.primary' : 'text.secondary',
-              }}
-            />
-          </Tooltip>
-        </IconButtonFlat>
-
-        <IconButtonFlat onClick={handleRegEx}>
-          <Tooltip title='Use regex'>
-            <AutoFixNormalIcon
-              sx={{
-                fontSize: '16px',
-                color: regEx ? 'text.primary' : 'text.secondary',
-              }}
-            />
-          </Tooltip>
-        </IconButtonFlat>
-      </Stack>
-    </Fade>
+    // Hidden instead of unmounted, to remember the options.
+    <Stack direction='row' sx={{ display: value === '' ? 'none' : undefined }}>
+      <HeaderIconButton
+        label='Clear search'
+        Icon={X}
+        sx={{ p: 0.5 }}
+        onClick={clear}
+      />
+      <HeaderIconButton
+        label='Show matches only'
+        Icon={Focus}
+        active={showMatches}
+        aria-pressed={showMatches}
+        sx={{ p: 0.5 }}
+        onClick={handleShowMatches}
+      />
+      <HeaderIconButton
+        label='Use regex'
+        Icon={Regex}
+        active={regEx}
+        aria-pressed={regEx}
+        sx={{ p: 0.5 }}
+        onClick={handleRegEx}
+      />
+    </Stack>
   );
 }
 
@@ -144,19 +110,15 @@ export default function LogSearchBox() {
   return (
     <SearchBox
       value={value}
-      expand
       onChange={handleChange}
       onKeyDown={handleKeyDown}
       endAdornment={
-        <>
-          <NoSearchIcon value={value} />
-          <SearchingIcons
-            value={value}
-            clear={() => setValue('')}
-            onShowMatchesChanged={handleShowMatches}
-            onRegExChanged={handleRegEx}
-          />
-        </>
+        <SearchingIcons
+          value={value}
+          clear={() => setValue('')}
+          onShowMatchesChanged={handleShowMatches}
+          onRegExChanged={handleRegEx}
+        />
       }
     />
   );

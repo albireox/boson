@@ -5,55 +5,41 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Tooltip, Zoom } from '@mui/material';
-import ListItem from '@mui/material/ListItem';
-import ListItemButton from '@mui/material/ListItemButton';
-import ListItemIcon from '@mui/material/ListItemIcon';
-import ListItemText from '@mui/material/ListItemText';
-import * as React from 'react';
+import { ListItem, ListItemButton, Tooltip, Typography } from '@mui/material';
+import type { LucideIcon } from 'lucide-react';
 
 export interface DrawerListItemProps {
   name: string;
   text: string;
-  icon: React.ReactElement;
+  Icon: LucideIcon;
   open?: boolean;
-  onClick?: ((name: string) => void) | null;
+  onClick?: (name: string) => void;
 }
 
 export default function DrawerListItem({
   name,
   text,
-  icon,
+  Icon,
   open = false,
-  onClick = null,
+  onClick,
 }: DrawerListItemProps) {
   return (
-    <ListItem key={name} disablePadding sx={{ display: 'block' }}>
-      <Tooltip title={text} placement='right' slots={{ transition: Zoom }}>
+    <ListItem disablePadding sx={{ px: 1, py: 0.25 }}>
+      <Tooltip title={open ? '' : text} placement='right'>
         <ListItemButton
-          disableGutters
-          disableTouchRipple
-          disableRipple
+          aria-label={text}
           onClick={() => onClick?.(name)}
           sx={{
-            minHeight: 48,
+            minHeight: 36,
+            gap: 1.5,
+            px: open ? 1.25 : 0,
             justifyContent: open ? 'initial' : 'center',
-            px: 2.5,
-            '&.MuiButtonBase-root:hover': {
-              bgcolor: 'transparent',
-            },
+            color: 'text.secondary',
+            '&:hover': { color: 'text.primary' },
           }}
         >
-          <ListItemIcon
-            sx={{
-              minWidth: 0,
-              mr: open ? 3 : 'auto',
-              justifyContent: 'center',
-            }}
-          >
-            {icon}
-          </ListItemIcon>
-          <ListItemText primary={text} sx={{ opacity: open ? 1 : 0 }} />
+          <Icon size={18} strokeWidth={1.75} style={{ flexShrink: 0 }} />
+          {open && <Typography variant='overline'>{text}</Typography>}
         </ListItemButton>
       </Tooltip>
     </ListItem>

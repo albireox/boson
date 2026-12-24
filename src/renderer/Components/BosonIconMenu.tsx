@@ -5,42 +5,38 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { SvgIconTypeMap } from '@mui/material';
-import { OverridableComponent } from '@mui/material/OverridableComponent';
+import type { LucideIcon } from 'lucide-react';
 import {
   bindHover,
   bindMenu,
   usePopupState,
 } from 'material-ui-popup-state/hooks';
-import { BosonHoverMenu, BosonMenu } from './BosonMenu';
-import HeaderIconButton, { HeaderIconButtonProps } from './HeaderIconButton';
+import BosonHoverMenu from './BosonHoverMenu';
+import HeaderIconButton from './HeaderIconButton';
 
-export interface BosonHoverMenuProps {
+export interface BosonIconMenuProps {
   name: string;
-  Icon: OverridableComponent<SvgIconTypeMap>;
+  label: string;
+  Icon: LucideIcon;
+  active?: boolean;
   children: React.ReactNode;
-  hover?: boolean;
-  IconButtonProps?: HeaderIconButtonProps;
 }
 
-export default function BosonIconMenu(props: BosonHoverMenuProps) {
-  const { name, Icon, children, hover = false, IconButtonProps = {} } = props;
+export default function BosonIconMenu(props: BosonIconMenuProps) {
+  const { name, label, Icon, active, children } = props;
 
   const popupState = usePopupState({ variant: 'popover', popupId: name });
-
-  const MenuClass = hover ? BosonHoverMenu : BosonMenu;
 
   return (
     <>
       <HeaderIconButton
         {...bindHover(popupState)}
         Icon={Icon}
-        {...{
-          sx: { px: 0 },
-          ...IconButtonProps,
-        }}
+        label={label}
+        active={active}
+        tooltip={false}
       />
-      <MenuClass {...bindMenu(popupState)}>{children}</MenuClass>
+      <BosonHoverMenu {...bindMenu(popupState)}>{children}</BosonHoverMenu>
     </>
   );
 }

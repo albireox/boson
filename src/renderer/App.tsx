@@ -1,12 +1,12 @@
-import { createTheme, CssBaseline, useMediaQuery } from '@mui/material';
+import { Box, CssBaseline, useMediaQuery } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import React from 'react';
-import './App.css';
 import { useStore } from './hooks';
 import Log from './Log';
 import Main from './Main';
 import { Preferences } from './Preferences';
+import { createBosonTheme } from './theme';
 
 export type ColorModeValues = 'light' | 'dark' | 'system';
 
@@ -33,106 +33,18 @@ export default function App() {
   const [mode] = useStore<ColorModeValues>('interface.mode');
   const mediaMode = useMediaQuery('(prefers-color-scheme: dark)');
 
-  const theme = React.useMemo(() => {
-    let prefersDarkMode: boolean;
-    if (mode === 'system') {
-      prefersDarkMode = mediaMode;
-    } else {
-      prefersDarkMode = mode === 'dark';
-    }
-
-    return createTheme({
-      palette: {
-        mode: prefersDarkMode ? 'dark' : 'light',
-        background: {
-          default: prefersDarkMode ? '#37393E' : '#FFFFFF',
-          paper: prefersDarkMode ? '#2F3136' : '#F2F3F5',
-        },
-        action: {
-          boxBackground: prefersDarkMode ? '#40444B' : '#EBEDEF',
-        },
-        error: {
-          dark: '#d32f2f',
-          light: '#e57373',
-          main: '#CC4B41',
-        },
-      },
-      typography: {
-        fontSize: 12,
-      },
-      transitions: {
-        duration: {
-          shortest: 75,
-          shorter: 100,
-          short: 125,
-          standard: 150,
-          complex: 175,
-          enteringScreen: 125,
-          leavingScreen: 125,
-        },
-      },
-      components: {
-        MuiTooltip: {
-          defaultProps: {
-            arrow: true,
-          },
-          styleOverrides: {
-            tooltip: {
-              fontSize: '12px',
-              backgroundColor: prefersDarkMode ? '#18191C' : undefined,
-            },
-            arrow: {
-              color: prefersDarkMode ? '#18191C' : undefined,
-            },
-          },
-        },
-        MuiTypography: {
-          styleOverrides: {
-            root: {
-              WebkitUserSelect: 'none',
-            },
-          },
-        },
-        MuiIconButton: {
-          defaultProps: {
-            disableFocusRipple: true,
-            disableRipple: true,
-            disableTouchRipple: true,
-          },
-        },
-        MuiRadio: {
-          defaultProps: {
-            disableFocusRipple: true,
-            disableRipple: true,
-            disableTouchRipple: true,
-          },
-        },
-        MuiInput: { defaultProps: { spellCheck: false } },
-        MuiButton: {
-          styleOverrides: {
-            root: {
-              variants: [
-                {
-                  props: { variant: 'contained', color: 'primary' },
-                  style: {
-                    backgroundColor: prefersDarkMode ? '#5764EE' : '#5665F0',
-                    color: '#ffffff',
-                    '&:hover': {
-                      backgroundColor: prefersDarkMode ? '#5764EE' : '#5665F0',
-                    },
-                  },
-                },
-              ],
-            },
-          },
-        },
-      },
-    });
-  }, [mode, mediaMode]);
+  const systemMode = mediaMode ? 'dark' : 'light';
+  const themeMode = mode === 'system' ? systemMode : mode;
+  const theme = React.useMemo(() => createBosonTheme(themeMode), [themeMode]);
 
   return (
     <ThemeProvider theme={theme}>
-      <CssBaseline />
+      <CssBaseline enableColorScheme />
+      {/* Allows to move the window from its top, since there may not be a title bar. */}
+      <Box
+        data-tauri-drag-region
+        sx={{ position: 'fixed', top: 0, width: '100%', height: 30, zIndex: 0 }}
+      />
       <View />
     </ThemeProvider>
   );

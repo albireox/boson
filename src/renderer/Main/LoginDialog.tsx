@@ -54,7 +54,7 @@ function LoginForm({ failure, onClose }: Omit<LoginDialogProps, 'open'>) {
     <form onSubmit={handleSubmit}>
       <DialogTitle>Login</DialogTitle>
       <DialogContent>
-        <DialogContentText>
+        <DialogContentText variant='body2' sx={{ mb: 2 }}>
           Connect to {connection.host}:{connection.port} (
           {connection.observatory})
           {connection.serverType === 'tron' &&
@@ -63,24 +63,21 @@ function LoginForm({ failure, onClose }: Omit<LoginDialogProps, 'open'>) {
         <TextField
           autoFocus={connection.user === ''}
           required
-          margin='dense'
           label='User'
           fullWidth
-          variant='standard'
+          sx={{ mb: 2 }}
           value={user}
           onChange={(event) => setUser(event.target.value.trim())}
           slotProps={{
-            htmlInput: { autoCapitalize: 'off', spellCheck: false },
+            htmlInput: { autoCapitalize: 'off' },
           }}
         />
         <TextField
           autoFocus={connection.user !== ''}
           required
-          margin='dense'
           label='Password'
           type='password'
           fullWidth
-          variant='standard'
           value={password}
           onChange={(event) => setNewPassword(event.target.value)}
         />
@@ -92,7 +89,9 @@ function LoginForm({ failure, onClose }: Omit<LoginDialogProps, 'open'>) {
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button type='submit'>Connect</Button>
+        <Button type='submit' variant='contained'>
+          Connect
+        </Button>
       </DialogActions>
     </form>
   );

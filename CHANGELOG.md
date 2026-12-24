@@ -19,13 +19,15 @@
 
 ### ✨ Improved
 
-- [#43](https://github.com/albireox/boson/pull/43): Report immediately when an actor is not connected or the user is not allowed to command it.
+- [#43](https://github.com/albireox/boson/pull/43):
+  - New style for all the windows, in light and dark modes.
+  - Report immediately when an actor is not connected or the user is not allowed to command it.
 
 ### ⚙️ Engineering
 
 - [#43](https://github.com/albireox/boson/pull/43):
   - Rewrote the back-end in Rust.
-  - Migrated to Vite+ and updated MUI to version 9.
+  - Migrated to Vite+ and updated MUI to version 9, with all the style defined in the theme.
   - Added workflows to test, and to build the application for macOS and Linux when a tag is pushed.
 
 ## 0.7.0 - 2026-08-20

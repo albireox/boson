@@ -36,14 +36,7 @@ export type EditProfileDialogProps = {
 };
 
 function Field(props: TextFieldProps) {
-  return (
-    <TextField
-      variant='standard'
-      fullWidth
-      {...props}
-      slotProps={{ inputLabel: { shrink: true } }}
-    />
-  );
+  return <TextField fullWidth {...props} />;
 }
 
 function ProfileForm(props: Omit<EditProfileDialogProps, 'open'>) {
@@ -218,15 +211,8 @@ function ProfileForm(props: Omit<EditProfileDialogProps, 'open'>) {
         )}
       </DialogContent>
       <DialogActions>
-        <Button
-          variant='contained'
-          disableElevation
-          color='error'
-          onClick={closer}
-        >
-          Cancel
-        </Button>
-        <Button variant='contained' onClick={handleOK} disableElevation>
+        <Button onClick={closer}>Cancel</Button>
+        <Button variant='contained' onClick={handleOK}>
           OK
         </Button>
       </DialogActions>

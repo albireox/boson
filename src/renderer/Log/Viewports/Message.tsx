@@ -14,8 +14,11 @@ import { isValidRegEx } from '../filter';
 const MessageStyle: SxProps = {
   margin: 0,
   padding: 0,
-  fontFamily: 'Source Code Pro',
-  fontWeight: 500,
+  fontFamily: 'fontFamilyMono',
+  fontSize: 13,
+  lineHeight: 1.5,
+  // Show the text as it was received, without joining characters such as ->.
+  fontVariantLigatures: 'none',
   paddingLeft: '2em',
   textIndent: '-2em',
   WebkitUserSelect: 'text',

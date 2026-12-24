@@ -31,7 +31,7 @@ function WarningSnackbar(props: WarningSnackbarProps) {
       <Alert
         severity='warning'
         action={
-          <Button color='inherit' size='small' onClick={onAction}>
+          <Button size='small' onClick={onAction}>
             {action}
           </Button>
         }

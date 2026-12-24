@@ -86,17 +86,22 @@ export default function Log(props: LogProps) {
       component='main'
       sx={{
         display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
         width: '100%',
+        overflow: 'hidden',
       }}
     >
       <LogConfigContext.Provider value={logConfig}>
         <LogHeader logId={logId} viewportRef={viewportRef} />
         <Stack
           direction='column'
-          spacing={3}
+          spacing={1.5}
           sx={{
-            height: '100%',
+            flexGrow: 1,
+            minHeight: 0,
             px: 2,
+            pt: 1,
             pb: 2,
             overflow: 'hidden',
           }}

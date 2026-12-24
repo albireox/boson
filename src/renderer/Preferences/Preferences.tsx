@@ -5,115 +5,93 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, Divider, Stack } from '@mui/material';
-import Paper from '@mui/material/Paper';
+import {
+  Box,
+  List,
+  ListItem,
+  ListItemButton,
+  ListSubheader,
+  Typography,
+} from '@mui/material';
 import * as React from 'react';
+import { isMac } from 'renderer/platform';
 import { AdvancedPane, ConnectionPane, InterfacePane } from './Panes';
 import LogWindowPane from './Panes/Tools/LogWindowPane';
-import { MenuItem, Title } from './typography';
 
-function MenuItemPreferences(props: {
-  name: string;
-  title: string;
-  selectedPane: string;
-  setSelectedPane: (arg0: string) => void;
-}) {
-  const { name, title, selectedPane, setSelectedPane } = props;
-  const DEFAULT_PANE = 'connection';
-
-  return (
-    <MenuItem
-      name={name}
-      title={title}
-      active={name === selectedPane}
-      onClick={(pane) => setSelectedPane(pane ?? DEFAULT_PANE)}
-    />
-  );
-}
+const PANES = {
+  'User settings': {
+    Connection: ConnectionPane,
+    Interface: InterfacePane,
+    Advanced: AdvancedPane,
+  },
+  Tools: { 'Log window': LogWindowPane },
+};
 
 export default function Preferences() {
-  const DEFAULT_PANE = 'connection';
+  const [selected, setSelected] = React.useState('Connection');
 
-  const [selectedPane, setSelectedPane] = React.useState(DEFAULT_PANE);
-
-  const getPane = (name: string) => {
-    switch (name) {
-      case 'connection':
-        return <ConnectionPane />;
-      case 'interface':
-        return <InterfacePane />;
-      case 'advanced':
-        return <AdvancedPane />;
-      case 'log_window':
-        return <LogWindowPane />;
-      default:
-        return null;
-    }
-  };
-
-  const props = { selectedPane, setSelectedPane };
+  const Pane = Object.values(PANES)
+    .flatMap((panes) => Object.entries(panes))
+    .find(([title]) => title === selected)?.[1];
 
   return (
     <Box
-      component='div'
       sx={{
-        width: '100%',
-        height: '100%',
         position: 'absolute',
-        top: 0,
+        inset: 0,
         display: 'grid',
-        gridTemplateColumns: 'minmax(150px, 250px) 1fr',
-        gridAutoFlow: 'column',
+        gridTemplateColumns: '200px 1fr',
       }}
     >
-      <Paper
-        data-tauri-drag-region='deep'
-        elevation={0}
-        style={{ height: '100%' }}
-      >
-        <Stack
-          spacing={1}
-          direction='row'
-          sx={{
-            width: '100%',
-            paddingTop: 5,
-            paddingRight: 1.5,
-          }}
-        >
-          <div style={{ flexGrow: 1 }} />
-          <Stack direction='column'>
-            <Title>USER SETTINGS</Title>
-            <MenuItemPreferences
-              title='Connection'
-              name='connection'
-              {...props}
-            />
-            <MenuItemPreferences
-              title='Interface'
-              name='interface'
-              {...props}
-            />
-            <MenuItemPreferences title='Advanced' name='advanced' {...props} />
-            <Divider sx={{ mt: 2, mb: 3 }} />
-            <Title>TOOLS</Title>
-            <MenuItemPreferences
-              title='Log window'
-              name='log_window'
-              {...props}
-            />
-          </Stack>
-        </Stack>
-      </Paper>
       <Box
+        component='nav'
+        data-tauri-drag-region='deep'
         sx={{
-          minWidth: 500,
-          px: 4,
-          py: 5,
-          overflowX: 'hidden',
-          overflowY: 'auto',
+          pt: isMac ? 5 : 1,
+          px: 1,
+          borderRight: 1,
+          borderColor: 'divider',
         }}
       >
-        {getPane(selectedPane)}
+        {Object.entries(PANES).map(([section, panes]) => (
+          <List
+            key={section}
+            disablePadding
+            sx={{ mb: 2 }}
+            subheader={
+              <ListSubheader
+                disableSticky
+                sx={(theme) => ({
+                  ...theme.typography.overline,
+                  px: 1.25,
+                  py: 1,
+                  color: 'text.secondary',
+                  bgcolor: 'transparent',
+                })}
+              >
+                {section}
+              </ListSubheader>
+            }
+          >
+            {Object.keys(panes).map((title) => (
+              <ListItem key={title} disablePadding sx={{ py: 0.25 }}>
+                <ListItemButton
+                  selected={title === selected}
+                  onClick={() => setSelected(title)}
+                  sx={{ px: 1.25, py: 0.75 }}
+                >
+                  <Typography variant='body1'>{title}</Typography>
+                </ListItemButton>
+              </ListItem>
+            ))}
+          </List>
+        ))}
+      </Box>
+      <Box
+        component='main'
+        sx={{ px: 4, py: 5, overflowX: 'hidden', overflowY: 'auto' }}
+      >
+        {Pane && <Pane />}
       </Box>
     </Box>
   );

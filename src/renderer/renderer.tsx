@@ -1,7 +1,6 @@
-import '@fontsource/roboto/300.css';
-import '@fontsource/roboto/400.css';
-import '@fontsource/roboto/500.css';
-import '@fontsource/roboto/700.css';
+import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/source-sans-3';
+import '@fontsource/cmu-serif/700.css';
 
 import { createRoot } from 'react-dom/client';
 import { loadStore } from './api';

@@ -1,0 +1,331 @@
+/*
+ *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
+ *  @Date: 2026-12-24
+ *  @Filename: theme.ts
+ *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
+ */
+
+import { alpha, type CSSObject, createTheme } from '@mui/material/styles';
+import { COLORS, type Mode } from './colors';
+
+const SANS = "'Source Sans 3 Variable', system-ui, sans-serif";
+const MONO = "'JetBrains Mono Variable', ui-monospace, monospace";
+const TITLE = "'CMU Serif', Georgia, serif";
+
+/** Small capitals, for the labels of fields and sections. */
+const LABEL = {
+  fontFamily: MONO,
+  fontSize: 11,
+  fontWeight: 400,
+  lineHeight: 1.45,
+  letterSpacing: '0.08em',
+  textTransform: 'uppercase',
+} as const;
+
+/**
+ * Creates the theme of the application. The style of the MUI components is defined
+ * here, so that the windows do not need to override it.
+ */
+export default function createBosonTheme(mode: Mode) {
+  const colors = COLORS[mode];
+  const border = `1px solid ${colors.border}`;
+
+  // Elements over the rest of the window.
+  const floating: CSSObject = {
+    border,
+    boxShadow: `0 8px 24px ${alpha('#000000', mode === 'dark' ? 0.45 : 0.12)}`,
+  };
+  const focusRing: CSSObject = {
+    outline: `2px solid ${colors.textMuted}`,
+    outlineOffset: 1,
+  };
+  const title = (fontSize: number) => ({
+    fontFamily: TITLE,
+    fontSize,
+    fontWeight: 700,
+    lineHeight: 1.3,
+    letterSpacing: 0,
+  });
+
+  return createTheme({
+    palette: {
+      mode,
+      background: { default: colors.background, paper: colors.surface },
+      text: {
+        primary: colors.text,
+        secondary: colors.textMuted,
+        disabled: colors.textFaint,
+      },
+      primary: { main: colors.text, contrastText: colors.background },
+      error: { main: colors.error },
+      warning: { main: colors.warning },
+      success: { main: colors.success },
+      info: { main: colors.info },
+      divider: colors.border,
+      action: {
+        active: colors.textMuted,
+        hover: colors.highlight,
+        selected: colors.highlight,
+      },
+    },
+    shape: { borderRadius: 8 },
+    typography: {
+      fontFamily: SANS,
+      fontFamilyMono: MONO,
+      fontFamilyTitle: TITLE,
+      h1: title(32),
+      h2: title(25),
+      h3: title(20),
+      h4: title(18),
+      h5: title(16),
+      h6: title(16),
+      subtitle1: { fontSize: 15, lineHeight: 1.45, letterSpacing: 0 },
+      subtitle2: { fontSize: 14, lineHeight: 1.45, letterSpacing: 0 },
+      body1: { fontSize: 15, lineHeight: 1.45, letterSpacing: 0 },
+      body2: { fontSize: 14, lineHeight: 1.45, letterSpacing: 0 },
+      caption: { fontFamily: MONO, fontSize: 11.5, letterSpacing: 0 },
+      overline: LABEL,
+      button: {
+        fontFamily: MONO,
+        fontSize: 12.5,
+        fontWeight: 500,
+        letterSpacing: 0,
+        textTransform: 'none',
+      },
+    },
+    transitions: {
+      duration: {
+        shortest: 75,
+        shorter: 100,
+        short: 125,
+        standard: 150,
+        complex: 175,
+        enteringScreen: 125,
+        leavingScreen: 125,
+      },
+    },
+    components: {
+      MuiCssBaseline: {
+        styleOverrides: {
+          'html, body, #root': { height: '100%', overflow: 'hidden' },
+          mark: {
+            color: 'inherit',
+            backgroundColor: alpha(colors.warning, 0.35),
+            borderRadius: 2,
+          },
+        },
+      },
+      MuiButtonBase: {
+        defaultProps: { disableRipple: true },
+        styleOverrides: { root: { '&.Mui-focusVisible': focusRing } },
+      },
+      MuiButton: {
+        defaultProps: { variant: 'outlined', disableElevation: true },
+        styleOverrides: {
+          root: {
+            minWidth: 0,
+            padding: '6px 14px',
+            variants: [
+              {
+                props: { variant: 'outlined', color: 'primary' },
+                style: {
+                  borderColor: colors.border,
+                  '&:hover': {
+                    borderColor: colors.border,
+                    backgroundColor: colors.highlight,
+                  },
+                },
+              },
+              {
+                props: { variant: 'contained', color: 'primary' },
+                style: {
+                  '&:hover': { backgroundColor: alpha(colors.text, 0.85) },
+                },
+              },
+              {
+                props: { variant: 'text', color: 'primary' },
+                style: {
+                  color: colors.textMuted,
+                  '&:hover': {
+                    color: colors.text,
+                    backgroundColor: colors.highlight,
+                  },
+                },
+              },
+              {
+                props: { variant: 'outlined', color: 'error' },
+                style: {
+                  borderColor: 'transparent',
+                  backgroundColor: alpha(colors.error, 0.12),
+                  '&:hover': {
+                    borderColor: 'transparent',
+                    backgroundColor: alpha(colors.error, 0.2),
+                  },
+                },
+              },
+              {
+                props: { size: 'small' },
+                style: { padding: '3px 10px', fontSize: 12 },
+              },
+            ],
+          },
+        },
+      },
+      MuiIconButton: {
+        defaultProps: { size: 'small' },
+        styleOverrides: {
+          root: {
+            borderRadius: 8,
+            color: colors.textMuted,
+            '&:hover': {
+              color: colors.text,
+              backgroundColor: colors.highlight,
+            },
+          },
+        },
+      },
+      MuiPaper: {
+        defaultProps: { elevation: 0 },
+        // Without the lighter background that MUI uses for the elevation.
+        styleOverrides: { root: { backgroundImage: 'none' } },
+      },
+      MuiCard: { defaultProps: { variant: 'outlined' } },
+      MuiMenu: {
+        styleOverrides: {
+          paper: { ...floating, marginTop: 4 },
+          list: { padding: 4 },
+        },
+      },
+      MuiMenuItem: {
+        styleOverrides: {
+          root: {
+            minHeight: 0,
+            padding: '5px 10px',
+            borderRadius: 4,
+            fontFamily: MONO,
+            fontSize: 12.5,
+            '&:hover, &.Mui-focusVisible, &.Mui-selected, &.Mui-selected:hover, &.Mui-selected.Mui-focusVisible':
+              { backgroundColor: colors.highlight, outline: 'none' },
+          },
+        },
+      },
+      MuiListItemButton: {
+        styleOverrides: {
+          root: {
+            borderRadius: 8,
+            '&.Mui-selected, &.Mui-selected:hover': {
+              backgroundColor: colors.highlight,
+            },
+          },
+        },
+      },
+      MuiDialog: {
+        styleOverrides: { paper: { ...floating, borderRadius: 12 } },
+      },
+      MuiDialogTitle: { styleOverrides: { root: title(20) } },
+      MuiDialogActions: {
+        styleOverrides: { root: { padding: '8px 24px 20px' } },
+      },
+      MuiTooltip: {
+        defaultProps: { enterDelay: 400 },
+        styleOverrides: {
+          tooltip: {
+            ...floating,
+            padding: '4px 8px',
+            color: colors.text,
+            backgroundColor: colors.surface,
+            fontFamily: MONO,
+            fontSize: 11.5,
+            fontWeight: 400,
+          },
+        },
+      },
+      MuiAlert: {
+        defaultProps: { variant: 'outlined' },
+        styleOverrides: {
+          root: {
+            alignItems: 'center',
+            color: colors.text,
+            backgroundColor: colors.surface,
+          },
+        },
+      },
+      // The labels of the fields are always above them, not in the border.
+      MuiFormLabel: { styleOverrides: { asterisk: { display: 'none' } } },
+      MuiInputLabel: {
+        defaultProps: { shrink: true },
+        styleOverrides: {
+          root: {
+            ...LABEL,
+            position: 'static',
+            transform: 'none',
+            maxWidth: '100%',
+            marginBottom: 6,
+            color: colors.textMuted,
+            '&.Mui-focused': { color: colors.textMuted },
+          },
+        },
+      },
+      MuiTextField: { defaultProps: { size: 'small' } },
+      MuiSelect: { defaultProps: { size: 'small' } },
+      MuiInputBase: {
+        defaultProps: { spellCheck: false },
+        styleOverrides: { root: { fontFamily: MONO, fontSize: 13 } },
+      },
+      MuiOutlinedInput: {
+        styleOverrides: {
+          root: {
+            backgroundColor: colors.background,
+            '&:hover:not(.Mui-focused, .Mui-error, .Mui-disabled) .MuiOutlinedInput-notchedOutline':
+              { borderColor: colors.textFaint },
+            '&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline': {
+              borderColor: colors.textMuted,
+            },
+            '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+              borderWidth: 1,
+            },
+          },
+          input: { height: 20, padding: '7px 12px' },
+          notchedOutline: {
+            top: 0,
+            borderColor: colors.border,
+            '& legend': { display: 'none' },
+          },
+        },
+      },
+      MuiFormHelperText: {
+        styleOverrides: {
+          root: { margin: '4px 0 0', fontFamily: SANS, fontSize: 13 },
+        },
+      },
+      MuiSwitch: {
+        styleOverrides: {
+          root: { width: 38, height: 22, padding: 0 },
+          switchBase: {
+            padding: 4,
+            color: colors.textMuted,
+            '&.Mui-checked': {
+              transform: 'translateX(16px)',
+              color: colors.background,
+            },
+            '&.Mui-checked + .MuiSwitch-track': {
+              opacity: 1,
+              borderColor: colors.text,
+              backgroundColor: colors.text,
+            },
+            '&.Mui-focusVisible + .MuiSwitch-track': focusRing,
+            '&.Mui-disabled + .MuiSwitch-track': { opacity: 0.4 },
+          },
+          thumb: { width: 14, height: 14, boxShadow: 'none' },
+          track: {
+            boxSizing: 'border-box',
+            border,
+            borderRadius: 11,
+            opacity: 1,
+            backgroundColor: colors.highlight,
+          },
+        },
+      },
+    },
+  });
+}

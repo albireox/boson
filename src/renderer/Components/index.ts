@@ -6,18 +6,12 @@
  */
 
 export { default as BosonHeader } from './BosonHeader';
-export { default as BosonInputBase } from './BosonInputBase';
-export { BosonHoverMenu, BosonMenu } from './BosonMenu';
-export {
-  BosonMenuItemCheckbox,
-  BosonMenuItemRadio,
-  default as BosonMenuItem,
-  type BosonMenuItemProps,
-} from './BosonMenuItem';
-export { default as BosonSelect } from './BosonSelect';
+export { default as BosonHoverMenu } from './BosonHoverMenu';
+export { default as BosonIconMenu } from './BosonIconMenu';
+export { default as BosonMenuItem } from './BosonMenuItem';
 export { default as DrawerListItem } from './DrawerListItem';
 export { default as HeaderIconButton } from './HeaderIconButton';
-export { default as IconButtonFlat } from './IconButtonFlat';
-export { default as IOSwitch } from './IOSwitch';
 export { default as PersistentDrawer } from './PersistentDrawer';
 export { default as SearchBox } from './SearchBox';
+export { default as SegmentedControl } from './SegmentedControl';
+export { default as StatusBadge, type StatusColor } from './StatusBadge';

@@ -5,7 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Divider, Stack, Typography } from '@mui/material';
+import { Box, Divider, Typography } from '@mui/material';
 import React from 'react';
 import { BosonHeader } from 'renderer/Components';
 import type { ViewportRefType } from '..';
@@ -27,21 +27,13 @@ function ActorInfo(props: ActorInfoProps) {
   if (actors.size === 0) return null;
 
   return (
-    <>
-      <Divider orientation='vertical' variant='middle' sx={{ height: '60%' }} />
-      <Typography
-        variant='h6'
-        sx={{
-          color: 'text.secondary',
-          maxWidth: '100px',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {Array.from(actors).join(', ')}
-      </Typography>
-    </>
+    <Typography
+      variant='caption'
+      noWrap
+      sx={{ color: 'text.secondary', minWidth: 0, pl: 1 }}
+    >
+      {Array.from(actors).join(', ')}
+    </Typography>
   );
 }
 
@@ -58,51 +50,23 @@ export default function LogHeader(props: LogHeaderProps) {
 
   return (
     <BosonHeader>
-      <Stack
-        direction='row'
-        spacing={2}
-        sx={{
-          alignItems: 'center',
-          height: '100%',
-          width: '100%',
-        }}
-      >
-        <div>
-          <Typography
-            component='span'
-            variant='h6'
-            sx={{
-              fontFamily: 'Source Code Pro',
-            }}
-          >
-            log
-          </Typography>
-          <Typography
-            component='span'
-            variant='h6'
-            sx={{
-              color: 'text.secondary',
-              fontFamily: 'Source Code Pro',
-              pl: 0.5,
-            }}
-          >
-            #{logId}
-          </Typography>
-        </div>
-        <ActorInfo actors={actors} />
-        <div style={{ flexGrow: 1 }} />
-        <ActorButton />
-        <ReplyCodeButton />
-        <ResetButton />
-        <Divider
-          orientation='vertical'
-          variant='middle'
-          sx={{ height: '60%' }}
-        />
-        <WrapButton />
-        <ToBottomButton viewportRef={viewportRef} />
+      <Typography variant='h3' component='h1' noWrap sx={{ flexShrink: 0 }}>
+        Log {logId}
+      </Typography>
+      <ActorInfo actors={actors} />
+      <Box sx={{ flexGrow: 1 }} />
+      <ActorButton />
+      <ReplyCodeButton />
+      <ResetButton />
+      <Divider
+        orientation='vertical'
+        sx={{ height: 20, mx: '6px !important' }}
+      />
+      <WrapButton />
+      <ToBottomButton viewportRef={viewportRef} />
+      <Box sx={{ pl: 0.5, minWidth: 0 }}>
         <LogSearchBox />
-      </Stack>
+      </Box>
     </BosonHeader>
   );
 }

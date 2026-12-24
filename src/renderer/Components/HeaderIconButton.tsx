@@ -5,29 +5,34 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import {
-  IconButton,
-  IconButtonProps,
-  styled,
-  SvgIconTypeMap,
-} from '@mui/material';
-import { OverridableComponent } from '@mui/material/OverridableComponent';
+import { IconButton, type IconButtonProps, Tooltip } from '@mui/material';
+import type { LucideIcon } from 'lucide-react';
 
 export interface HeaderIconButtonProps extends IconButtonProps {
-  Icon?: OverridableComponent<SvgIconTypeMap>;
+  Icon: LucideIcon;
+  label: string;
+  /** Whether the option that the button controls is on. */
+  active?: boolean;
+  /** Disable it if the button opens something over the tooltip. */
+  tooltip?: boolean;
 }
 
-const HeaderIconButton = styled((props: HeaderIconButtonProps) => {
-  const { Icon, ...rest } = props;
-  if (Icon) rest.children = <Icon sx={{ fontSize: '24px' }} />;
-  return (
-    <IconButton disableRipple disableFocusRipple disableTouchRipple {...rest} />
-  );
-})(({ theme }) => ({
-  py: 0,
-  px: 1,
-  color: theme.palette.text.secondary,
-  '&:hover': { backgroundColor: 'unset', color: theme.palette.text.primary },
-}));
+export default function HeaderIconButton(props: HeaderIconButtonProps) {
+  const { Icon, label, active = false, tooltip = true, sx, ...rest } = props;
 
-export default HeaderIconButton;
+  return (
+    <Tooltip title={tooltip ? label : ''}>
+      <IconButton
+        aria-label={label}
+        sx={[
+          { p: 0.75 },
+          active && { color: 'text.primary', bgcolor: 'action.selected' },
+          ...(Array.isArray(sx) ? sx : [sx]),
+        ]}
+        {...rest}
+      >
+        <Icon size={17} strokeWidth={1.75} />
+      </IconButton>
+    </Tooltip>
+  );
+}

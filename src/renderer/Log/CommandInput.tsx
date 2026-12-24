@@ -5,39 +5,21 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import AddCircleRoundedIcon from '@mui/icons-material/AddCircleRounded';
-import SendIcon from '@mui/icons-material/Send';
 import {
   Alert,
   Box,
   IconButton,
-  IconButtonProps,
-  InputAdornment,
-  ListItemText,
   Menu,
   MenuItem,
-  MenuList,
-  MenuProps,
+  type MenuProps,
   OutlinedInput,
   Snackbar,
-  styled,
+  Tooltip,
 } from '@mui/material';
+import { CornerDownLeft, History } from 'lucide-react';
 import React from 'react';
 import { sendCommand as send } from 'renderer/api';
 import type { ViewportRefType } from '.';
-
-const AdornmentIconButton = styled((props: IconButtonProps) => (
-  <IconButton
-    disableFocusRipple
-    disableRipple
-    disableTouchRipple
-    size='small'
-    {...props}
-  />
-))(({ theme }) => ({
-  color: theme.palette.text.secondary,
-  '&:hover': { color: theme.palette.text.primary },
-}));
 
 interface HistoryMenuProps extends MenuProps {
   commands: string[];
@@ -48,25 +30,19 @@ function HistoryMenu(props: HistoryMenuProps) {
   const { commands, itemOnClick, ...rest } = props;
   return (
     <Menu {...rest}>
-      <MenuList dense>
-        {commands.length > 0 ? (
-          commands.map((command, index) => {
-            return (
-              <MenuItem
-                data-command={command}
-                key={`history-menu-item-${index}`}
-                onClick={itemOnClick}
-              >
-                <ListItemText>{command}</ListItemText>
-              </MenuItem>
-            );
-          })
-        ) : (
-          <MenuItem disabled key='no-commands'>
-            <ListItemText>No commands</ListItemText>
+      {commands.length > 0 ? (
+        commands.map((command, index) => (
+          <MenuItem
+            data-command={command}
+            key={`history-menu-item-${index}`}
+            onClick={itemOnClick}
+          >
+            {command}
           </MenuItem>
-        )}
-      </MenuList>
+        ))
+      ) : (
+        <MenuItem disabled>No commands</MenuItem>
+      )}
     </Menu>
   );
 }
@@ -170,35 +146,49 @@ export default function CommandInput(props: CommandInputProps) {
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'row' }}>
+    <Box sx={{ flexShrink: 0 }}>
       <OutlinedInput
         onChange={handleChange}
         onKeyDown={handleKeyPress}
-        sx={(theme) => ({
-          height: 40,
-          backgroundColor: theme.palette.action.boxBackground,
-          '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
-        })}
+        sx={{
+          height: 48,
+          px: 1,
+          borderRadius: 1.5,
+          bgcolor: 'background.paper',
+          '& .MuiOutlinedInput-input': {
+            px: 1,
+            fontVariantLigatures: 'none',
+          },
+        }}
         value={value}
         fullWidth
-        margin='none'
         autoFocus
         inputRef={textRef}
         placeholder='Send command (e.g., hal status)'
-        spellCheck={false}
         startAdornment={
-          <InputAdornment position='start'>
-            <AdornmentIconButton onClick={handleClick}>
-              <AddCircleRoundedIcon />
-            </AdornmentIconButton>
-          </InputAdornment>
+          <Tooltip title='Last commands'>
+            <IconButton onClick={handleClick}>
+              <History size={17} strokeWidth={1.75} />
+            </IconButton>
+          </Tooltip>
         }
         endAdornment={
-          <InputAdornment position='end'>
-            <AdornmentIconButton onClick={handleCommand}>
-              <SendIcon />
-            </AdornmentIconButton>
-          </InputAdornment>
+          <Tooltip title='Send'>
+            <IconButton
+              onClick={handleCommand}
+              sx={{
+                p: 1,
+                color: 'primary.contrastText',
+                bgcolor: value.trim() ? 'primary.main' : 'text.disabled',
+                '&:hover': {
+                  color: 'primary.contrastText',
+                  bgcolor: 'primary.main',
+                },
+              }}
+            >
+              <CornerDownLeft size={16} />
+            </IconButton>
+          </Tooltip>
         }
       />
       <HistoryMenu
@@ -212,7 +202,7 @@ export default function CommandInput(props: CommandInputProps) {
         open={error !== null}
         autoHideDuration={5000}
         onClose={(_, reason) => reason !== 'clickaway' && setError(null)}
-        sx={{ mb: 6 }}
+        sx={{ mb: 7 }}
       >
         <Alert severity='error'>{error}</Alert>
       </Snackbar>

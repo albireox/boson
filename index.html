@@ -2,10 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- Avoids a flash before the theme is loaded. -->
+    <meta name="color-scheme" content="light dark" />
     <title>boson</title>
   </head>
   <body>
-    <div id="titlebar" class="titlebar" data-tauri-drag-region></div>
     <div id="root"></div>
     <script type="module" src="/src/renderer/renderer.tsx"></script>
   </body>

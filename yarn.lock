@@ -292,10 +292,24 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource/roboto@npm:^5.3.0":
-  version: 5.3.0
-  resolution: "@fontsource/roboto@npm:5.3.0"
-  checksum: 10c0/68420d2c669ba05f0ea466343151c6d2efff85b05cedbf0f990c58635d86035cae5e7c4904db9abc7b9fd21c5ad179788243ec9dff0c30dfab90679ae2d226f9
+"@fontsource-variable/jetbrains-mono@npm:^5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource-variable/jetbrains-mono@npm:5.3.1"
+  checksum: 10c0/e313eeae23b6d27a61305ed928c425e2d359517f73c2d2a8e391accc6d26b9a8ea29bdec69bebe1157ba7eba52e94bb71aac8f7dce620cde3eba059177a85bec
+  languageName: node
+  linkType: hard
+
+"@fontsource-variable/source-sans-3@npm:^5.3.2":
+  version: 5.3.2
+  resolution: "@fontsource-variable/source-sans-3@npm:5.3.2"
+  checksum: 10c0/75f89646fdc11bccb836eb559d3adc21e03acb6074acc2d2d9a3b8ba51ca0f940dfa1ac2db7b7f3554649adb9b8fd422f3ef07f076d8da6b28ec92b28475f749
+  languageName: node
+  linkType: hard
+
+"@fontsource/cmu-serif@npm:^5.2.2":
+  version: 5.2.2
+  resolution: "@fontsource/cmu-serif@npm:5.2.2"
+  checksum: 10c0/d60ec21c1ec603ac09aa8a810ef3143000ffaadebe2f3f534f046b7da8d6b7272640921db6d4c069d0a2add478c72b4eb59627e7c4b3703a789f484b87436b4c
   languageName: node
   linkType: hard
 
@@ -362,22 +376,6 @@ __metadata:
   version: 9.6.0
   resolution: "@mui/core-downloads-tracker@npm:9.6.0"
   checksum: 10c0/30ca1660a75a641f6b2936c60978d8665162c7ae85c79f372c4405eb052cee628582d154a17c63a8c4000be7238c4d64dfa710541e77c1cedab982108c88ec42
-  languageName: node
-  linkType: hard
-
-"@mui/icons-material@npm:^9.6.0":
-  version: 9.6.0
-  resolution: "@mui/icons-material@npm:9.6.0"
-  dependencies:
-    "@babel/runtime": "npm:^7.29.7 || ^8.0.5"
-  peerDependencies:
-    "@mui/material": ^9.6.0
-    "@types/react": ^17.0.0 || ^18.0.0 || ^19.0.0
-    react: ^17.0.0 || ^18.0.0 || ^19.0.0
-  peerDependenciesMeta:
-    "@types/react":
-      optional: true
-  checksum: 10c0/8f7b435faceb3b38c8a4539953bb4d584b551fe9341f9fcafa5b287c8fdd7ca4f3084e4f281aba5ab0eb1a0ea754066b49f2cf02183bbf259c654a517403928a
   languageName: node
   linkType: hard
 
@@ -1723,8 +1721,9 @@ __metadata:
   dependencies:
     "@emotion/react": "npm:^11.14.0"
     "@emotion/styled": "npm:^11.14.1"
-    "@fontsource/roboto": "npm:^5.3.0"
-    "@mui/icons-material": "npm:^9.6.0"
+    "@fontsource-variable/jetbrains-mono": "npm:^5.3.1"
+    "@fontsource-variable/source-sans-3": "npm:^5.3.2"
+    "@fontsource/cmu-serif": "npm:^5.2.2"
     "@mui/material": "npm:^9.6.0"
     "@tauri-apps/api": "npm:^2.13.0"
     "@tauri-apps/cli": "npm:^2.13.1"
@@ -1733,6 +1732,7 @@ __metadata:
     "@types/react-dom": "npm:^19.3.0"
     "@types/react-highlight-words": "npm:^0.20.1"
     "@vitejs/plugin-react": "npm:^6.4.0"
+    lucide-react: "npm:^1.96.0"
     material-ui-popup-state: "npm:^5.3.7"
     react: "npm:^19.3.0"
     react-dom: "npm:^19.3.0"
@@ -2282,6 +2282,19 @@ __metadata:
   version: 11.2.7
   resolution: "lru-cache@npm:11.2.7"
   checksum: 10c0/549cdb59488baa617135fc12159cafb1a97f91079f35093bb3bcad72e849fc64ace636d244212c181dfdf1a99bbfa90757ff303f98561958ee4d0f885d9bd5f7
+  languageName: node
+  linkType: hard
+
+"lucide-react@npm:^1.96.0":
+  version: 1.96.0
+  resolution: "lucide-react@npm:1.96.0"
+  peerDependencies:
+    "@types/react": "*"
+    react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+  checksum: 10c0/91c6a502faab2f5c74516feab32cbc6caecb6bafb2b9a53d0366dfb0b8ed02170d9c237c8270f136eaf7ccfe56754c6354c115b7ede9a22e6b0e76d0ebb30374
   languageName: node
   linkType: hard
 

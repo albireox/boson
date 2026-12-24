@@ -5,100 +5,44 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import ClearIcon from '@mui/icons-material/Clear';
-import SearchIcon from '@mui/icons-material/Search';
-import { Box, Fade, InputBaseProps } from '@mui/material';
+import { InputAdornment, OutlinedInput } from '@mui/material';
+import type { InputBaseProps } from '@mui/material';
+import { Search } from 'lucide-react';
 import React from 'react';
-import { IconButtonFlat } from 'renderer/Components';
-import BosonInputBase from './BosonInputBase';
 
-interface DefaultAddornmentProps {
-  value?: string;
-  doClear?: () => void;
-}
-
-function DefaultAddornment(props: DefaultAddornmentProps) {
-  const { value, doClear } = props;
-
-  return (
-    <>
-      <Fade appear={false} in={value === ''} timeout={{ exit: 0 }}>
-        <SearchIcon
-          sx={{
-            fontSize: '16px',
-            color: 'text.secondary',
-          }}
-        />
-      </Fade>
-      <Fade in={value !== ''} timeout={{ enter: 1500 }}>
-        <Box
-          sx={{
-            display: value === '' ? 'none' : undefined,
-          }}
-        >
-          <IconButtonFlat
-            onClick={() => {
-              if (doClear) doClear();
-            }}
-          >
-            <ClearIcon
-              sx={{
-                fontSize: '16px',
-                color: 'text.secondary',
-              }}
-            />
-          </IconButtonFlat>
-        </Box>
-      </Fade>
-    </>
-  );
-}
-
-interface SearchBoxProps extends Omit<InputBaseProps, 'endAdornment'> {
-  expand?: boolean;
+interface SearchBoxProps extends Omit<
+  InputBaseProps,
+  'startAdornment' | 'size' | 'color'
+> {
   expandedWidth?: number;
   defaultWidth?: number;
-  showAdornment?: boolean;
-  endAdornment?: React.JSX.Element | null;
-  doClear?: () => void;
 }
 
+/** An input for searches, which is wider when it is being used. */
 export default function SearchBox(props: SearchBoxProps) {
-  const {
-    value,
-    expand,
-    doClear,
-    expandedWidth,
-    defaultWidth,
-    endAdornment: userEndAdornment,
-    showAdornment = true,
-    ...rest
-  } = props;
-
-  const endAdornment = userEndAdornment ?? (
-    <DefaultAddornment doClear={doClear} />
-  );
+  const { value, expandedWidth = 270, defaultWidth = 160, ...rest } = props;
 
   const [focused, setFocused] = React.useState(false);
 
   return (
-    <BosonInputBase
-      sx={{
-        fontWeight: 500,
-        width:
-          !expand || (!focused && !value)
-            ? `${defaultWidth ?? 150}px`
-            : `${expandedWidth ?? 250}px`,
-        transition: 'all 0.5s ease 0s',
-        '& .MuiInputBase-input': {
-          padding: '2.5px',
-        },
-      }}
+    <OutlinedInput
+      sx={(theme) => ({
+        width: focused || value ? expandedWidth : defaultWidth,
+        maxWidth: '100%',
+        pl: 1.25,
+        pr: 0.75,
+        transition: theme.transitions.create('width'),
+        '& .MuiOutlinedInput-input': { px: 0, py: 0.5 },
+      })}
       value={value}
       placeholder='Search'
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      endAdornment={showAdornment ? endAdornment : undefined}
+      startAdornment={
+        <InputAdornment position='start'>
+          <Search size={14} />
+        </InputAdornment>
+      }
       {...rest}
     />
   );

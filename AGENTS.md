@@ -28,6 +28,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `api/` — The only interface with the back-end.
   - `App.tsx` — The theme, and which component is shown in each window. The window label (`main`, `preferences`, `log1`, etc.) selects it.
   - `Main/`, `Log/`, `Preferences/` — One directory per window.
+  - `theme/` — The style of the application. `colors.ts` has the colours for each mode, and `theme.ts` the MUI theme.
   - `Components/`, `hooks/` — Shared components and hooks.
 - `CHANGELOG.md` — Changes in each version.
 - `vite.config.ts` — Configuration of the build, tests, linter, and formatter.
@@ -62,7 +63,10 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Use `useStore` for the configuration. The changes are shared with the other windows.
 - The windows are independent web pages and do not share memory. The state that they have in common belongs in the back-end.
 - Use the MUI 9 API: `sx` instead of system props, `slotProps` instead of `PaperProps` and similar, and `<Grid size={...}>`.
-- Prefer the existing components in `Components/` to new ones, and use the colours of the theme so that both the light and dark modes work.
+- The style is defined in the MUI theme, not in the windows or in CSS files. To change how a type of component looks edit `theme/theme.ts`, and use `sx` only for the layout. Do not write colours or font names outside `theme/`: use the ones in the theme (for example, `text.secondary` or `fontFamilyMono`), so that both the light and dark modes work.
+- The interface is grey, with thin borders instead of shadows. Colours are only for the state of something (for example, an error). Use the sans font to read, the monospaced one for labels, buttons, and values, and the serif one only for titles.
+- Prefer the existing components in `Components/` to new ones. The icons are from `lucide-react`, and the buttons that only have an icon need a label (see `HeaderIconButton`).
+- Check the changes in the interface in both modes, and with the minimum size of the window.
 - Put the logic that does not depend on React in its own module so that it can be tested, as in `Log/filter.ts`.
 - The log can receive many messages per second. Avoid work proportional to the number of replies each time that one arrives.
 

@@ -5,24 +5,14 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import RestartAltIcon from '@mui/icons-material/RestartAlt';
-import { Tooltip } from '@mui/material';
-import HeaderIconButton from 'renderer/Components/HeaderIconButton';
+import { RotateCcw } from 'lucide-react';
+import { HeaderIconButton } from 'renderer/Components';
 import { useLogConfig } from '../hooks';
 
 export default function ResetButton() {
   const { reset } = useLogConfig();
 
   return (
-    <HeaderIconButton
-      sx={{
-        px: 0,
-      }}
-      onClick={reset}
-    >
-      <Tooltip title='Reset settings'>
-        <RestartAltIcon sx={{ fontSize: '20px' }} />
-      </Tooltip>
-    </HeaderIconButton>
+    <HeaderIconButton label='Reset settings' Icon={RotateCcw} onClick={reset} />
   );
 }

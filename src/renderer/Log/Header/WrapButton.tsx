@@ -5,9 +5,8 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import WrapTextIcon from '@mui/icons-material/WrapText';
-import { Tooltip } from '@mui/material';
-import HeaderIconButton from 'renderer/Components/HeaderIconButton';
+import { WrapText } from 'lucide-react';
+import { HeaderIconButton } from 'renderer/Components';
 import { useLogConfig } from '../hooks';
 
 export default function WrapButton() {
@@ -15,15 +14,11 @@ export default function WrapButton() {
 
   return (
     <HeaderIconButton
-      sx={(theme) => ({
-        px: 0,
-        color: config.wrap ? theme.palette.text.primary : undefined,
-      })}
+      label='Wrap lines'
+      Icon={WrapText}
+      active={config.wrap}
+      aria-pressed={config.wrap}
       onClick={toggleWrap}
-    >
-      <Tooltip title='Wrap lines'>
-        <WrapTextIcon sx={{ fontSize: '20px' }} />
-      </Tooltip>
-    </HeaderIconButton>
+    />
   );
 }

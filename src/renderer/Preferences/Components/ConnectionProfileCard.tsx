@@ -5,19 +5,10 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import VerifiedIcon from '@mui/icons-material/Verified';
-import {
-  Box,
-  Button,
-  Card,
-  CardActions,
-  CardContent,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { Button, Card, Stack, Typography } from '@mui/material';
 import React from 'react';
 import { connect, store } from 'renderer/api';
+import { StatusBadge } from 'renderer/Components';
 import { useStore } from 'renderer/hooks';
 import EditProfileDialog from './EditProfileDialog';
 import type ProfileType from './ProfileType';
@@ -49,51 +40,52 @@ export default function ConnectionProfileCard(
 
   return (
     <>
-      <Card variant='outlined' sx={{ width: 250, overflow: 'hidden' }}>
-        <CardContent>
-          <Stack direction='row'>
-            <Typography variant='h5' component='div' noWrap>
+      <Card sx={{ borderRadius: 1.5 }}>
+        <Stack spacing={0.25} sx={{ px: 2, pt: 1.5 }}>
+          <Stack
+            direction='row'
+            spacing={1}
+            sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+          >
+            <Typography variant='body1' sx={{ fontWeight: 600 }} noWrap>
               {name}
             </Typography>
-            <Box sx={{ flexGrow: 1 }} />
             {name === currentProfileName && (
-              <Tooltip title='This profile is active'>
-                <VerifiedIcon color='primary' />
-              </Tooltip>
+              <StatusBadge text='Active' color='success' />
             )}
           </Stack>
-          <Typography sx={{ mb: 1.5, color: 'text.secondary' }}>
+          <Typography variant='body2' sx={{ color: 'text.secondary', pb: 1 }}>
             {observatory} ({SERVER_NAMES[serverType]})
           </Typography>
-          <Typography variant='body2' noWrap>
+          <Typography variant='caption' noWrap>
             {user && `${user} @ `}
             {host}:{port}
           </Typography>
-          <Typography variant='body2' noWrap>
+          <Typography variant='caption' noWrap>
             {serverType === 'tron'
               ? `Program: ${program}`
               : `Virtual host: ${virtualHost}`}
           </Typography>
-        </CardContent>
-        <CardActions sx={{ justifyContent: 'right' }} disableSpacing>
+        </Stack>
+        <Stack
+          direction='row'
+          spacing={0.5}
+          sx={{ justifyContent: 'flex-end', p: 1 }}
+        >
           <Button
             size='small'
-            sx={{ minWidth: 48 }}
+            variant='text'
             onClick={() => store.delete(`profiles.${name}`)}
           >
             {isDefault ? 'Reset' : 'Delete'}
           </Button>
-          <Button
-            size='small'
-            sx={{ minWidth: 48 }}
-            onClick={() => setOpenEdit(true)}
-          >
+          <Button size='small' variant='text' onClick={() => setOpenEdit(true)}>
             Edit
           </Button>
-          <Button size='small' sx={{ minWidth: 48 }} onClick={handleUse}>
+          <Button size='small' onClick={handleUse}>
             Use
           </Button>
-        </CardActions>
+        </Stack>
       </Card>
       <EditProfileDialog
         profile={profile}

@@ -5,36 +5,41 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import {
-  Button,
-  Card,
-  CardActions,
-  CardContent,
-  Stack,
-  Typography,
-  useTheme,
-} from '@mui/material';
+import { Box, Button, Card, Stack, Typography } from '@mui/material';
 import { getVersion } from '@tauri-apps/api/app';
 import * as React from 'react';
 import type { ConnectionState, ConnectionStatus } from 'renderer/api';
+import { StatusBadge, type StatusColor } from 'renderer/Components';
 import icon from '/icon.png';
 import { formatElapsedTime } from './elapsed';
 
-type StatusTextProps = { color?: string } & React.PropsWithChildren;
+type DetailProps = { label: string } & React.PropsWithChildren;
 
-function StatusText({ color, children }: StatusTextProps) {
+/** One of the rows with the details of the connection. */
+function Detail({ label, children }: DetailProps) {
   return (
-    <Typography
-      sx={{
-        color,
-        fontFamily: 'monospace',
-        fontSize: 16,
-        fontWeight: 500,
-        WebkitUserSelect: 'text',
-      }}
-    >
-      {children}
-    </Typography>
+    <>
+      <Typography
+        component='dt'
+        variant='overline'
+        sx={{ color: 'text.secondary' }}
+      >
+        {label}
+      </Typography>
+      <Typography
+        component='dd'
+        variant='body2'
+        sx={{
+          m: 0,
+          fontFamily: 'fontFamilyMono',
+          fontSize: 13,
+          overflowWrap: 'anywhere',
+          WebkitUserSelect: 'text',
+        }}
+      >
+        {children}
+      </Typography>
+    </>
   );
 }
 
@@ -49,10 +54,7 @@ function ElapsedTime({ since }: { since: number | null }) {
   return formatElapsedTime(since === null ? 0 : now - since);
 }
 
-const STATES: Record<
-  ConnectionState,
-  [string, 'success' | 'warning' | 'error']
-> = {
+const STATES: Record<ConnectionState, [string, StatusColor]> = {
   connected: ['Connected', 'success'],
   connecting: ['Connecting', 'warning'],
   reconnecting: ['Reconnecting', 'warning'],
@@ -71,7 +73,6 @@ interface MainStatusProps {
 export default function MainStatus(props: MainStatusProps) {
   const { status, onLogin, onConnect, onDisconnect } = props;
 
-  const { palette } = useTheme();
   const [version, setVersion] = React.useState('');
 
   React.useEffect(() => {
@@ -84,45 +85,92 @@ export default function MainStatus(props: MainStatusProps) {
     status !== null &&
     ['connected', 'connecting', 'reconnecting'].includes(status.state);
 
-  const [stateText, stateColor] = status
-    ? [STATES[status.state][0], palette[STATES[status.state][1]][palette.mode]]
-    : ['Unknown', palette.text.disabled];
+  const [stateText, stateColor] = status ? STATES[status.state] : ['Unknown'];
 
   return (
-    <Stack spacing={1} sx={{ alignItems: 'center' }}>
-      <img width='30%' alt='' src={icon} draggable={false} />
-      <Typography variant='h3'>
-        boson {import.meta.env.PROD ? version : 'dev'}
-      </Typography>
-      <Card variant='outlined' sx={{ width: '100%' }}>
-        <CardContent>
-          <StatusText>
-            Status: <span style={{ color: stateColor }}>{stateText}</span>
-          </StatusText>
-          <StatusText>User: {hasDetails ? status.user : 'N/A'}</StatusText>
-          <StatusText>
-            Observatory: {hasDetails ? status.observatory : 'N/A'}
-          </StatusText>
-          <StatusText>
-            Host: {hasDetails ? `${status.host}:${status.port}` : 'N/A'}
-          </StatusText>
-          <StatusText>
-            Elapsed: <ElapsedTime since={status?.connectedAt ?? null} />
-          </StatusText>
+    <Stack spacing={2} sx={{ alignItems: 'center' }}>
+      <Stack sx={{ alignItems: 'center' }}>
+        <img width={96} alt='' src={icon} draggable={false} />
+        <Typography variant='h1' sx={{ mt: 1 }}>
+          boson
+        </Typography>
+        <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+          {import.meta.env.PROD ? version : 'dev'}
+        </Typography>
+      </Stack>
+      <Card
+        sx={{
+          width: '100%',
+          maxWidth: 480,
+          flexShrink: 0,
+          borderRadius: 1.5,
+          containerType: 'inline-size',
+        }}
+      >
+        <Box
+          component='dl'
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: 'auto 1fr',
+            alignItems: 'center',
+            columnGap: 3,
+            rowGap: 1.25,
+            m: 0,
+            p: 2.5,
+            // The labels go above the values if there is no space.
+            '@container (max-width: 280px)': {
+              gridTemplateColumns: 'minmax(0, 1fr)',
+              rowGap: 0.5,
+            },
+          }}
+        >
+          <Detail label='Status'>
+            <StatusBadge text={stateText} color={stateColor} />
+          </Detail>
+          <Detail label='User'>{hasDetails ? status.user : 'N/A'}</Detail>
+          <Detail label='Observatory'>
+            {hasDetails ? status.observatory : 'N/A'}
+          </Detail>
+          <Detail label='Host'>
+            {hasDetails ? `${status.host}:${status.port}` : 'N/A'}
+          </Detail>
+          <Detail label='Elapsed'>
+            <ElapsedTime since={status?.connectedAt ?? null} />
+          </Detail>
           {status?.message && (
-            <StatusText color={palette.warning[palette.mode]}>
+            <Typography
+              variant='body2'
+              sx={{
+                gridColumn: '1 / -1',
+                color: 'warning.main',
+                WebkitUserSelect: 'text',
+              }}
+            >
               {status.message}
-            </StatusText>
+            </Typography>
           )}
-        </CardContent>
-        <CardActions sx={{ justifyContent: 'right' }}>
-          <Button size='small' onClick={onLogin}>
-            Login
-          </Button>
-          <Button size='small' onClick={isActive ? onDisconnect : onConnect}>
+        </Box>
+        <Stack
+          direction='row'
+          spacing={1}
+          useFlexGap
+          sx={{
+            flexWrap: 'wrap',
+            justifyContent: 'flex-end',
+            px: 2.5,
+            py: 1.5,
+            borderTop: 1,
+            borderColor: 'divider',
+          }}
+        >
+          <Button onClick={onLogin}>Login</Button>
+          <Button
+            variant={isActive ? 'outlined' : 'contained'}
+            onClick={isActive ? onDisconnect : onConnect}
+          >
             {isActive ? 'Disconnect' : 'Connect'}
           </Button>
-        </CardActions>
+        </Stack>
       </Card>
     </Stack>
   );

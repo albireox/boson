@@ -5,60 +5,35 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Paper, Stack } from '@mui/material';
+import { Stack } from '@mui/material';
 import { isMac } from 'renderer/platform';
 
-interface BosonHeaderHeaderProps {
-  fixed?: boolean;
-  color?: string;
+interface BosonHeaderProps {
   children?: React.ReactNode;
-  pl?: number;
-  pr?: number;
-  spacing?: number;
-  visible?: boolean;
 }
 
-export default function BosonHeader(props: BosonHeaderHeaderProps) {
-  const {
-    fixed = false,
-    color,
-    children,
-    // Leave space for the window buttons.
-    pl = isMac ? 10 : 2,
-    pr = 2,
-    spacing = 2,
-    visible = true,
-  } = props;
+/** The top of a window. The window can be moved by dragging it. */
+export default function BosonHeader({ children }: BosonHeaderProps) {
   return (
-    <Paper
+    <Stack
+      direction='row'
+      spacing={0.5}
       data-tauri-drag-region='deep'
-      sx={(theme) => ({
-        height: '50px',
-        minHeight: '50px',
-        position: fixed ? 'fixed' : 'relative',
-        top: 0,
-        width: '100%',
-        bgcolor: 'background.default',
-        borderRadius: 0,
+      sx={{
+        position: 'relative',
         zIndex: 10,
-        backgroundColor: color ?? theme.palette.background.paper,
-        visibility: visible ? 'inherit' : 'hidden',
-      })}
-      elevation={1}
+        alignItems: 'center',
+        flexShrink: 0,
+        height: 50,
+        width: '100%',
+        // Leave space for the window buttons.
+        pl: isMac ? 11 : 2,
+        pr: 1.5,
+        borderBottom: 1,
+        borderColor: 'divider',
+      }}
     >
-      <Stack
-        direction='row'
-        spacing={spacing}
-        sx={{
-          alignItems: 'center',
-          height: '100%',
-          width: '100%',
-          pl: pl,
-          pr: pr,
-        }}
-      >
-        {children}
-      </Stack>
-    </Paper>
+      {children}
+    </Stack>
   );
 }

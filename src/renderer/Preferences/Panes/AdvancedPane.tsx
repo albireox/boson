@@ -6,26 +6,19 @@
  */
 
 import {
-  Box,
   Button,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
-  Grid,
-  Stack,
-  Typography,
 } from '@mui/material';
 import React from 'react';
 import { store } from 'renderer/api';
 import Pane from '../Components/Pane';
-import {
-  TypographyDescription,
-  TypographyTitle,
-} from '../Components/TypographyTitle';
+import { Section, SettingList, SettingRow } from '../Components/Section';
 
-function Configuration() {
+export default function AdvancedPane() {
   const [open, setOpen] = React.useState(false);
 
   const clearConfig = () => {
@@ -34,55 +27,23 @@ function Configuration() {
   };
 
   return (
-    <Stack direction='column' spacing={1}>
-      <Box>
-        <Typography
-          variant='button'
-          sx={{
-            color: 'text.secondary',
-            fontSize: '13px',
-          }}
-        >
-          User Configuration
-        </Typography>
-
-        <Grid
-          container
-          sx={{
-            pt: 1,
-            minHeight: 50,
-            alignContent: 'center',
-          }}
-        >
-          <Grid size={9}>
-            <TypographyTitle>Reset configuration</TypographyTitle>
-            <TypographyDescription>
-              Reverts to the default configuration.
-            </TypographyDescription>
-          </Grid>
-          <Grid
-            size={3}
-            sx={{
-              alignItems: 'flex-end',
-              textAlign: 'right',
-              alignSelf: 'center',
-            }}
+    <Pane title='Advanced'>
+      <Section title='User configuration'>
+        <SettingList>
+          <SettingRow
+            title='Reset configuration'
+            description='Reverts to the default configuration.'
           >
-            <Button
-              variant='contained'
-              color='error'
-              onClick={() => setOpen(true)}
-              disableElevation
-            >
+            <Button color='error' onClick={() => setOpen(true)}>
               Reset
             </Button>
-          </Grid>
-        </Grid>
-      </Box>
+          </SettingRow>
+        </SettingList>
+      </Section>
       <Dialog open={open} onClose={() => setOpen(false)}>
         <DialogTitle>Reset configuration</DialogTitle>
         <DialogContent>
-          <DialogContentText>
+          <DialogContentText variant='body2'>
             Confirm removal of user configuration, including the profiles? The
             passwords are kept in the keychain.
           </DialogContentText>
@@ -94,28 +55,6 @@ function Configuration() {
           </Button>
         </DialogActions>
       </Dialog>
-    </Stack>
-  );
-}
-
-export default function AdvancedPane() {
-  return (
-    <Pane title='Advanced'>
-      <Stack direction='column'>
-        <Grid container direction='row'>
-          <Grid size={9}>
-            <Stack
-              direction='column'
-              spacing={5}
-              sx={{
-                width: '100%',
-              }}
-            >
-              <Configuration />
-            </Stack>
-          </Grid>
-        </Grid>
-      </Stack>
     </Pane>
   );
 }

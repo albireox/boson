@@ -5,42 +5,30 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Grid } from '@mui/material';
-import Switch from './Switch';
-import { TypographyDescription, TypographyTitle } from './TypographyTitle';
+import { Switch } from '@mui/material';
+import { useStore } from 'renderer/hooks';
+import { SettingRow } from './Section';
 
 interface BooleanOptionProps {
   title: string;
   param: string;
   description?: string;
+  disabled?: boolean;
 }
 
 export default function BooleanOption(props: BooleanOptionProps) {
-  const { title, param, description } = props;
+  const { title, param, description, disabled } = props;
+
+  const [value, setValue] = useStore<boolean>(param);
 
   return (
-    <Grid
-      container
-      sx={{
-        pt: 1,
-        minHeight: 50,
-        alignContent: 'center',
-      }}
-    >
-      <Grid size={9}>
-        <TypographyTitle>{title}</TypographyTitle>
-        <TypographyDescription>{description}</TypographyDescription>
-      </Grid>
-      <Grid
-        size={3}
-        sx={{
-          alignItems: 'flex-end',
-          textAlign: 'right',
-          alignSelf: 'center',
-        }}
-      >
-        <Switch param={param} />
-      </Grid>
-    </Grid>
+    <SettingRow title={title} description={description}>
+      <Switch
+        disabled={disabled}
+        checked={value}
+        onChange={(_, checked) => setValue(checked)}
+        slotProps={{ input: { 'aria-label': title } }}
+      />
+    </SettingRow>
   );
 }
