@@ -1,27 +1,139 @@
-<!--VITE PLUS START-->
+# AGENTS.md
 
-# Using Vite+, the Unified Toolchain for the Web
+## Mission
 
-This project is using Vite+, a unified toolchain built on top of Vite, Rolldown, Vitest, tsdown, Oxlint, Oxfmt, and Vite Task. Vite+ wraps runtime management, package management, and frontend tooling in a single global CLI called `vp`. Vite+ is distinct from Vite, and it invokes Vite through `vp dev` and `vp build`. Run `vp help` to print a list of commands and `vp <command> --help` for information about a specific command.
+`boson` is the graphical user interface used by the SDSS observers at APO and LCO. It connects to the RabbitMQ exchange of the [CLU](https://github.com/sdss/clu) actors, shows their replies, and sends them commands. It is a [Tauri](https://tauri.app) application for macOS and Linux, with a Rust back-end and a React front-end.
 
-Docs are local at `node_modules/vite-plus/docs` or online at https://viteplus.dev/guide/.
+The current version is a prototype that replaces the Electron application, which connected to Tron. It only includes the main, log, and preferences windows. The windows that have not been ported yet (HAL, guider, snapshots, etc.) can be found in the `v0.7.0` tag. Use them as the reference when porting one, for example with `git show v0.7.0:src/renderer/HAL/index.tsx`.
 
-## Built-in Commands vs Scripts
+The commands sent from `boson` move telescopes and instruments, so correctness matters more than convenience. Keep changes small, correct, and consistent with the existing architecture.
 
-`vp <name>` runs a built-in command. `vp run <name>` runs a `package.json` script or a `vite.config.ts` task. Scripts cannot overwrite built-ins, so `vp dev` and `vp run dev` may do different things. Check `package.json` and `vite.config.ts` first, and run `vp run <name>` when the project defines a script or task with that name.
+## Project structure
 
-## Tool Versions
+- `src-tauri/` — The back-end.
+  - `src/amqp/` — RabbitMQ client. `client.rs` has the client used by the application, which reconnects and keeps the replies; `session.rs`, a single connection; `message.rs`, the CLU message format; and `types.rs`, the types shared with the front-end. It does not depend on Tauri.
+  - `src/commands.rs` — The functions that the front-end can call.
+  - `src/lib.rs` — Start-up, and the names of the events sent to the front-end.
+  - `src/store.rs`, `src/defaults.json` — The configuration and its default values.
+  - `src/secrets.rs` — Passwords, stored in the system keychain.
+  - `src/windows.rs`, `src/menu.rs` — Window management and the application menu.
+  - `tests/broker.rs` — Tests of the client against a RabbitMQ broker.
+  - `tauri.conf.json`, `capabilities/` — Tauri configuration, including the content security policy, and the permissions of the windows.
+- `src/renderer/` — The front-end.
+  - `api/` — The only interface with the back-end.
+  - `App.tsx` — The theme, and which component is shown in each window. The window label (`main`, `preferences`, `log1`, etc.) selects it.
+  - `Main/`, `Log/`, `Preferences/` — One directory per window.
+  - `Components/`, `hooks/` — Shared components and hooks.
+- `vite.config.ts` — Configuration of the build, tests, linter, and formatter.
+- `.github/workflows/` — `test.yml` (checks and tests) and `release.yml` (packages and draft releases).
 
-Run `vp toolchain` to show versions and relationships in the active Vite+
-release. Add a tool name to select part of the graph. For example, run
-`vp toolchain vite`. Use `--global` to ignore the local `vite-plus` package. Use
-`vp why <package>` to show the package-manager dependency graph.
+## Working rules
 
-## Review Checklist
+- Preserve backwards compatibility of the configuration keys (`src-tauri/src/defaults.json`), since they are stored in the computers of the users, unless a task explicitly requires a breaking change.
+- Keep the code compatible with both observatories and both operating systems. Site-specific values belong in the configuration, not in the code. Do not invent broker addresses.
+- Never send, repeat, or modify a command unless the user asks for it. In particular, do not send again the commands that were running when the connection was lost.
+- Avoid unrelated refactors or broad cleanup in the same patch.
+- Match the surrounding style and naming conventions of the file being edited.
+- New source files start with the same header block (author, date, filename, and license) as the existing ones.
+- When a change affects the usage, update `README.md`. If it affects this document, update it too.
+- Refer to the product as `boson`. Without backticks write boson, not Boson.
 
-- [ ] Run `vp install` after pulling remote changes and before getting started.
-- [ ] Run `vp check` and `vp test` to format, lint, type check and test changes.
-- [ ] Check if there are `vite.config.ts` tasks or `package.json` scripts necessary for validation, run via `vp run <script>`.
-- [ ] If setup, runtime, or package-manager behavior looks wrong, run `vp env doctor` and include its output when asking for help.
+### Back-end
 
-<!--VITE PLUS END-->
+- The message protocol must match CLU. When in doubt check its code (`clu/client.py`), and name the source in the comments.
+- Check that the exchange exists, but do not create it. Its properties are decided by the actors or the broker.
+- Do not block the event loop. The keychain can block, so use `spawn_blocking`.
+- Report the errors that the user can solve with a message that they can understand (for example, `tcc is not connected`). Use `log` for everything else, and never log passwords.
+- Use `anyhow` for errors. `unsafe` code is forbidden.
+- Passwords go only in the keychain, never in the configuration. The front-end can set them but not read them.
+
+### Front-end
+
+- Do not call `invoke` or `listen` outside `src/renderer/api`. When changing a command, an event, or its types update both sides: `commands.rs`, `lib.rs`, and `amqp/types.rs` in the back-end, and `api/` in the front-end.
+- Use `useStore` for the configuration. The changes are shared with the other windows.
+- The windows are independent web pages and do not share memory. The state that they have in common belongs in the back-end.
+- Use the MUI 9 API: `sx` instead of system props, `slotProps` instead of `PaperProps` and similar, and `<Grid size={...}>`.
+- Prefer the existing components in `Components/` to new ones, and use the colours of the theme so that both the light and dark modes work.
+- Put the logic that does not depend on React in its own module so that it can be tested, as in `Log/filter.ts`.
+- The log can receive many messages per second. Avoid work proportional to the number of replies each time that one arrives.
+
+### Tests
+
+- Add or update tests for any bug fix or feature change that affects runtime behaviour. Aim for full coverage of the new code, although it is not a blocking requirement.
+- Rust unit tests go in `#[cfg(test)]` modules next to the code, and front-end tests in `*.test.ts` files next to the module that they test, importing from `vite-plus/test`.
+- Tests must be independent, fast, and not use the brokers at the observatories. Each test in `tests/broker.rs` uses its own exchange.
+
+### Git and GitHub
+
+- Do not commit or push anything without explicit permission.
+- Unless explicitly asked, commit the changes directly to `main`, but do not commit and push in one action, since the user may change their mind and want to open a PR with the just committed changes.
+- Try to follow the 72/80 rule for commit messages. It's OK to go a bit over 72 (but ideally no more than 80 characters) if necessary for clarity.
+- Keep PR titles reasonably short (ideally no more than 60 characters but more if needed for clarity).
+- Use the `gh` CLI for all GitHub interactions. The repository is `albireox/boson`.
+- When asked to work on an issue, assign it to the user and create a branch with the type and issue number (for example, `fix/42-short-description`). Reference the issue in the commit messages, and include `Closes #42` in the description of the PR.
+- Unless directed otherwise, merge PRs, only when asked, with a squash merge in the default format of GitHub (`gh pr merge <PR-number> --squash`). Then switch to `main`, pull the merge commit, and delete the PR branch both locally and in the remote.
+
+### Markdown
+
+- Keep the Markdown files lint-clean following [these rules](https://github.com/markdownlint/markdownlint/blob/main/docs/RULES.md).
+- Do not hard-wrap lines: write each paragraph and list item on a single line (MD013 is disabled).
+- Write tables in the compact style, without padding the cells, and with `| --- |` in the separator row.
+
+### Tagging
+
+- Only tag when asked. Confirm with the user if you do not receive a version or a semantic part to update (for example, `Tag a new minor version`).
+- The tags are prefixed by a `v` (for example, `v0.8.0`), but everywhere else we use just the version. The release workflow fails if the tag does not match the version in `package.json`.
+- Update the version in `package.json` and `src-tauri/Cargo.toml`, and then run `cargo update -p boson --offline` in `src-tauri` to update `Cargo.lock`. Commit the three files together.
+- Pushing a tag creates a draft release with the packages for macOS and Linux. The user reviews the notes and publishes it.
+- After tagging and pushing, bump the version to the next alpha release (for example, from `0.8.0` to `0.8.1-alpha.1`) with the commit message `Bump version to <version>`.
+- There is no `CHANGELOG.md`. The changes are described in the GitHub releases.
+
+## Dependencies and tooling
+
+The front-end uses [Vite+](https://viteplus.dev/guide/), a toolchain that includes Vite, Rolldown, Vitest, Oxlint, and Oxfmt, and also manages the runtime and the packages. All of it is used via the `vp` command, which is not the same as Vite. The documentation is in `node_modules/vite-plus/docs`.
+
+- Run `vp help` to list the commands, and `vp <command> --help` for information about one of them.
+- `vp <name>` runs a built-in command, and `vp run <name>` a script from `package.json` or a task from `vite.config.ts`. Scripts do not replace the built-in commands, so `vp dev` and `vp run dev` may do different things. Check both files first, and use `vp run <name>` if the project defines that name.
+- Run `vp install` after pulling changes and before getting started.
+- Run `vp toolchain` to show the versions of the tools, or `vp toolchain <tool>` for only one (for example, `vp toolchain vite`). Add `--global` to ignore the local `vite-plus` package. Use `vp why <package>` to see why a package is installed.
+- If the setup, runtime, or package manager do not behave as expected run `vp env doctor`, and include its output when asking for help.
+
+The back-end uses the stable Rust toolchain with Cargo, and nightly only for `rustfmt`.
+
+## Validation commands
+
+Run the smallest relevant validation for the scope of the change, and all of these, which are the ones used by CI, before finishing. For the front-end:
+
+- `vp check` (format, lint, and types; `vp check --fix` fixes what it can)
+- `vp test run`
+- `vp build`
+
+Check also if there are other scripts in `package.json` or tasks in `vite.config.ts` that are needed to validate the change.
+
+For the back-end, in `src-tauri`:
+
+- `cargo +nightly fmt --all -- --check` (`rustfmt.toml` uses nightly-only options)
+- `cargo clippy --locked --all-targets --all-features -- -D warnings`
+- `cargo test --locked --all-targets --all-features`
+
+The Rust commands need the `dist` directory, which is created by `vp build`. The tests in `tests/broker.rs` pass without doing anything unless `BOSON_TEST_AMQP` is set to the address of a broker. To run them:
+
+```console
+docker run --rm -d --name boson-rabbitmq -p 5672:5672 rabbitmq:4
+BOSON_TEST_AMQP=localhost:5672 cargo test --locked --test broker
+docker stop boson-rabbitmq
+```
+
+Use `vp run start` to run the application. It uses the configuration of the user, in the `org.sdss.boson` directory, so do not delete or change it.
+
+## Before finishing
+
+- Verify the relevant checks pass before claiming completion. Mention if the broker tests were skipped, and if a change to the interface was not tested in the application.
+- Summarise the verification commands and outcomes in the final response.
+- Keep commit messages and PR summaries focused on the behaviour that changed.
+
+## Communication expectations
+
+- Be explicit about assumptions when something is ambiguous.
+- Call out risk or edge cases when a fix changes observable behaviour, especially anything that affects how commands are sent.
+- If a task is blocked by missing context, ask for the required information instead of guessing.
