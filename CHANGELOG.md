@@ -27,7 +27,7 @@
   - Each image has buttons to reset it, expand it, and open it in DS9.
   - The window is not reloaded periodically any more, so the preference for the refresh time has been removed.
 - [#48](https://github.com/albireox/boson/pull/48): The windows cannot be larger than needed to show their contents. The guider and collimate windows can be as wide as the screen, and their height follows the size of the images.
-- The sounds:
+- [#49](https://github.com/albireox/boson/pull/49): The sounds:
   - They depend on the values sent by the actors, and not on the text of the messages, so they also work with RabbitMQ.
   - The slews also have a sound when they finish at LCO, and the offsets, including those of the guider, do not have one.
   - The alerts only have a sound when they start or their severity changes, but not when they end or are acknowledged. They also have it if only the errors are enabled.
