@@ -11,6 +11,7 @@ import { getLimits, type Limits, type LimitsName } from './limits';
 import type { FitsImage } from './readImage';
 import { createScale, type Scale, type ScaleName } from './scales';
 import {
+  constrain,
   getFitView,
   pan,
   type Point,
@@ -190,7 +191,10 @@ export default class FitsViewer {
 
   private zoomAt(factor: number, point?: Point) {
     if (!this.image || !this.size.width) return;
-    this.view = zoomAt(this.getView(), this.source, this.size, factor, point);
+    const view = zoomAt(this.getView(), this.source, this.size, factor, point);
+    // If it shows all the image, keep doing it when the size changes.
+    const fit = getFitView(this.source, this.size);
+    this.view = view.zoom > fit.zoom ? view : null;
     this.requestDraw();
   }
 
@@ -261,14 +265,16 @@ export default class FitsViewer {
   private readonly handleResize = () => {
     const { clientWidth: width, clientHeight: height } = this.container;
     const ratio = window.devicePixelRatio || 1;
-    if (this.view && width && this.size.width) {
-      // Show the same part of the image.
-      this.view.zoom *= width / this.size.width;
-    }
     // Keep the last size while it is hidden.
     if (!width || !height) return;
 
-    this.size = { width, height };
+    const size = { width, height };
+    if (this.view) {
+      // Show the same part of the image.
+      const zoom = this.view.zoom * (width / this.size.width);
+      this.view = constrain({ ...this.view, zoom }, this.source, size);
+    }
+    this.size = size;
     this.canvas.width = Math.round(width * ratio);
     this.canvas.height = Math.round(height * ratio);
     if (this.frame !== null) cancelAnimationFrame(this.frame);
@@ -348,7 +354,7 @@ export default class FitsViewer {
     if (drag.action === 'pan') this.canvas.style.cursor = 'grabbing';
     drag.last = point;
     if (drag.action === 'pan') {
-      this.view = pan(this.getView(), this.source, dx, dy);
+      this.view = pan(this.getView(), this.source, this.size, dx, dy);
     } else {
       // Horizontally moves the colours, and vertically changes the contrast.
       const { contrast, bias } = this.contrast;

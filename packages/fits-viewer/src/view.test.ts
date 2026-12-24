@@ -22,19 +22,32 @@ describe('view', () => {
   it('zooms without moving a point', () => {
     const point = { x: 300, y: 250 };
     const before = toImage(fit, element, point);
-    const view = zoomAt(fit, image, element, 3, point);
-    expect(view.zoom).toBe(6);
+    const view = zoomAt(fit, image, element, 5, point);
+    expect(view.zoom).toBe(10);
     expect(toImage(view, element, point)).toEqual(before);
     expect(zoomAt(fit, image, element, 2).center).toEqual(fit.center);
   });
 
   it('limits the zoom', () => {
     expect(zoomAt(fit, image, element, 1e6).zoom).toBe(MAX_ZOOM);
-    expect(zoomAt(fit, image, element, 1e-6).zoom).toBe(0.5);
+    const tiny = { width: 2, height: 2 };
+    expect(zoomAt(getFitView(tiny, element), tiny, element, 2).zoom).toBe(200);
   });
 
-  it('does not lose the image', () => {
-    expect(pan(fit, image, 20, -10).center).toEqual({ x: 90, y: 55 });
-    expect(pan(fit, image, 1e4, -1e4).center).toEqual({ x: 0, y: 100 });
+  it('does not zoom out more than what fits, and centres the image', () => {
+    const corner = { x: 400, y: 400 };
+    const view = zoomAt(fit, image, element, 10, corner);
+    expect(zoomAt(view, image, element, 0.01, corner)).toEqual(fit);
+    expect(zoomAt(fit, image, element, 0.5, corner)).toEqual(fit);
+  });
+
+  it('moves the image, without empty space around it', () => {
+    const view = zoomAt(fit, image, element, 5);
+    expect(pan(view, image, element, 20, -10).center).toEqual({ x: 98, y: 51 });
+    expect(pan(view, image, element, 1e4, -1e4).center).toEqual({
+      x: 20,
+      y: 80,
+    });
+    expect(pan(fit, image, element, 20, -10)).toEqual(fit);
   });
 });

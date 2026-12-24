@@ -55,18 +55,48 @@ export function toElement(view: View, element: Size, point: Point): Point {
   };
 }
 
-/** Moves the image, without losing it. */
-export function pan(view: View, image: Size, dx: number, dy: number): View {
+/**
+ * Changes the view so that there is not empty space around the image, except if it is
+ * smaller than the element, in which case it is centred.
+ */
+export function constrain(view: View, image: Size, element: Size): View {
+  const fit = getFitView(image, element).zoom;
+  const zoom = clamp(view.zoom, fit, Math.max(MAX_ZOOM, fit));
+  const getCenter = (value: number, imageSize: number, elementSize: number) => {
+    const half = elementSize / zoom / 2;
+    return half * 2 >= imageSize
+      ? imageSize / 2
+      : clamp(value, half, imageSize - half);
+  };
   return {
-    ...view,
+    zoom,
     center: {
-      x: clamp(view.center.x - dx / view.zoom, 0, image.width),
-      y: clamp(view.center.y - dy / view.zoom, 0, image.height),
+      x: getCenter(view.center.x, image.width, element.width),
+      y: getCenter(view.center.y, image.height, element.height),
     },
   };
 }
 
-/** Changes the zoom without moving the point of the image that is at `point`. */
+/** Moves the image. */
+export function pan(
+  view: View,
+  image: Size,
+  element: Size,
+  dx: number,
+  dy: number
+): View {
+  const { center, zoom } = view;
+  return constrain(
+    { zoom, center: { x: center.x - dx / zoom, y: center.y - dy / zoom } },
+    image,
+    element
+  );
+}
+
+/**
+ * Changes the zoom without moving the point of the image that is at `point`, if possible.
+ * The image cannot be smaller than what fits in the element.
+ */
 export function zoomAt(
   view: View,
   image: Size,
@@ -74,22 +104,15 @@ export function zoomAt(
   factor: number,
   point: Point = { x: element.width / 2, y: element.height / 2 }
 ): View {
-  const fit = getFitView(image, element).zoom;
-  const zoom = clamp(
-    view.zoom * factor,
-    Math.min(fit / 4, view.zoom),
-    Math.max(MAX_ZOOM, view.zoom)
+  const { zoom } = constrain(
+    { ...view, zoom: view.zoom * factor },
+    image,
+    element
   );
   const fixed = toImage(view, element, point);
-  return {
-    zoom,
-    center: {
-      x: clamp(fixed.x - (point.x - element.width / 2) / zoom, 0, image.width),
-      y: clamp(
-        fixed.y - (point.y - element.height / 2) / zoom,
-        0,
-        image.height
-      ),
-    },
+  const center = {
+    x: fixed.x - (point.x - element.width / 2) / zoom,
+    y: fixed.y - (point.y - element.height / 2) / zoom,
   };
+  return constrain({ zoom, center }, image, element);
 }

@@ -39,6 +39,8 @@ The positions follow the FITS convention: the centre of the first pixel, at the 
 | Wheel, or pinch in a trackpad                     | Zoom at the position of the pointer       |
 | Drag with the right button, or with Ctrl or Shift | Contrast (vertical) and bias (horizontal) |
 
+The image cannot be smaller than what fits in the element, or be moved out of it.
+
 A drag does not produce a click, so the page can use the clicks and double clicks for something else.
 
 ## Supported files
