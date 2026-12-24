@@ -7,10 +7,13 @@
 
 //! Commands available to the front-end. See `src/renderer/api`.
 
+use std::sync::Arc;
+
 use anyhow::Context;
+use percent_encoding::percent_decode;
 use serde::{Serialize, Serializer};
 use serde_json::{Value, json};
-use tauri::ipc::Response;
+use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Emitter, EventTarget, Manager, State, WebviewWindow};
 use tauri_plugin_notification::NotificationExt;
 
@@ -18,8 +21,9 @@ use crate::connection::{
     Client, CommandResult, ConnectionSettings, ConnectionStatus, Keyword, Reply,
 };
 use crate::secrets::Secrets;
+use crate::sounds::Sounds;
 use crate::store::Store;
-use crate::{STORE_CHANGED_EVENT, files, windows};
+use crate::{STORE_CHANGED_EVENT, files, menu, windows};
 
 /// An error whose message is sent to the front-end.
 #[derive(Debug)]
@@ -56,41 +60,42 @@ pub fn store_load(store: State<Store>) -> Config {
 #[tauri::command]
 pub fn store_set(window: WebviewWindow, store: State<Store>, key: &str, value: Value) {
     store.set(key, value);
-    notify_store_change(&window, &store, key);
+    notify_store_change(window.app_handle(), key, Some(window.label()));
 }
 
 #[tauri::command]
 pub fn store_delete(window: WebviewWindow, store: State<Store>, key: &str) {
     store.delete(key);
-    notify_store_change(&window, &store, key);
+    notify_store_change(window.app_handle(), key, Some(window.label()));
 }
 
 /// Restores the default configuration.
 #[tauri::command]
 pub fn store_clear(window: WebviewWindow, store: State<Store>) {
     store.clear();
-    notify_store_change(&window, &store, "");
+    notify_store_change(window.app_handle(), "", Some(window.label()));
 }
 
-/// Tells the other windows. An empty key means all the configuration. The window that
-/// makes the change has already applied it, and sending it back could undo what the user
-/// has typed since then.
-fn notify_store_change(window: &WebviewWindow, store: &Store, key: &str) {
+/// Tells the windows, and the menu. An empty key means all the configuration. The window
+/// that makes the change (`source`) has already applied it, and sending it back could undo
+/// what the user has typed since then.
+pub fn notify_store_change(app: &AppHandle, key: &str, source: Option<&str>) {
+    let store = app.state::<Store>();
     let value = if key.is_empty() {
         Some(store.all())
     } else {
         store.get(key)
     };
     let payload = json!({ "key": key, "value": value });
-    let source = window.label();
-    let result = window.emit_filter(
+    let result = app.emit_filter(
         STORE_CHANGED_EVENT,
         payload,
-        |target| !matches!(target, EventTarget::WebviewWindow { label } if label == source),
+        |target| !matches!(target, EventTarget::WebviewWindow { label } if Some(label.as_str()) == source),
     );
     if let Err(error) = result {
         log::error!("Failed emitting {STORE_CHANGED_EVENT}: {error}");
     }
+    menu::update(app);
 }
 
 #[tauri::command]
@@ -209,4 +214,27 @@ pub async fn open_window(app: AppHandle, name: String) -> Result<()> {
 #[tauri::command]
 pub fn set_content_height(window: WebviewWindow, height: f64) -> Result<()> {
     Ok(windows::set_content_height(&window, height)?)
+}
+
+/// The names of the sound files.
+#[tauri::command]
+pub fn list_sounds(sounds: State<Arc<Sounds>>) -> Vec<String> {
+    sounds.files().list()
+}
+
+/// Plays a sound file, even if the sounds are muted.
+#[tauri::command]
+pub fn play_sound(sounds: State<Arc<Sounds>>, name: &str) -> Result<()> {
+    Ok(sounds.play(name)?)
+}
+
+/// Adds a sound file. The body is its contents, and the `name` header its name.
+#[tauri::command]
+pub async fn add_sound(sounds: State<'_, Arc<Sounds>>, request: Request<'_>) -> Result<()> {
+    let name = request.headers().get("name").context("missing name")?;
+    let name = percent_decode(name.as_bytes()).decode_utf8()?.into_owned();
+    let InvokeBody::Raw(data) = request.body() else {
+        return Err(anyhow::anyhow!("invalid sound file").into());
+    };
+    Ok(sounds.files().add(&name, data.clone())?)
 }

@@ -15,7 +15,12 @@ import {
 } from '@mui/material';
 import * as React from 'react';
 import { isMac } from 'renderer/platform';
-import { AdvancedPane, ConnectionPane, InterfacePane } from './panes';
+import {
+  AdvancedPane,
+  ConnectionPane,
+  InterfacePane,
+  SoundsPane,
+} from './panes';
 import GuiderPane from './panes/tools/GuiderPane';
 import HalPane from './panes/tools/HalPane';
 import LogWindowPane from './panes/tools/LogWindowPane';
@@ -24,6 +29,7 @@ const PANES = {
   'User settings': {
     Connection: ConnectionPane,
     Interface: InterfacePane,
+    Sounds: SoundsPane,
     Advanced: AdvancedPane,
   },
   Tools: {

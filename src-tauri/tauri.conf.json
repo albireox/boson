@@ -29,6 +29,11 @@
       "icons/icon.icns",
       "icons/icon.png"
     ],
+    "resources": ["sounds/*"],
+    "linux": {
+      "deb": { "depends": ["libasound2t64 | libasound2"] },
+      "rpm": { "depends": ["alsa-lib"] }
+    },
     "macOS": {
       "dmg": {
         "background": "../resources/DMGBackground.png"

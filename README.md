@@ -2,7 +2,7 @@
 
 `boson` is a graphical user interface for SDSS observers, meant to replace [STUI](https://github.com/ApachePointObservatory/stui). It connects to the RabbitMQ exchange used by the [CLU](https://github.com/sdss/clu) actors or to the [Tron](https://github.com/sdss/tron) hub, and is available for macOS and Linux.
 
-This is a prototype of the next version, which does not use Electron. It includes all the windows of [0.7.0](https://github.com/albireox/boson/releases/tag/v0.7.0), but not the sounds.
+This is a prototype of the next version, which does not use Electron. It includes all the windows of [0.7.0](https://github.com/albireox/boson/releases/tag/v0.7.0).
 
 ## Usage
 
@@ -28,17 +28,19 @@ In both cases:
 - The images of the guider and the snapshots come from the web server of the observatory, which is part of the connection settings. With a tunnel, forward that port as well.
 - The list of users, in the main window, and the chat are provided by the Tron hub, so they are not available with RabbitMQ.
 
+`boson` plays a sound when a command fails, there is a new alert, or a slew or an exposure starts or finishes. Use the _Sounds_ preferences to choose which ones, or to add your own files. To silence all of them select _Mute sounds_ in the _boson_ menu. In Linux the sounds use ALSA.
+
 If the connection is lost `boson` reconnects by itself, but it does not receive the replies sent in the meantime. The commands that were running are considered failed.
 
 ## Development
 
 The code has two parts:
 
-- `src-tauri`: the back-end, written in [Rust](https://rust-lang.org) with [Tauri](https://tauri.app). It manages the connection to RabbitMQ or Tron (`src/connection`), the configuration, the passwords, the files created by the actors, and the windows.
+- `src-tauri`: the back-end, written in [Rust](https://rust-lang.org) with [Tauri](https://tauri.app). It manages the connection to RabbitMQ or Tron (`src/connection`), the configuration, the passwords, the files created by the actors, the sounds, and the windows.
 - `packages/fits-viewer`: the [library](packages/fits-viewer/README.md) that shows the FITS images.
 - `src/renderer`: the front-end, written in [TypeScript](https://typescriptlang.org) with [React](https://react.dev) and [Material UI](https://mui.com). It only uses the back-end via the functions in `src/renderer/api`.
 
-To build it you need [Rust](https://rust-lang.org/tools/install), [Node.js](https://nodejs.org), [Vite+](https://viteplus.dev/guide/) and, depending on the system, the [Tauri prerequisites](https://tauri.app/start/prerequisites/). Then install the dependencies and run the application with
+To build it you need [Rust](https://rust-lang.org/tools/install), [Node.js](https://nodejs.org), [Vite+](https://viteplus.dev/guide/) and, depending on the system, the [Tauri prerequisites](https://tauri.app/start/prerequisites/). In Linux you also need the development files of ALSA (`libasound2-dev` in Debian and Ubuntu). Then install the dependencies and run the application with
 
 ```console
 vp install

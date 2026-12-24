@@ -4,7 +4,7 @@
 
 `boson` is the graphical user interface used by the SDSS observers at APO and LCO. It connects to the RabbitMQ exchange of the [CLU](https://github.com/sdss/clu) actors or to the [Tron](https://github.com/sdss/tron) hub, shows the replies of the actors, and sends them commands. It is a [Tauri](https://tauri.app) application for macOS and Linux, with a Rust back-end and a React front-end.
 
-The current version is a prototype that replaces the Electron application, which only connected to Tron. The sounds have not been ported. They can be found in the `v0.7.0` tag, which is also the reference for the behaviour of the other windows, for example with `git show v0.7.0:src/renderer/HAL/HAL.tsx`.
+The current version is a prototype that replaces the Electron application, which only connected to Tron. The reference for the behaviour of the previous version is the `v0.7.0` tag, for example with `git show v0.7.0:src/renderer/HAL/HAL.tsx`.
 
 The commands sent from `boson` move telescopes and instruments, so correctness matters more than convenience. Keep changes small, correct, and consistent with the existing architecture.
 
@@ -21,9 +21,11 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `src/lib.rs` — Start-up, and the names of the events sent to the front-end.
   - `src/store.rs`, `src/defaults.json` — The configuration and its default values.
   - `src/files.rs` — Files created by the actors, which are in a web server.
+  - `src/sounds/` — The sounds. `events.rs` decides which replies have one, and `player.rs` plays the files.
   - `src/secrets.rs` — Passwords, stored in the system keychain.
   - `src/windows.rs`, `src/menu.rs` — Window management and the application menu.
   - `src/fit.rs` — The height of the windows that follow the size of their contents.
+  - `sounds/` — The sound files included in the application.
   - `tests/broker.rs` — Tests of the client against a RabbitMQ broker.
   - `tests/tron.rs` — Tests of the client against a simulated Tron hub.
   - `tauri.conf.json`, `capabilities/` — Tauri configuration, including the content security policy, and the permissions of the windows.
@@ -62,6 +64,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - The front-end can only get the files that are in the configured web server, and only via `files.rs`.
 - The keywords in a reply are always a list of values, even if there is only one, and an empty list if there are none. Tron cannot tell these cases apart, so do not add to the replies anything that only one of the servers knows.
 - Check that the exchange exists, but do not create it. Its properties are decided by the actors or the broker.
+- The sounds depend on the keywords and codes of the replies, never on their text. The actors repeat the values, so compare them with the previous ones.
 - Do not block the event loop. The keychain can block, so use `spawn_blocking`.
 - Report the errors that the user can solve with a message that they can understand (for example, `tcc is not connected`). Use `log` for everything else, and never log passwords.
 - Use `anyhow` for errors. `unsafe` code is forbidden.
