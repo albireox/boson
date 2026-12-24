@@ -186,6 +186,19 @@
     "syncStages": false,
     "useColours": false
   },
+  "audio": {
+    "mode": "on",
+    "muted": false,
+    "minimal": ["error", "error_serious"],
+    "sounds": {
+      "error": "error.wav",
+      "error_serious": "synth_error_long.wav",
+      "axis_slew": "marimba.wav",
+      "axis_halt": "synth_strings_short.wav",
+      "exposure_start": "woodblock.wav",
+      "exposure_end": "bell_soft_long.wav"
+    }
+  },
   "chat": {
     "notifications": true
   },

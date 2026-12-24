@@ -205,6 +205,22 @@ export async function setContentHeight(height: number) {
   await invoke('set_content_height', { height });
 }
 
+/** The names of the sound files. */
+export function listSounds() {
+  return invoke<string[]>('list_sounds');
+}
+
+/** Plays a sound file, even if the sounds are muted. */
+export async function playSound(name: string) {
+  await invoke('play_sound', { name });
+}
+
+/** Adds a sound file, WAV or MP3, to those that can be selected. */
+export async function addSound(file: File) {
+  const headers = { name: encodeURIComponent(file.name) };
+  await invoke('add_sound', await file.arrayBuffer(), { headers });
+}
+
 /** Opens or focuses a window. `log` always opens a new log window. */
 export function openWindow(name: string) {
   invoke('open_window', { name }).catch(console.error);

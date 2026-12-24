@@ -20,15 +20,18 @@ mod files;
 mod fit;
 mod menu;
 mod secrets;
+mod sounds;
 pub mod store;
 mod windows;
 
+use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
-use crate::connection::{Client, Event};
+use crate::connection::{Client, ConnectionState, Event};
 use crate::secrets::Secrets;
+use crate::sounds::Sounds;
 use crate::store::Store;
 use crate::windows::{Fits, Quitting};
 
@@ -71,6 +74,9 @@ pub fn run() {
             commands::notify,
             commands::open_window,
             commands::set_content_height,
+            commands::list_sounds,
+            commands::play_sound,
+            commands::add_sound,
         ])
         .setup(|app| Ok(setup(app.handle())?))
         .build(tauri::generate_context!())
@@ -104,14 +110,32 @@ pub fn run() {
 }
 
 fn setup(app: &AppHandle) -> anyhow::Result<()> {
-    let store = Store::load(&app.path().app_config_dir()?.join("config.json"));
+    let config_dir = app.path().app_config_dir()?;
+    let store = Store::load(&config_dir.join("config.json"));
+    let resource_dir = app.path().resource_dir().unwrap_or_else(|error| {
+        log::error!("Failed finding the resources: {error}");
+        Default::default()
+    });
+    let sounds = Arc::new(Sounds::new(
+        store.clone(),
+        resource_dir.join("sounds"),
+        config_dir.join("sounds"),
+    ));
     let max_messages = store
         .get_as("log.maxMessages")
         .unwrap_or(DEFAULT_MAX_MESSAGES);
 
     let handle = app.clone();
     let runtime = tauri::async_runtime::handle().inner().clone();
+    let client_sounds = sounds.clone();
     let client = Client::new(runtime, max_messages, move |event| {
+        match &event {
+            Event::Status(status) if status.state != ConnectionState::Connected => {
+                client_sounds.reset();
+            }
+            Event::Replies(replies) => client_sounds.process(replies),
+            _ => {}
+        }
         let result = match event {
             Event::Status(status) => handle.emit(CONNECTION_STATUS_EVENT, status),
             Event::Replies(replies) => handle.emit(REPLIES_EVENT, replies),
@@ -123,6 +147,8 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
     });
 
     app.manage(store);
+    app.manage(sounds);
+    menu::update(app);
     app.manage(client);
     app.manage(Secrets::default());
     app.manage(Quitting::default());

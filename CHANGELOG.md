@@ -5,7 +5,6 @@
 ### 💥 Breaking changes
 
 - [#43](https://github.com/albireox/boson/pull/43): `boson` has been rewritten as a [Tauri](https://tauri.app) application. This is a prototype:
-  - It does not include the sounds.
   - There are no automatic updates.
   - The configuration of previous versions is not migrated.
   - The times in the log are now the UTC times at which the messages are received, instead of TAI.
@@ -28,6 +27,11 @@
   - Each image has buttons to reset it, expand it, and open it in DS9.
   - The window is not reloaded periodically any more, so the preference for the refresh time has been removed.
 - [#48](https://github.com/albireox/boson/pull/48): The windows cannot be larger than needed to show their contents. The guider and collimate windows can be as wide as the screen, and their height follows the size of the images.
+- The sounds:
+  - They depend on the values sent by the actors, and not on the text of the messages, so they also work with RabbitMQ.
+  - The slews also have a sound when they finish at LCO, and the offsets, including those of the guider, do not have one.
+  - The alerts only have a sound when they start or their severity changes, but not when they end or are acknowledged. They also have it if only the errors are enabled.
+  - The files are added and selected in the preferences. The files added in previous versions are not imported.
 
 ### 🔧 Fixed
 

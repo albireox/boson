@@ -7,14 +7,21 @@
 
 //! The application menu.
 
-use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItemBuilder, SubmenuBuilder};
+use serde_json::json;
+use tauri::menu::{
+    CheckMenuItem, CheckMenuItemBuilder, Menu, MenuBuilder, MenuEvent, MenuItemBuilder,
+    SubmenuBuilder,
+};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::connection::Client;
-use crate::{CLEAR_REPLIES_EVENT, windows};
+use crate::store::Store;
+use crate::{CLEAR_REPLIES_EVENT, commands, windows};
 
 const PREFERENCES: &str = "preferences";
+const MUTE_SOUNDS: &str = "mute-sounds";
 const SAVE_WINDOWS: &str = "save-windows";
+const MUTED_KEY: &str = "audio.muted";
 const CLEAR_LOGS: &str = "clear-logs";
 const NEW_LOG: &str = "new-log";
 const MAIN_WINDOW: &str = "main-window";
@@ -22,12 +29,20 @@ const RELOAD: &str = "reload";
 #[cfg(debug_assertions)]
 const DEV_TOOLS: &str = "dev-tools";
 
+/// The item to mute the sounds, which has to match the configuration.
+struct MuteItem(CheckMenuItem<tauri::Wry>);
+
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let item = |id: &str, text: &str, accelerator: &str| {
         MenuItemBuilder::with_id(id, text)
             .accelerator(accelerator)
             .build(app)
     };
+
+    let mute = CheckMenuItemBuilder::with_id(MUTE_SOUNDS, "Mute sounds")
+        .accelerator("CmdOrCtrl+Shift+M")
+        .build(app)?;
+    app.manage(MuteItem(mute.clone()));
 
     let boson = SubmenuBuilder::new(app, "boson");
     #[cfg(target_os = "macos")]
@@ -39,6 +54,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             "CmdOrCtrl+,",
         )?)
         .separator()
+        .item(&mute)
         .text(SAVE_WINDOWS, "Save window positions")
         .text(CLEAR_LOGS, "Clear logs")
         .separator();
@@ -117,11 +133,28 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .build()
 }
 
+/// Updates the items that show a value of the configuration.
+pub fn update(app: &AppHandle) {
+    if let Err(error) = app.state::<MuteItem>().0.set_checked(is_muted(app)) {
+        log::error!("Failed updating the menu: {error}");
+    }
+}
+
+fn is_muted(app: &AppHandle) -> bool {
+    app.state::<Store>().get_as(MUTED_KEY).unwrap_or(false)
+}
+
 pub fn handle_event(app: &AppHandle, event: MenuEvent) {
     let result = match event.id().as_ref() {
         PREFERENCES => windows::open(app, "preferences"),
         NEW_LOG => windows::open(app, "log"),
         MAIN_WINDOW => windows::open(app, "main"),
+        MUTE_SOUNDS => {
+            let is_muted = is_muted(app);
+            app.state::<Store>().set(MUTED_KEY, json!(!is_muted));
+            commands::notify_store_change(app, MUTED_KEY, None);
+            Ok(())
+        }
         SAVE_WINDOWS => {
             windows::save_all(app);
             Ok(())
