@@ -38,3 +38,15 @@ export function getStrings(keyword: Keyword | undefined) {
         : JSON.stringify(value)
   );
 }
+
+/**
+ * The name at an observatory of a keyword of the TCC, `tcc.<keyword>`. At LCO the actor
+ * is `lcotcc`, and its keywords start with a lower case letter (see `getTCCKWDict` and
+ * `getStatusDict` in lcoTCC). It does not have all of them.
+ */
+export function getTCCKeyword(name: string, observatory: string) {
+  if (observatory !== 'LCO' || !name.startsWith('tcc.')) return name;
+  const keyword = name.slice('tcc.'.length);
+  if (keyword === 'TCCPos') return 'lcotcc.tccPos';
+  return `lcotcc.${keyword.charAt(0).toLowerCase()}${keyword.slice(1)}`;
+}

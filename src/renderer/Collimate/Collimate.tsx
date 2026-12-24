@@ -8,7 +8,12 @@
 import { Box, Chip, Stack } from '@mui/material';
 import React from 'react';
 import { openInDS9 } from 'renderer/api';
-import { useFeedback, useKeywords, useStore } from 'renderer/hooks';
+import {
+  useFeedback,
+  useObservatory,
+  useStore,
+  useTCCKeywords,
+} from 'renderer/hooks';
 import { getImagePath, type JS9FrameRef } from 'renderer/JS9';
 import { getAxes, getRotatorPosition } from './values';
 import Controls from './Controls';
@@ -45,7 +50,8 @@ const STATE_COLORS: Record<string, 'warning' | 'error' | undefined> = {
 };
 
 export default function Collimate() {
-  const keywords = useKeywords([
+  const observatory = useObservatory();
+  const keywords = useTCCKeywords([
     'fliswarm.filename_bundle',
     'tcc.AxisCmdState',
     'tcc.AxePos',
@@ -146,7 +152,12 @@ export default function Collimate() {
               offset={offset}
             />
           </Box>
-          <MirrorPlot rotPos={getRotatorPosition(axePos)} />
+          {/* The angles of the cameras are only valid for the telescope at APO. */}
+          <MirrorPlot
+            rotPos={
+              observatory === 'LCO' ? undefined : getRotatorPosition(axePos)
+            }
+          />
         </Stack>
       </Stack>
     </Box>
