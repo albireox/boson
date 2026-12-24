@@ -27,7 +27,7 @@
   - Drag to move them, and use the wheel or pinch to zoom. The contrast now changes when dragging with the right button instead of the left one.
   - Each image has buttons to reset it, expand it, and open it in DS9.
   - The window is not reloaded periodically any more, so the preference for the refresh time has been removed.
-- The windows cannot be larger than needed to show their contents. The guider and collimate windows can be as wide as the screen, and their height follows the size of the images.
+- [#48](https://github.com/albireox/boson/pull/48): The windows cannot be larger than needed to show their contents. The guider and collimate windows can be as wide as the screen, and their height follows the size of the images.
 
 ### 🔧 Fixed
 
