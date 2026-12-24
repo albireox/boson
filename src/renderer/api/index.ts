@@ -1,0 +1,158 @@
+/*
+ *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
+ *  @Date: 2026-12-23
+ *  @Filename: index.ts
+ *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
+ */
+
+// Interface with the backend. See src-tauri/src/commands.rs and lib.rs.
+
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { type Config, Store, type StoreChange } from './store';
+import type {
+  CommandResult,
+  ConnectionSettings,
+  ConnectionStatus,
+  Reply,
+} from './types';
+
+export type * from './types';
+
+/** The configuration. Only available after calling `loadStore`. */
+export let store: Store;
+
+export async function loadStore() {
+  // Subscribe first so that no change is lost.
+  const early: StoreChange[] = [];
+  let loaded = false;
+  await listen<StoreChange>('store-changed', ({ payload }) => {
+    if (loaded) store.applyChange(payload);
+    else early.push(payload);
+  });
+
+  const { values, defaults } = await invoke<{
+    values: Config;
+    defaults: Config;
+  }>('store_load');
+
+  store = new Store(values, defaults, {
+    set: (key, value) => invoke('store_set', { key, value }),
+    delete: (key) => invoke('store_delete', { key }),
+    clear: () => invoke('store_clear'),
+  });
+  loaded = true;
+  early.forEach((change) => store.applyChange(change));
+}
+
+/** Calls the handler for each event until `unsubscribe` is called. */
+function subscribe<T>(event: string, handler: (payload: T) => void) {
+  let active = true;
+  const ready = listen<T>(event, ({ payload }) => {
+    if (active) handler(payload);
+  });
+
+  const unsubscribe = () => {
+    active = false;
+    ready.then((stop) => stop()).catch(console.error);
+  };
+  return { ready, unsubscribe };
+}
+
+/** Calls the handler with the current status and then each time that it changes. */
+export function watchConnectionStatus(
+  handler: (status: ConnectionStatus) => void
+) {
+  let active = true;
+  let changed = false;
+
+  const { ready, unsubscribe } = subscribe<ConnectionStatus>(
+    'connection-status',
+    (status) => {
+      changed = true;
+      handler(status);
+    }
+  );
+
+  ready
+    .then(() => invoke<ConnectionStatus>('connection_status'))
+    .then((status) => {
+      if (active && !changed) handler(status);
+    })
+    .catch(console.error);
+
+  return () => {
+    active = false;
+    unsubscribe();
+  };
+}
+
+interface RepliesHandlers {
+  /** Receives the replies, starting with the ones that the backend has kept. */
+  onReplies: (replies: Reply[]) => void;
+  onClear: () => void;
+}
+
+export function watchReplies({ onReplies, onClear }: RepliesHandlers) {
+  let active = true;
+  // Replies that arrive before we get the previous ones.
+  let early: Reply[] = [];
+  let loaded = false;
+
+  const replies = subscribe<Reply[]>('replies', (newReplies) => {
+    if (loaded) onReplies(newReplies);
+    else early.push(...newReplies);
+  });
+  const clear = subscribe<null>('clear-replies', () => {
+    early = [];
+    onClear();
+  });
+
+  Promise.all([replies.ready, clear.ready])
+    .then(() => invoke<Reply[]>('get_replies'))
+    .then((previous) => {
+      if (!active) return;
+      loaded = true;
+      const lastId = previous.at(-1)?.id ?? 0;
+      onReplies([...previous, ...early.filter((reply) => reply.id > lastId)]);
+    })
+    .catch(console.error);
+
+  return () => {
+    active = false;
+    replies.unsubscribe();
+    clear.unsubscribe();
+  };
+}
+
+/**
+ * Connects with the settings in the `connection` section of the configuration. The
+ * outcome is reported in the connection status.
+ */
+export async function connect() {
+  await store.settled();
+  await invoke('connect');
+}
+
+/** Closes the connection or stops trying to connect. */
+export async function disconnect() {
+  await invoke('disconnect');
+}
+
+/** Stores the password of a connection in the keychain. */
+export async function setPassword(
+  connection: ConnectionSettings,
+  password: string
+) {
+  await invoke('set_password', { connection, password });
+}
+
+/** Sends a command, `<actor> <command>`, and waits until it is done. */
+export function sendCommand(command: string) {
+  return invoke<CommandResult>('send_command', { command });
+}
+
+/** Opens or focuses a window. `log` always opens a new log window. */
+export function openWindow(name: string) {
+  invoke('open_window', { name }).catch(console.error);
+}

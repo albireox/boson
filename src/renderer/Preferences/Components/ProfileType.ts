@@ -5,15 +5,9 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-type ProfileType = {
-  observatory: string;
-  program: string;
-  user: string;
-  host: string;
-  port: number;
-  needsAuthentication: boolean;
-  httpHost: string;
-  httpPort: number;
-};
+import type { ConnectionSettings } from 'renderer/api';
+
+/** The exchange is the same for all the profiles. */
+type ProfileType = Omit<ConnectionSettings, 'exchange'>;
 
 export default ProfileType;

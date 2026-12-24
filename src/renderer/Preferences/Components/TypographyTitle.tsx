@@ -18,14 +18,18 @@ export function TypographyTitle(props: PreferencesTypographyType) {
   return (
     <Typography
       variant='body2'
-      fontSize={14}
-      sx={(theme) => ({
-        minWidth: '150px',
-        color: theme.palette.text.primary,
-        userSelect: 'none',
-        alignSelf: 'center',
-      })}
       gutterBottom
+      sx={[
+        {
+          fontSize: 14,
+        },
+        (theme) => ({
+          minWidth: '150px',
+          color: theme.palette.text.primary,
+          userSelect: 'none',
+          alignSelf: 'center',
+        }),
+      ]}
     >
       {children}
     </Typography>
@@ -36,7 +40,12 @@ export function TypographyDescription(props: PreferencesTypographyType) {
   const { children } = props;
 
   return (
-    <Typography variant='body2' color='text.secondary'>
+    <Typography
+      variant='body2'
+      sx={{
+        color: 'text.secondary',
+      }}
+    >
       {children}
     </Typography>
   );

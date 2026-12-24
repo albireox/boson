@@ -5,11 +5,11 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { SxProps, Theme, Typography } from '@mui/material';
-import Reply from 'main/tron/reply';
-import { ReplyCode } from 'main/tron/types';
+import { type SxProps, type Theme, Typography } from '@mui/material';
 import React from 'react';
 import Highlighter from 'react-highlight-words';
+import type { Reply } from 'renderer/api';
+import { isValidRegEx } from '../filter';
 
 const MessageStyle: SxProps = {
   margin: 0,
@@ -18,135 +18,75 @@ const MessageStyle: SxProps = {
   fontWeight: 500,
   paddingLeft: '2em',
   textIndent: '-2em',
-  WebkitUserSelect: 'unset',
+  WebkitUserSelect: 'text',
 };
 
 export interface MessageProps {
   reply: Reply;
   theme: Theme;
-  style?: React.CSSProperties;
   searchText: string | null;
   searchUseRegEx: boolean;
   wrap: boolean;
-  user?: string;
-  highlightCommands?: string;
+  /** Which commands to highlight when they start or end: `all`, `mine`, or `none`. */
+  highlightCommands: string;
 }
 
 function getMessageColor(
   theme: Theme,
   reply: Reply,
-  highlightCommands: boolean = true
+  highlightCommands: string
 ) {
-  const accent = 'main';
+  const highlight =
+    highlightCommands === 'all' || (highlightCommands === 'mine' && reply.mine);
 
-  const { code, sender } = reply;
-
-  // We only want to colourize CmdDone if the reply code is Done.
-  if (code === ReplyCode.Done && sender !== 'cmds') return undefined;
-
-  switch (code) {
-    case ReplyCode.Started:
-      if (highlightCommands) return theme.palette.info.main;
-      return undefined;
-    case ReplyCode.Error:
-      return theme.palette.error[accent];
-    case ReplyCode.Failed:
-      return theme.palette.error[accent];
-    case ReplyCode.Warning:
-      return theme.palette.warning[accent];
-    case ReplyCode.Debug:
+  switch (reply.code) {
+    // Actors mark the start of the commands as internal, which are hidden by default.
+    case 's':
+    case '>':
+      return highlight ? theme.palette.info.main : undefined;
+    case ':':
+      return highlight ? theme.palette.success.main : undefined;
+    case 'e':
+    case 'f':
+    case '!':
+      return theme.palette.error.main;
+    case 'w':
+      return theme.palette.warning.main;
+    case 'd':
       return theme.palette.text.disabled;
-    case ReplyCode.Done:
-      if (highlightCommands) return theme.palette.success[accent];
-      return undefined;
     default:
       return undefined;
   }
 }
 
 function formatDate(date: number) {
-  return new Date(date).toUTCString().split(' ')[4];
+  return new Date(date).toISOString().slice(11, 19);
 }
 
-const CmdQueuedRegex =
-  /CmdQueued=([0-9]+),([0-9.]+),"(.+?)",([0-9]+),"(.+?)",([0-9]+),"(.+?)"/;
+export default React.memo(function Message(props: MessageProps) {
+  const { reply, theme, searchText, searchUseRegEx, wrap, highlightCommands } =
+    props;
 
-const CmdDoneRegex = /CmdDone=([0-9]+),"[:f]",([0-9]+),"(.+)","(.+?)","(.+?)"/;
-
-export default function Message(props: MessageProps) {
-  const {
-    reply,
-    style,
-    theme,
-    searchText = null,
-    searchUseRegEx = false,
-    wrap = false,
-  } = props;
-
-  const getMessageColorMemo = React.useCallback(() => {
-    // Decide whether to colourise the CmdQueued/CmdDone lines.
-    // If we only want to highlight the commands for the user, check
-    // if the raw line contains the user, since CmdQueued/CmdDone are
-    // emitted by the hub and have commander .hub.
-    // This does not affect the colourisation of other messages.
-
-    const { user = '', highlightCommands = 'mine' } = props;
-
-    let highlight = false;
-    if (
-      highlightCommands === 'all' ||
-      (highlightCommands === 'mine' &&
-        user &&
-        reply.rawLine.toLowerCase().includes(user))
-    ) {
-      highlight = true;
-    }
-
-    return getMessageColor(theme, reply, highlight);
-  }, [theme, reply, props]);
-
-  if (reply === undefined) return null;
-
-  let text: string = reply.rawLine;
-  const color = getMessageColorMemo();
-
-  // CmdQueued and CmdDone have some special handling. We parse them
-  // and rearrange some of the text.
-  if (reply.sender === 'cmds') {
-    const matchS = reply.rawLine.match(CmdQueuedRegex);
-    if (matchS) {
-      text = `${matchS[3]} CmdStarted ${matchS[4]} ${matchS[5]} ${matchS[7]}`;
-    }
-    const matchD = reply.rawLine.match(CmdDoneRegex);
-    if (matchD) {
-      text = `${matchD[3]} CmdDone ${matchD[2]} ${matchD[4]} ${matchD[5]}`;
-    }
-  }
-
-  const fullText = `${formatDate(reply.date)} ${text}`;
-
-  let highlighted: React.ReactElement = <span>{fullText}</span>;
-
-  if (searchText) {
-    highlighted = (
-      <Highlighter
-        searchWords={[searchText]}
-        autoEscape={!searchUseRegEx}
-        textToHighlight={fullText}
-      />
-    );
-  }
+  const text = `${formatDate(reply.date)} ${reply.text}`;
 
   return (
     <Typography
       sx={{
         ...MessageStyle,
-        ...{ color },
-        ...{ whiteSpace: wrap ? 'normal' : 'nowrap' },
+        color: getMessageColor(theme, reply, highlightCommands),
+        whiteSpace: wrap ? 'normal' : 'nowrap',
+        overflowWrap: wrap ? 'anywhere' : 'normal',
       }}
-      style={style}
     >
-      {highlighted}
+      {searchText ? (
+        <Highlighter
+          searchWords={[searchText]}
+          autoEscape={!searchUseRegEx || !isValidRegEx(searchText)}
+          textToHighlight={text}
+        />
+      ) : (
+        text
+      )}
     </Typography>
   );
-}
+});

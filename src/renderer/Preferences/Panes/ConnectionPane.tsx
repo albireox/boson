@@ -8,6 +8,7 @@
 import AddIcon from '@mui/icons-material/Add';
 import CachedIcon from '@mui/icons-material/Cached';
 import {
+  Alert,
   alpha,
   Divider,
   FormControl,
@@ -19,112 +20,117 @@ import {
 } from '@mui/material';
 import Grid from '@mui/material/Grid';
 import React from 'react';
+import { type ConnectionSettings, connect, setPassword } from 'renderer/api';
 import { useStore } from 'renderer/hooks';
 import ConnectionProfileCard from '../Components/ConnectionProfileCard';
 import EditProfileDialog from '../Components/EditProfileDialog';
 import Pane from '../Components/Pane';
-import PasswordInput from '../Components/PasswordInput';
 import PreferencesFormControlLabel from '../Components/PreferencesFormControlLabel';
 import PreferencesRadioGroup from '../Components/PreferencesRadioGroup';
-import ProfileType from '../Components/ProfileType';
-import Switch from '../Components/Switch';
-import TextInput from '../Components/TextInput';
+import type ProfileType from '../Components/ProfileType';
+import TextInput, {
+  BaseInputLabel,
+  BaseTextInput,
+  PortInput,
+} from '../Components/TextInput';
+
+interface PaneButtonProps {
+  title: string;
+  icon: React.ReactNode;
+  onClick: () => void;
+}
+
+/** A round button to the right of the pane. */
+function PaneButton({ title, icon, onClick }: PaneButtonProps) {
+  return (
+    <Tooltip title={title}>
+      <IconButton
+        sx={(theme) => ({
+          color: theme.palette.text.secondary,
+          border: `1px solid ${theme.palette.text.secondary}`,
+          '&:hover': {
+            color: theme.palette.action.active,
+            border: `1px solid ${theme.palette.action.active}`,
+            backgroundColor: alpha(theme.palette.action.active, 0.1),
+          },
+        })}
+        onClick={onClick}
+      >
+        {icon}
+      </IconButton>
+    </Tooltip>
+  );
+}
 
 function ConnectionDetails() {
-  const [program] = useStore<string>('connection.program');
-  const [needsAuthentication] = useStore<boolean>(
-    'connection.needsAuthentication'
-  );
+  const [connection] = useStore<ConnectionSettings>('connection');
+  const [password, setNewPassword] = React.useState('');
+  const [error, setError] = React.useState<string | null>(null);
+
+  const reconnect = async () => {
+    try {
+      if (password !== '') await setPassword(connection, password);
+      await connect();
+      setNewPassword('');
+      setError(null);
+    } catch (reason) {
+      setError(String(reason));
+    }
+  };
 
   return (
     <Pane title='Connection'>
       <Grid container>
-        <Grid size={{ xs: 12, sm: 9, md: 9 }}>
-          <Stack direction='column' spacing={1}>
-            <Stack direction='row' spacing={1}>
+        <Grid size={9}>
+          <Grid container spacing={1}>
+            <Grid size={6}>
               <TextInput fullWidth label='User' param='connection.user' />
-              <TextInput fullWidth label='Program' param='connection.program' />
-              <PasswordInput fullWidth label='Password' account={program} />
-            </Stack>
-            <Grid container pt={1}>
-              <Grid size={9}>
-                <TextInput fullWidth label='Host' param='connection.host' />
-              </Grid>
-              <Grid size={3} pl={1}>
-                <TextInput fullWidth label='Port' param='connection.port' />
-              </Grid>
             </Grid>
-            <Grid container pt={1}>
-              <Grid size={9}>
-                <TextInput
+            <Grid size={6}>
+              <FormControl variant='standard' fullWidth>
+                <BaseInputLabel>PASSWORD</BaseInputLabel>
+                <BaseTextInput
+                  type='password'
+                  placeholder='Unchanged'
+                  value={password}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') void reconnect();
+                  }}
                   fullWidth
-                  label='HTTP Host'
-                  param='connection.httpHost'
                 />
-              </Grid>
-              <Grid size={3} pl={1}>
-                <TextInput
-                  fullWidth
-                  label='HTTP Port'
-                  param='connection.httpPort'
-                />
-              </Grid>
+              </FormControl>
             </Grid>
-            <Grid container pt={1} minHeight={50} alignContent='center'>
-              <Grid size={6}>
-                <Typography
-                  variant='body2'
-                  fontSize={14}
-                  sx={(theme) => ({
-                    minWidth: '150px',
-                    color: theme.palette.text.secondary,
-                    userSelect: 'none',
-                    alignSelf: 'center',
-                  })}
-                  gutterBottom
-                >
-                  Requires authentication
-                </Typography>
-              </Grid>
-              <Grid size={6} alignItems='flex-end' textAlign='right'>
-                <Switch param='connection.needsAuthentication' />
-              </Grid>
+            <Grid size={6}>
+              <TextInput fullWidth label='Host' param='connection.host' />
             </Grid>
-          </Stack>
+            <Grid size={3}>
+              <PortInput fullWidth label='Port' param='connection.port' />
+            </Grid>
+            <Grid size={3}>
+              <TextInput
+                fullWidth
+                label='Virtual host'
+                param='connection.virtualHost'
+              />
+            </Grid>
+          </Grid>
+          <Typography variant='body2' sx={{ color: 'text.secondary', pt: 2 }}>
+            Changes are applied after reconnecting.
+          </Typography>
+          {error && (
+            <Alert severity='error' sx={{ mt: 1 }}>
+              {error}
+            </Alert>
+          )}
           <Divider sx={{ my: 4 }} />
         </Grid>
-        <Grid
-          size={{ xs: 3, sm: 3 }}
-          pl={4}
-          sx={(theme) => ({
-            [theme.breakpoints.down('sm')]: {
-              display: 'none',
-            },
-          })}
-        >
-          <Tooltip title='Reconnect'>
-            <IconButton
-              sx={(theme) => ({
-                color: theme.palette.text.secondary,
-                border: `1px solid ${theme.palette.text.secondary}`,
-                '&:hover': {
-                  color: theme.palette.action.active,
-                  border: `1px solid ${theme.palette.action.active}`,
-                  backgroundColor: alpha(theme.palette.action.active, 0.1),
-                },
-              })}
-              color='primary'
-              component='label'
-              onClick={() =>
-                window.electron.tron.connectAndAuthorise(
-                  needsAuthentication,
-                  true
-                )
-              }
-            >
-              <CachedIcon fontSize='medium' />
-            </IconButton>
-          </Tooltip>
+        <Grid size={3} sx={{ pl: 4 }}>
+          <PaneButton
+            title='Reconnect'
+            icon={<CachedIcon />}
+            onClick={() => void reconnect()}
+          />
         </Grid>
       </Grid>
     </Pane>
@@ -132,49 +138,25 @@ function ConnectionDetails() {
 }
 
 function ConnectionProfiles() {
-  const [profiles] = useStore<object>('profiles', { mode: 'merge' });
+  const [profiles] = useStore<Record<string, ProfileType>>('profiles');
   const [openNewProfile, setOpenNewProfile] = React.useState<boolean>(false);
 
   return (
     <Pane title='Profiles'>
       <Grid container direction='row'>
-        <Grid container size={{ xs: 12, sm: 9, md: 9 }} spacing={2}>
-          {Object.entries(profiles).map((profile) => (
-            <Grid key={profile[0]}>
-              <ConnectionProfileCard
-                profile={profile[1] as ProfileType}
-                name={profile[0]}
-              />
+        <Grid container size={9} spacing={2}>
+          {Object.entries(profiles).map(([name, profile]) => (
+            <Grid key={name}>
+              <ConnectionProfileCard profile={profile} name={name} />
             </Grid>
           ))}
         </Grid>
-        <Grid
-          size={{ xs: 3, sm: 3 }}
-          pl={4}
-          sx={(theme) => ({
-            [theme.breakpoints.down('sm')]: {
-              display: 'none',
-            },
-          })}
-        >
-          <Tooltip title='New profile'>
-            <IconButton
-              sx={(theme) => ({
-                color: theme.palette.text.secondary,
-                border: `1px solid ${theme.palette.text.secondary}`,
-                '&:hover': {
-                  color: theme.palette.action.active,
-                  border: `1px solid ${theme.palette.action.active}`,
-                  backgroundColor: alpha(theme.palette.action.active, 0.1),
-                },
-              })}
-              color='primary'
-              component='label'
-              onClick={() => setOpenNewProfile(true)}
-            >
-              <AddIcon fontSize='medium' />
-            </IconButton>
-          </Tooltip>
+        <Grid size={3} sx={{ pl: 4 }}>
+          <PaneButton
+            title='New profile'
+            icon={<AddIcon />}
+            onClick={() => setOpenNewProfile(true)}
+          />
         </Grid>
       </Grid>
       <EditProfileDialog
@@ -186,13 +168,12 @@ function ConnectionProfiles() {
 }
 
 function Observatory() {
-  const [observatory] = useStore('connection.observatory');
+  const [observatory, setObservatory] = useStore<string>(
+    'connection.observatory'
+  );
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    window.electron.store.set(
-      'connection.observatory',
-      event.target.value.toUpperCase()
-    );
+    setObservatory(event.target.value);
   };
 
   return (

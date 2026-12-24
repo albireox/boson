@@ -11,13 +11,14 @@ import {
   Divider,
   FormControl,
   Radio,
+  Stack,
   Typography,
   useTheme,
 } from '@mui/material';
 import { blue } from '@mui/material/colors';
 import Grid from '@mui/material/Grid';
-import { Stack } from '@mui/system';
 import React from 'react';
+import { store } from 'renderer/api';
 import { useStore } from 'renderer/hooks';
 import Pane from '../Components/Pane';
 import PreferencesFormControlLabel from '../Components/PreferencesFormControlLabel';
@@ -31,15 +32,21 @@ import {
 function ThemeMode() {
   const theme = useTheme();
 
-  const [mode] = useStore<string>('interface.mode');
+  const [mode, setMode] = useStore<string>('interface.mode');
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    window.electron.store.set('interface.mode', event.target.value);
+    setMode(event.target.value);
   };
 
   return (
     <Stack>
-      <Typography variant='button' color='text.secondary' fontSize='13px'>
+      <Typography
+        variant='button'
+        sx={{
+          color: 'text.secondary',
+          fontSize: '13px',
+        }}
+      >
         Theme mode
       </Typography>
       <FormControl sx={{ paddingTop: 1 }}>
@@ -71,24 +78,43 @@ function ThemeMode() {
 function WindowManagement() {
   const [saveOnlyOnRequest] = useStore<boolean>('interface.saveOnlyOnRequest');
 
-  const deleteSavedWindows = () => window.electron.store.delete('windows');
+  const deleteSavedWindows = () => store.delete('windows');
 
   return (
     <Stack direction='column' spacing={1}>
       <Box>
-        <Typography variant='button' color='text.secondary' fontSize='13px'>
+        <Typography
+          variant='button'
+          sx={{
+            color: 'text.secondary',
+            fontSize: '13px',
+          }}
+        >
           Window management
         </Typography>
 
         {/* Save window positions */}
-        <Grid container pt={1} minHeight={50} alignContent='center'>
+        <Grid
+          container
+          sx={{
+            pt: 1,
+            minHeight: 50,
+            alignContent: 'center',
+          }}
+        >
           <Grid size={9}>
             <TypographyTitle>Save window positions</TypographyTitle>
             <TypographyDescription>
               Remembers open windows, dimensions, and positions.
             </TypographyDescription>
           </Grid>
-          <Grid size={3} alignItems='flex-end' textAlign='right'>
+          <Grid
+            size={3}
+            sx={{
+              alignItems: 'flex-end',
+              textAlign: 'right',
+            }}
+          >
             <Switch
               disabled={saveOnlyOnRequest}
               param='interface.saveWindows'
@@ -99,7 +125,14 @@ function WindowManagement() {
 
       {/* Save only when requested */}
       <Box>
-        <Grid container pt={1} minHeight={50} alignContent='center'>
+        <Grid
+          container
+          sx={{
+            pt: 1,
+            minHeight: 50,
+            alignContent: 'center',
+          }}
+        >
           <Grid size={9}>
             <TypographyTitle>Save only when requested</TypographyTitle>
             <TypographyDescription>
@@ -108,9 +141,11 @@ function WindowManagement() {
           </Grid>
           <Grid
             size={3}
-            alignItems='flex-end'
-            textAlign='right'
-            alignSelf='center'
+            sx={{
+              alignItems: 'flex-end',
+              textAlign: 'right',
+              alignSelf: 'center',
+            }}
           >
             <Switch param='interface.saveOnlyOnRequest' />
           </Grid>
@@ -119,7 +154,14 @@ function WindowManagement() {
 
       {/* Delete window positions */}
       <Box>
-        <Grid container pt={1} minHeight={50} alignContent='center'>
+        <Grid
+          container
+          sx={{
+            pt: 1,
+            minHeight: 50,
+            alignContent: 'center',
+          }}
+        >
           <Grid size={9}>
             <TypographyTitle>Delete window positions</TypographyTitle>
             <TypographyDescription>
@@ -128,9 +170,11 @@ function WindowManagement() {
           </Grid>
           <Grid
             size={3}
-            alignItems='flex-end'
-            textAlign='right'
-            alignSelf='center'
+            sx={{
+              alignItems: 'flex-end',
+              textAlign: 'right',
+              alignSelf: 'center',
+            }}
           >
             <Button
               variant='contained'
@@ -153,7 +197,12 @@ export default function InterfacePane() {
       <Stack direction='column'>
         <Grid container direction='row'>
           <Grid size={9}>
-            <Stack width='100%' direction='column'>
+            <Stack
+              direction='column'
+              sx={{
+                width: '100%',
+              }}
+            >
               <ThemeMode />
               <Divider sx={{ my: 4 }} />
               <WindowManagement />

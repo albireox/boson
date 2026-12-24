@@ -12,12 +12,16 @@ import BosonMenuItem, {
   BosonMenuItemCheckbox,
 } from 'renderer/Components/BosonMenuItem';
 import { HeaderIconButtonProps } from 'renderer/Components/HeaderIconButton';
-import { useActors, useLogConfig } from '../hooks';
+import { useLogConfig } from '../hooks';
+import { useActors } from '../replies';
 
 export default function ActorButton() {
-  const actors = useActors();
+  const seen = useActors();
 
   const { config, toggleActor, clearActors } = useLogConfig();
+
+  // Include the selected actors even if they have not said anything.
+  const actors = Array.from(new Set([...seen, ...config.actors])).sort();
 
   const handleClick = (item: unknown) => {
     if (item === 'All actors') {
@@ -42,7 +46,7 @@ export default function ActorButton() {
     >
       <BosonMenuItem text='All actors' onSelect={handleClick} />
       <Divider sx={{ my: '2px !important' }} />
-      {actors.sort().map((actor) => (
+      {actors.map((actor) => (
         <BosonMenuItem
           key={actor}
           text={actor}

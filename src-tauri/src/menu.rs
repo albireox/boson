@@ -1,0 +1,135 @@
+/*
+ *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
+ *  @Date: 2026-12-23
+ *  @Filename: menu.rs
+ *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
+ */
+
+//! The application menu.
+
+use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItemBuilder, SubmenuBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+
+use crate::amqp::Client;
+use crate::{CLEAR_REPLIES_EVENT, windows};
+
+const PREFERENCES: &str = "preferences";
+const SAVE_WINDOWS: &str = "save-windows";
+const CLEAR_LOGS: &str = "clear-logs";
+const NEW_LOG: &str = "new-log";
+const MAIN_WINDOW: &str = "main-window";
+const RELOAD: &str = "reload";
+#[cfg(debug_assertions)]
+const DEV_TOOLS: &str = "dev-tools";
+
+pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let item = |id: &str, text: &str, accelerator: &str| {
+        MenuItemBuilder::with_id(id, text)
+            .accelerator(accelerator)
+            .build(app)
+    };
+
+    let boson = SubmenuBuilder::new(app, "boson");
+    #[cfg(target_os = "macos")]
+    let boson = boson.about(None).separator();
+    let boson = boson
+        .item(&item(
+            PREFERENCES,
+            "Preferences ...",
+            "CmdOrCtrl+,",
+        )?)
+        .separator()
+        .text(SAVE_WINDOWS, "Save window positions")
+        .text(CLEAR_LOGS, "Clear logs")
+        .separator();
+    #[cfg(target_os = "macos")]
+    let boson = boson
+        .services()
+        .separator()
+        .hide()
+        .hide_others()
+        .show_all()
+        .separator();
+    let boson = boson.quit().build()?;
+
+    let edit = SubmenuBuilder::new(app, "Edit")
+        .undo()
+        .redo()
+        .separator()
+        .cut()
+        .copy()
+        .paste()
+        .select_all()
+        .build()?;
+
+    let view = SubmenuBuilder::new(app, "View")
+        .item(&item(RELOAD, "Reload window", "CmdOrCtrl+R")?)
+        .fullscreen();
+    #[cfg(debug_assertions)]
+    let view = view.item(&item(
+        DEV_TOOLS,
+        "Open Developer Tools",
+        "CmdOrCtrl+Alt+I",
+    )?);
+    let view = view.build()?;
+
+    let tools = SubmenuBuilder::new(app, "Tools")
+        .item(&item(
+            NEW_LOG,
+            "New log window ...",
+            "CmdOrCtrl+N",
+        )?)
+        .build()?;
+
+    let window = SubmenuBuilder::new(app, "Window")
+        .text(MAIN_WINDOW, "Main window")
+        .separator()
+        .minimize()
+        .close_window()
+        .build()?;
+
+    MenuBuilder::new(app)
+        .items(&[&boson, &edit, &view, &tools, &window])
+        .build()
+}
+
+pub fn handle_event(app: &AppHandle, event: MenuEvent) {
+    let result = match event.id().as_ref() {
+        PREFERENCES => windows::open(app, "preferences"),
+        NEW_LOG => windows::open(app, "log"),
+        MAIN_WINDOW => windows::open(app, "main"),
+        SAVE_WINDOWS => {
+            windows::save_all(app);
+            Ok(())
+        }
+        CLEAR_LOGS => {
+            app.state::<Client>().clear_replies();
+            app.emit(CLEAR_REPLIES_EVENT, ()).map_err(Into::into)
+        }
+        RELOAD => match focused_window(app) {
+            Some(window) => window.reload().map_err(Into::into),
+            None => Ok(()),
+        },
+        #[cfg(debug_assertions)]
+        DEV_TOOLS => {
+            if let Some(window) = focused_window(app) {
+                window.open_devtools();
+            }
+            Ok(())
+        }
+        _ => Ok(()),
+    };
+
+    if let Err(error) = result {
+        log::error!(
+            "Menu action {} failed: {error:#}",
+            event.id().as_ref()
+        );
+    }
+}
+
+fn focused_window(app: &AppHandle) -> Option<WebviewWindow> {
+    app.webview_windows()
+        .into_values()
+        .find(|window| window.is_focused().unwrap_or(false))
+}

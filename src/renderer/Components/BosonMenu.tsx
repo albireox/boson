@@ -12,13 +12,15 @@ const BosonHoverMenu = styled((props: MenuProps) => (
   <HoverMenu
     anchorOrigin={{ vertical: 35, horizontal: 'center' }}
     transformOrigin={{ vertical: 'top', horizontal: 'center' }}
-    PaperProps={{
-      elevation: 0,
-      sx: (theme) => ({
-        backgroundColor: theme.palette.mode === 'dark' ? '#18191C' : '#fff',
-        px: 0.25,
-        py: 0,
-      }),
+    slotProps={{
+      paper: {
+        elevation: 0,
+        sx: (theme) => ({
+          backgroundColor: theme.palette.mode === 'dark' ? '#18191C' : '#fff',
+          px: 0.25,
+          py: 0,
+        }),
+      },
     }}
     {...props}
   />
@@ -28,13 +30,15 @@ const BosonMenu = styled((props: MenuProps) => (
   <Menu
     anchorOrigin={{ vertical: 35, horizontal: 'center' }}
     transformOrigin={{ vertical: 'top', horizontal: 'center' }}
-    PaperProps={{
-      elevation: 0,
-      sx: (theme) => ({
-        backgroundColor: theme.palette.mode === 'dark' ? '#18191C' : '#fff',
-        px: 0.25,
-        py: 0,
-      }),
+    slotProps={{
+      paper: {
+        elevation: 0,
+        sx: (theme) => ({
+          backgroundColor: theme.palette.mode === 'dark' ? '#18191C' : '#fff',
+          px: 0.25,
+          py: 0,
+        }),
+      },
     }}
     {...props}
   />

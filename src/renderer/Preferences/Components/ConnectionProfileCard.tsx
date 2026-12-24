@@ -12,14 +12,15 @@ import {
   Card,
   CardActions,
   CardContent,
+  Stack,
   Tooltip,
   Typography,
 } from '@mui/material';
-import { Stack } from '@mui/system';
 import React from 'react';
+import { connect, store } from 'renderer/api';
 import { useStore } from 'renderer/hooks';
 import EditProfileDialog from './EditProfileDialog';
-import ProfileType from './ProfileType';
+import type ProfileType from './ProfileType';
 
 export type ConnectionProfileCartProps = {
   name: string;
@@ -30,83 +31,53 @@ export default function ConnectionProfileCard(
   props: ConnectionProfileCartProps
 ) {
   const { name, profile } = props;
-  const {
-    observatory,
-    program,
-    user,
-    host,
-    port,
-    httpHost,
-    httpPort,
-    needsAuthentication,
-  } = profile;
+  const { observatory, user, host, port, virtualHost } = profile;
+
   const [openEdit, setOpenEdit] = React.useState<boolean>(false);
 
-  const [currentProfileName] = useStore('connection.name');
+  const [currentProfileName] = useStore<string>('connection.name');
+
+  // The profiles included with boson cannot be deleted, only restored.
+  const isDefault = store.hasDefault(`profiles.${name}`);
 
   const handleUse = () => {
-    window.electron.store.set('connection', {
-      name,
-      observatory,
-      program,
-      user,
-      host,
-      port,
-      needsAuthentication,
-      httpHost,
-      httpPort,
-    });
-    window.electron.tron.connectAndAuthorise(needsAuthentication, true);
-  };
-
-  const handleDelete = () => {
-    window.electron.store.delete(`profiles.${name}`);
+    store.set('connection', { name, ...profile });
+    connect().catch(console.error);
   };
 
   return (
     <>
-      <Card
-        variant='outlined'
-        sx={{ width: 250, height: 220, overflow: 'hidden' }}
-      >
+      <Card variant='outlined' sx={{ width: 250, overflow: 'hidden' }}>
         <CardContent>
           <Stack direction='row'>
-            <Typography variant='h5' component='div'>
+            <Typography variant='h5' component='div' noWrap>
               {name}
             </Typography>
-            <Box flexGrow={1} />
-            <Tooltip title='This profile is active'>
-              <VerifiedIcon
-                color='primary'
-                sx={{
-                  visibility:
-                    name === currentProfileName ? undefined : 'hidden',
-                }}
-              />
-            </Tooltip>
+            <Box sx={{ flexGrow: 1 }} />
+            {name === currentProfileName && (
+              <Tooltip title='This profile is active'>
+                <VerifiedIcon color='primary' />
+              </Tooltip>
+            )}
           </Stack>
-          <Typography sx={{ mb: 1.5 }} color='text.secondary'>
-            {observatory} ({program})
+          <Typography sx={{ mb: 1.5, color: 'text.secondary' }}>
+            {observatory}
           </Typography>
-          <Typography variant='body2'>
+          <Typography variant='body2' noWrap>
             {user} @ {host}:{port}
           </Typography>
-          <Typography sx={{ mt: 1.5 }} color='text.secondary'>
-            HTTP
-          </Typography>
-          <Typography variant='body2'>
-            {httpHost}:{httpPort}
+          <Typography variant='body2' noWrap>
+            Virtual host: {virtualHost}
           </Typography>
         </CardContent>
         <CardActions sx={{ justifyContent: 'right' }} disableSpacing>
           <Button
             size='small'
             sx={{ minWidth: 48 }}
-            onClick={() => handleDelete()}
+            onClick={() => store.delete(`profiles.${name}`)}
           >
-            Delete
+            {isDefault ? 'Reset' : 'Delete'}
           </Button>
-
           <Button
             size='small'
             sx={{ minWidth: 48 }}
@@ -114,11 +85,7 @@ export default function ConnectionProfileCard(
           >
             Edit
           </Button>
-          <Button
-            size='small'
-            sx={{ minWidth: 48 }}
-            onClick={() => handleUse()}
-          >
+          <Button size='small' sx={{ minWidth: 48 }} onClick={handleUse}>
             Use
           </Button>
         </CardActions>
@@ -128,7 +95,6 @@ export default function ConnectionProfileCard(
         name={name}
         open={openEdit}
         closer={() => setOpenEdit(false)}
-        edit
       />
     </>
   );

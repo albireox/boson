@@ -1,0 +1,131 @@
+/*
+ *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
+ *  @Date: 2026-12-23
+ *  @Filename: lib.rs
+ *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
+ */
+
+//! Backend of boson, the SDSS observer graphical user interface.
+//!
+//! - [`amqp`]: connection to the SDSS RabbitMQ exchange.
+//! - [`store`]: persistent configuration.
+//! - `secrets`: passwords, kept in the system keychain.
+//! - `windows` and `menu`: window management.
+//! - `commands`: functions that the front-end can call.
+
+pub mod amqp;
+mod commands;
+mod menu;
+mod secrets;
+pub mod store;
+mod windows;
+
+use std::sync::atomic::Ordering;
+
+use tauri::{AppHandle, Emitter, Manager, RunEvent};
+
+use crate::amqp::{Client, Event};
+use crate::secrets::Secrets;
+use crate::store::Store;
+use crate::windows::Quitting;
+
+// Events sent to the front-end. Keep in sync with `src/renderer/api`.
+const CONNECTION_STATUS_EVENT: &str = "connection-status";
+const REPLIES_EVENT: &str = "replies";
+const CLEAR_REPLIES_EVENT: &str = "clear-replies";
+const STORE_CHANGED_EVENT: &str = "store-changed";
+
+const DEFAULT_MAX_MESSAGES: usize = 50_000;
+
+/// Runs the application.
+pub fn run() {
+    let app = tauri::Builder::default()
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(log::LevelFilter::Info)
+                .build(),
+        )
+        .menu(menu::build)
+        .on_menu_event(menu::handle_event)
+        .invoke_handler(tauri::generate_handler![
+            commands::store_load,
+            commands::store_set,
+            commands::store_delete,
+            commands::store_clear,
+            commands::connection_status,
+            commands::connect,
+            commands::disconnect,
+            commands::set_password,
+            commands::send_command,
+            commands::get_replies,
+            commands::open_window,
+        ])
+        .setup(|app| Ok(setup(app.handle())?))
+        .build(tauri::generate_context!())
+        .expect("error while building the application");
+
+    app.run(|app, event| match event {
+        // In macOS applications keep running without windows. The code is only set when
+        // the application is asked to quit.
+        #[cfg(target_os = "macos")]
+        RunEvent::ExitRequested {
+            code: None, api, ..
+        } => api.prevent_exit(),
+        RunEvent::ExitRequested { .. } => set_quitting(app),
+        #[cfg(target_os = "macos")]
+        RunEvent::Reopen {
+            has_visible_windows: false,
+            ..
+        } => {
+            if let Err(error) = windows::open(app, "main") {
+                log::error!("Failed opening the main window: {error:#}");
+            }
+        }
+        RunEvent::Exit => {
+            set_quitting(app);
+            if let Err(error) = app.state::<Store>().save() {
+                log::error!("Failed saving the configuration: {error:#}");
+            }
+        }
+        _ => {}
+    });
+}
+
+fn setup(app: &AppHandle) -> anyhow::Result<()> {
+    let store = Store::load(&app.path().app_config_dir()?.join("config.json"));
+    let max_messages = store
+        .get_as("log.maxMessages")
+        .unwrap_or(DEFAULT_MAX_MESSAGES);
+
+    let handle = app.clone();
+    let runtime = tauri::async_runtime::handle().inner().clone();
+    let client = Client::new(runtime, max_messages, move |event| {
+        let result = match event {
+            Event::Status(status) => handle.emit(CONNECTION_STATUS_EVENT, status),
+            Event::Replies(replies) => handle.emit(REPLIES_EVENT, replies),
+        };
+        if let Err(error) = result {
+            log::error!("Failed emitting an event: {error}");
+        }
+    });
+
+    app.manage(store);
+    app.manage(client);
+    app.manage(Secrets::default());
+    app.manage(Quitting::default());
+
+    windows::restore(app)?;
+
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Err(error) = commands::connect_blocking(&app) {
+            log::error!("Failed connecting: {error:?}");
+        }
+    });
+
+    Ok(())
+}
+
+fn set_quitting(app: &AppHandle) {
+    app.state::<Quitting>().0.store(true, Ordering::Relaxed);
+}

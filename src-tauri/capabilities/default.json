@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions for all the windows",
+  "windows": ["*"],
+  "permissions": ["core:default", "core:window:allow-start-dragging"]
+}

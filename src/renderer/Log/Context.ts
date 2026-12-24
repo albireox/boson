@@ -7,9 +7,9 @@
 
 import React from 'react';
 
-const defaultLogConfig = {
-  codes: new Set(['i', 'w', 'e', 'f', ':', 's']),
-  actors: new Set([]),
+const defaultLogConfig: ConfigIface = {
+  codes: new Set(['i', 'w', 'e']),
+  actors: new Set(),
   searchText: null,
   searchShowMatched: false,
   searchUseRegEx: false,
@@ -66,10 +66,10 @@ export function createLogConfig(
       const codeL = code.toLowerCase()[0];
       setConfig((current) => {
         const codes = new Set(current.codes);
-        codes.has(codeL) ? codes.delete(codeL) : codes.add(codeL);
+        if (!codes.delete(codeL)) codes.add(codeL);
         return {
           ...current,
-          ...{ codes },
+          codes,
         };
       });
     },
@@ -80,37 +80,43 @@ export function createLogConfig(
 
         return {
           ...current,
-          ...{ searchText: text || null },
+          searchText: text || null,
         };
       });
     },
     setShowMatched: (mode) => {
       setConfig((current) => ({
         ...current,
-        ...{ searchShowMatched: mode },
+        searchShowMatched: mode,
       }));
     },
     setUseRegEx: (mode) => {
       setConfig((current) => ({
         ...current,
-        ...{ searchUseRegEx: mode },
+        searchUseRegEx: mode,
       }));
     },
     toggleActor: (actor) => {
       setConfig((current) => {
         const actors = new Set(current.actors);
-        actors.has(actor) ? actors.delete(actor) : actors.add(actor);
+        if (!actors.delete(actor)) actors.add(actor);
         return {
           ...current,
-          ...{ actors },
+          actors,
         };
       });
     },
     toggleWrap: () => {
-      setConfig((current) => ({ ...current, ...{ wrap: !current.wrap } }));
+      setConfig((current) => ({
+        ...current,
+        wrap: !current.wrap,
+      }));
     },
     clearActors: () => {
-      setConfig((current) => ({ ...current, ...{ actors: new Set() } }));
+      setConfig((current) => ({
+        ...current,
+        actors: new Set(),
+      }));
     },
     reset: () => {
       setConfig(defaultLogConfig);

@@ -5,27 +5,28 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, CssBaseline } from '@mui/material';
-import { Stack } from '@mui/system';
+import { Box, Stack } from '@mui/material';
 import * as React from 'react';
 import { useStore } from 'renderer/hooks';
-import { ViewportRefType } from '.';
+import { store } from 'renderer/api';
+import type { ViewportRefType } from '.';
 
 import CommandInput from './CommandInput';
 import LogConfigContext, {
-  ConfigIface,
+  type ConfigIface,
   createLogConfig,
   defaultLogConfig,
 } from './Context';
 import LogHeader from './Header/LogHeader';
+import { useReceiveReplies } from './replies';
 import MessageViewport from './Viewports/MessageViewport';
 
-interface StoredConfigIface extends Omit<ConfigIface, 'actors' | 'codes'> {
+interface StoredConfigIface {
   actors: string[];
   codes: string[];
 }
 
-function parseStoredConfig(sConfig: StoredConfigIface) {
+function parseStoredConfig(sConfig?: StoredConfigIface) {
   if (!sConfig) return {};
 
   return {
@@ -41,8 +42,12 @@ export interface LogProps {
 export default function Log(props: LogProps) {
   const { logId } = props;
 
+  useReceiveReplies();
+
   const [saveState] = useStore<boolean>('log.saveState');
-  const [storedConfig] = useStore<StoredConfigIface>(`log.config.${logId}`);
+  const [storedConfig] = useStore<StoredConfigIface | undefined>(
+    `log.config.${logId}`
+  );
 
   const [wrap] = useStore<boolean>('log.wrap');
   const [highlightCommands] = useStore<string>('log.highlightCommands');
@@ -73,23 +78,30 @@ export default function Log(props: LogProps) {
       codes: Array.from(config.codes),
     };
 
-    window.electron.store.set(`log.config.${logId}`, toStoreConfig);
+    store.set(`log.config.${logId}`, toStoreConfig);
   }, [saveState, config, logId]);
 
   return (
-    <Box component='main' display='flex' width='100%'>
-      <CssBaseline />
+    <Box
+      component='main'
+      sx={{
+        display: 'flex',
+        width: '100%',
+      }}
+    >
       <LogConfigContext.Provider value={logConfig}>
         <LogHeader logId={logId} viewportRef={viewportRef} />
         <Stack
-          height='100%'
           direction='column'
-          px={2}
-          pb={2}
           spacing={3}
-          overflow='hidden'
+          sx={{
+            height: '100%',
+            px: 2,
+            pb: 2,
+            overflow: 'hidden',
+          }}
         >
-          <MessageViewport mode='virtuoso' ref={viewportRef} />
+          <MessageViewport ref={viewportRef} />
           <CommandInput viewportRef={viewportRef} />
         </Stack>
       </LogConfigContext.Provider>

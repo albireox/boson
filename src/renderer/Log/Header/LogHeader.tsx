@@ -8,7 +8,7 @@
 import { Divider, Stack, Typography } from '@mui/material';
 import React from 'react';
 import { BosonHeader } from 'renderer/Components';
-import { ViewportRefType } from '..';
+import type { ViewportRefType } from '..';
 import { useLogConfig } from '../hooks';
 import ActorButton from './ActorButton';
 import LogSearchBox from './LogSearchBox';
@@ -31,8 +31,8 @@ function ActorInfo(props: ActorInfoProps) {
       <Divider orientation='vertical' variant='middle' sx={{ height: '60%' }} />
       <Typography
         variant='h6'
-        color='text.secondary'
         sx={{
+          color: 'text.secondary',
           maxWidth: '100px',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -47,7 +47,7 @@ function ActorInfo(props: ActorInfoProps) {
 
 export interface LogHeaderProps {
   logId: number;
-  viewportRef: React.RefObject<ViewportRefType>;
+  viewportRef: React.RefObject<ViewportRefType | null>;
 }
 
 export default function LogHeader(props: LogHeaderProps) {
@@ -60,25 +60,31 @@ export default function LogHeader(props: LogHeaderProps) {
     <BosonHeader>
       <Stack
         direction='row'
-        alignItems='center'
-        height='100%'
-        width='100%'
         spacing={2}
+        sx={{
+          alignItems: 'center',
+          height: '100%',
+          width: '100%',
+        }}
       >
         <div>
           <Typography
             component='span'
             variant='h6'
-            fontFamily='Source Code Pro'
+            sx={{
+              fontFamily: 'Source Code Pro',
+            }}
           >
             log
           </Typography>
           <Typography
             component='span'
             variant='h6'
-            color='text.secondary'
-            fontFamily='Source Code Pro'
-            pl={0.5}
+            sx={{
+              color: 'text.secondary',
+              fontFamily: 'Source Code Pro',
+              pl: 0.5,
+            }}
           >
             #{logId}
           </Typography>

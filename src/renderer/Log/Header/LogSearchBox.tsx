@@ -60,7 +60,9 @@ function SearchingIcons(props: {
       <Stack
         direction='row'
         spacing={1}
-        display={value === '' ? 'none' : undefined}
+        sx={{
+          display: value === '' ? 'none' : undefined,
+        }}
       >
         <IconButtonFlat onClick={clear}>
           <ClearIcon

@@ -29,11 +29,12 @@ export default function DrawerListItem({
 }: DrawerListItemProps) {
   return (
     <ListItem key={name} disablePadding sx={{ display: 'block' }}>
-      <Tooltip title={text} placement='right' TransitionComponent={Zoom}>
+      <Tooltip title={text} placement='right' slots={{ transition: Zoom }}>
         <ListItemButton
           disableGutters
           disableTouchRipple
           disableRipple
+          onClick={() => onClick?.(name)}
           sx={{
             minHeight: 48,
             justifyContent: open ? 'initial' : 'center',
@@ -49,7 +50,6 @@ export default function DrawerListItem({
               mr: open ? 3 : 'auto',
               justifyContent: 'center',
             }}
-            onClick={() => (onClick ? onClick(name) : undefined)}
           >
             {icon}
           </ListItemIcon>

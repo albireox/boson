@@ -6,24 +6,21 @@
  */
 
 import { useTheme } from '@mui/material';
-import Reply from 'main/tron/reply';
 import React from 'react';
-import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
+import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso';
+import type { Reply } from 'renderer/api';
 import { useLogConfig } from '../hooks';
 import Message from './Message';
 
 interface VirtuosoViewportProps {
   data: Reply[];
+  ref?: React.Ref<VirtuosoHandle>;
   onIsScrolling?: (scrolling: boolean) => void;
   onIsAtBottomState?: (atBottom: boolean) => void;
-  user?: string;
 }
 
-function VirtuosoViewportInner(
-  props: VirtuosoViewportProps,
-  ref: React.ForwardedRef<VirtuosoHandle>
-) {
-  const { data, onIsScrolling, onIsAtBottomState, user } = props;
+export default function VirtuosoViewport(props: VirtuosoViewportProps) {
+  const { data, ref, onIsScrolling, onIsAtBottomState } = props;
 
   const theme = useTheme();
   const { config } = useLogConfig();
@@ -37,17 +34,16 @@ function VirtuosoViewportInner(
         overflowX: 'auto',
         overflowY: 'auto',
       }}
-      totalCount={data.length}
       data={data}
+      computeItemKey={(_, reply) => reply.id}
       overscan={1000}
-      itemContent={(index) => (
+      itemContent={(_, reply) => (
         <Message
-          reply={data[index]}
+          reply={reply}
           theme={theme}
           searchText={config.searchText}
           searchUseRegEx={config.searchUseRegEx}
           wrap={config.wrap}
-          user={user}
           highlightCommands={config.highlightCommands}
         />
       )}
@@ -60,6 +56,3 @@ function VirtuosoViewportInner(
     />
   );
 }
-
-const VirtuosoViewport = React.forwardRef(VirtuosoViewportInner);
-export default VirtuosoViewport;

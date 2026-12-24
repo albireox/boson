@@ -31,7 +31,11 @@ function DefaultAddornment(props: DefaultAddornmentProps) {
         />
       </Fade>
       <Fade in={value !== ''} timeout={{ enter: 1500 }}>
-        <Box display={value === '' ? 'none' : undefined}>
+        <Box
+          sx={{
+            display: value === '' ? 'none' : undefined,
+          }}
+        >
           <IconButtonFlat
             onClick={() => {
               if (doClear) doClear();
@@ -55,7 +59,7 @@ interface SearchBoxProps extends Omit<InputBaseProps, 'endAdornment'> {
   expandedWidth?: number;
   defaultWidth?: number;
   showAdornment?: boolean;
-  endAdornment?: JSX.Element | null;
+  endAdornment?: React.JSX.Element | null;
   doClear?: () => void;
 }
 
@@ -80,7 +84,6 @@ export default function SearchBox(props: SearchBoxProps) {
   return (
     <BosonInputBase
       sx={{
-        WebkitAppRegion: 'no-drag',
         fontWeight: 500,
         width:
           !expand || (!focused && !value)

@@ -1,0 +1,53 @@
+{
+  "connection": {
+    "name": "Local",
+    "observatory": "APO",
+    "user": "guest",
+    "host": "localhost",
+    "port": 5672,
+    "virtualHost": "/",
+    "exchange": "sdss_exchange"
+  },
+  "profiles": {
+    "Local": {
+      "observatory": "APO",
+      "user": "guest",
+      "host": "localhost",
+      "port": 5672,
+      "virtualHost": "/"
+    }
+  },
+  "windows": {
+    "openWindows": ["main"],
+    "main": {
+      "width": 635,
+      "height": 590,
+      "minWidth": 420,
+      "minHeight": 400
+    },
+    "log": {
+      "width": 800,
+      "height": 600,
+      "minWidth": 480,
+      "minHeight": 400
+    },
+    "preferences": {
+      "width": 1018,
+      "height": 884,
+      "minWidth": 685,
+      "minHeight": 585
+    }
+  },
+  "interface": {
+    "mode": "system",
+    "saveWindows": true,
+    "saveOnlyOnRequest": false
+  },
+  "log": {
+    "wrap": false,
+    "saveState": true,
+    "showInternal": false,
+    "highlightCommands": "mine",
+    "maxMessages": 50000
+  }
+}

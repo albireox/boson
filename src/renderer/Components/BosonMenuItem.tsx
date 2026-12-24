@@ -66,7 +66,7 @@ export interface BosonMenuItemProps extends MenuItemProps {
     value: unknown,
     event?: React.MouseEvent<HTMLLIElement, MouseEvent>
   ) => void;
-  endAdornment?: JSX.Element;
+  endAdornment?: React.JSX.Element;
 }
 export type Ref = HTMLLIElement;
 
@@ -102,7 +102,6 @@ const BosonMenuItem = React.forwardRef<Ref, BosonMenuItemProps>(
         sx={(theme) => {
           const bgColor = theme.palette.mode === 'dark' ? '#4653C4' : '#4756BD';
           return {
-            WebkitAppRegion: 'no-drag',
             px: '12px',
             textAlign: textAlign ?? (!endAdornment ? 'center' : 'inherit'),
             '&.Mui-focusVisible': {
@@ -127,13 +126,29 @@ const BosonMenuItem = React.forwardRef<Ref, BosonMenuItemProps>(
         {...rest}
       >
         {children ?? (
-          <Stack direction='row' width='100%'>
-            <Typography variant={fontVariant} width='100%'>
+          <Stack
+            direction='row'
+            sx={{
+              width: '100%',
+            }}
+          >
+            <Typography
+              variant={fontVariant}
+              sx={{
+                width: '100%',
+              }}
+            >
               {text}
             </Typography>
             {endAdornment && (
               <>
-                <Box flexGrow={1} minWidth={25} /> {endAdornment}
+                <Box
+                  sx={{
+                    flexGrow: 1,
+                    minWidth: 25,
+                  }}
+                />{' '}
+                {endAdornment}
               </>
             )}
           </Stack>

@@ -27,13 +27,16 @@ export default function BosonSelect(props: SelectProps) {
     <BosonSelectRoot
       MenuProps={{
         anchorOrigin: { vertical: 35, horizontal: 'center' },
-        PaperProps: {
-          elevation: 0,
-          sx: (theme) => ({
-            backgroundColor: theme.palette.mode === 'dark' ? '#18191C' : '#fff',
-            px: 0.25,
-            py: 0,
-          }),
+        slotProps: {
+          paper: {
+            elevation: 0,
+            sx: (theme) => ({
+              backgroundColor:
+                theme.palette.mode === 'dark' ? '#18191C' : '#fff',
+              px: 0.25,
+              py: 0,
+            }),
+          },
         },
       }}
       {...props}

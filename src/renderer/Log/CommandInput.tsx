@@ -8,6 +8,7 @@
 import AddCircleRoundedIcon from '@mui/icons-material/AddCircleRounded';
 import SendIcon from '@mui/icons-material/Send';
 import {
+  Alert,
   Box,
   IconButton,
   IconButtonProps,
@@ -18,10 +19,12 @@ import {
   MenuList,
   MenuProps,
   OutlinedInput,
+  Snackbar,
   styled,
 } from '@mui/material';
 import React from 'react';
-import { ViewportRefType } from '.';
+import { sendCommand as send } from 'renderer/api';
+import type { ViewportRefType } from '.';
 
 const AdornmentIconButton = styled((props: IconButtonProps) => (
   <IconButton
@@ -46,9 +49,8 @@ function HistoryMenu(props: HistoryMenuProps) {
   return (
     <Menu {...rest}>
       <MenuList dense>
-        {commands.length > 1 ? (
+        {commands.length > 0 ? (
           commands.map((command, index) => {
-            if (command === '') return null;
             return (
               <MenuItem
                 data-command={command}
@@ -70,13 +72,15 @@ function HistoryMenu(props: HistoryMenuProps) {
 }
 
 interface CommandInputProps {
-  viewportRef?: React.RefObject<ViewportRefType>;
+  viewportRef?: React.RefObject<ViewportRefType | null>;
 }
 
 export default function CommandInput(props: CommandInputProps) {
   const { viewportRef } = props;
 
   const [value, setValue] = React.useState('');
+
+  const [error, setError] = React.useState<string | null>(null);
 
   const [historyIndex, setHistoryIndex] = React.useState(0);
   const [history, setHistory] = React.useState<string[]>(['']);
@@ -109,8 +113,14 @@ export default function CommandInput(props: CommandInputProps) {
       if (history[1] !== command) {
         setHistory((current) => [current[0], command, ...current.slice(1)]);
       }
-      window.electron.tron.send(command).catch(() => {});
       setValue('');
+      setError(null);
+      // If the command fails the reason is in the log. This is only for commands that
+      // cannot be sent.
+      send(command).catch((reason: unknown) => {
+        setError(String(reason));
+        setValue((current) => current || command);
+      });
       setHistoryIndex(0);
     },
     [history]
@@ -174,7 +184,7 @@ export default function CommandInput(props: CommandInputProps) {
         margin='none'
         autoFocus
         inputRef={textRef}
-        placeholder='Send command to tron'
+        placeholder='Send command (e.g., hal status)'
         spellCheck={false}
         startAdornment={
           <InputAdornment position='start'>
@@ -185,10 +195,7 @@ export default function CommandInput(props: CommandInputProps) {
         }
         endAdornment={
           <InputAdornment position='end'>
-            <AdornmentIconButton
-              onClick={handleCommand}
-              onMouseDown={handleCommand}
-            >
+            <AdornmentIconButton onClick={handleCommand}>
               <SendIcon />
             </AdornmentIconButton>
           </InputAdornment>
@@ -199,8 +206,16 @@ export default function CommandInput(props: CommandInputProps) {
         anchorEl={historyMenuAnchor}
         onClose={closeHistoryMenu}
         itemOnClick={handleMenuClick}
-        commands={history.slice(-(HISTORY_MENU_N + 1)).reverse()}
+        commands={history.slice(1, HISTORY_MENU_N + 1).reverse()}
       />
+      <Snackbar
+        open={error !== null}
+        autoHideDuration={5000}
+        onClose={(_, reason) => reason !== 'clickaway' && setError(null)}
+        sx={{ mb: 6 }}
+      >
+        <Alert severity='error'>{error}</Alert>
+      </Snackbar>
     </Box>
   );
 }

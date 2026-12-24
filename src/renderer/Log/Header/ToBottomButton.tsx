@@ -8,10 +8,10 @@
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import { Tooltip } from '@mui/material';
 import HeaderIconButton from 'renderer/Components/HeaderIconButton';
-import { ViewportRefType } from '..';
+import type { ViewportRefType } from '..';
 
 interface ToBottomButtonProps {
-  viewportRef: React.RefObject<ViewportRefType>;
+  viewportRef: React.RefObject<ViewportRefType | null>;
 }
 
 export default function ToBottomButton(props: ToBottomButtonProps) {

@@ -1,0 +1,76 @@
+/*
+ *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
+ *  @Date: 2026-12-23
+ *  @Filename: replies.ts
+ *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
+ */
+
+import React from 'react';
+import { type Reply, store, watchReplies } from 'renderer/api';
+import { useStore } from 'renderer/hooks';
+import { createFilter } from './filter';
+import { useLogConfig } from './hooks';
+import ReplyStore from './ReplyStore';
+
+// Shared by all the components in the window. Created when the log is first shown.
+let replyStore: ReplyStore | undefined;
+
+function getReplyStore() {
+  replyStore ??= new ReplyStore(store.get<number>('log.maxMessages'));
+  return replyStore;
+}
+
+/** Receives replies while the component is mounted. */
+export function useReceiveReplies() {
+  React.useEffect(() => {
+    const replies = getReplyStore();
+    return watchReplies({
+      onReplies: (newReplies) => replies.add(newReplies),
+      onClear: () => replies.clear(),
+    });
+  }, []);
+}
+
+/** The names of the actors that have sent any reply. */
+export function useActors() {
+  const replies = getReplyStore();
+  return React.useSyncExternalStore(replies.subscribe, () => replies.actors);
+}
+
+/** The replies that match the configuration of the log. */
+export function useFilteredReplies() {
+  const { config } = useLogConfig();
+  const [showInternal] = useStore<boolean>('log.showInternal');
+  const [filtered, setFiltered] = React.useState<Reply[]>([]);
+
+  const { codes, actors, searchText, searchShowMatched, searchUseRegEx } =
+    config;
+  const filter = React.useMemo(
+    () =>
+      createFilter(
+        { codes, actors, searchText, searchShowMatched, searchUseRegEx },
+        showInternal
+      ),
+    [codes, actors, searchText, searchShowMatched, searchUseRegEx, showInternal]
+  );
+
+  React.useEffect(() => {
+    const replies = getReplyStore();
+
+    const update = (added: Reply[] | null) => {
+      if (added === null) {
+        setFiltered(replies.replies.filter(filter));
+        return;
+      }
+      const newFiltered = added.filter(filter);
+      if (newFiltered.length > 0) {
+        setFiltered((current) => current.concat(newFiltered));
+      }
+    };
+
+    update(null);
+    return replies.subscribe(update);
+  }, [filter]);
+
+  return filtered;
+}

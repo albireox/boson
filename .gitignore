@@ -36,8 +36,6 @@ build/Release
 node_modules/
 jspm_packages/
 
-!public/js9_source/node_modules
-
 # TypeScript v1 declaration files
 typings/
 
@@ -84,14 +82,11 @@ typings/
 # DynamoDB Local files
 .dynamodb/
 
-# Webpack
-.webpack/
-
 # Vite
 .vite/
 
-# Electron-Forge
-out/
+# Build output
+dist/
 
 # Yarn
 .yarn/*

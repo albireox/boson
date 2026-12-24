@@ -6,246 +6,181 @@
  */
 
 import {
+  Alert,
   Button,
   Dialog,
   DialogActions,
   DialogContent,
-  DialogContentText,
   DialogTitle,
-  FormControl,
   Grid,
-  InputLabel,
   MenuItem,
-  Select,
-  Stack,
-  Switch,
   TextField,
-  Typography,
+  type TextFieldProps,
 } from '@mui/material';
 import React from 'react';
-import ProfileType from './ProfileType';
+import { setPassword as savePassword, store } from 'renderer/api';
+import type ProfileType from './ProfileType';
+import { parsePort } from './port';
 
 export type EditProfileDialogProps = {
+  /** The profile to edit. If missing creates a new one. */
   name?: string;
   profile?: ProfileType;
-  edit?: boolean;
-  open?: boolean;
-  closer?: () => void;
+  open: boolean;
+  closer: () => void;
 };
 
-export default function EditProfileDialog(props: EditProfileDialogProps) {
-  const { name, profile, edit, open, closer } = props;
+const NEW_PROFILE = {
+  observatory: 'APO',
+  user: '',
+  host: '',
+  port: 5672,
+  virtualHost: '/',
+};
 
-  const [newName, setNewName] = React.useState<string>(name ?? '');
-  const [observatory, setObservatory] = React.useState<string>(
-    profile?.observatory ?? 'APO'
+function Field(props: TextFieldProps) {
+  return (
+    <TextField
+      variant='standard'
+      fullWidth
+      {...props}
+      slotProps={{ inputLabel: { shrink: true } }}
+    />
   );
+}
 
-  const [user, setUser] = React.useState<string>('');
-  const [program, setProgram] = React.useState<string>('');
-  const [password, setPassword] = React.useState<string>('');
+function ProfileForm(props: Omit<EditProfileDialogProps, 'open'>) {
+  const { name, profile = NEW_PROFILE, closer } = props;
 
-  const [host, setHost] = React.useState<string>('');
-  const [port, setPort] = React.useState<string>('');
+  const [newName, setNewName] = React.useState(name ?? '');
+  const [observatory, setObservatory] = React.useState(profile.observatory);
+  const [user, setUser] = React.useState(profile.user);
+  const [password, setPassword] = React.useState('');
+  const [host, setHost] = React.useState(profile.host);
+  const [port, setPort] = React.useState(profile.port.toString());
+  const [virtualHost, setVirtualHost] = React.useState(profile.virtualHost);
 
-  const [httpHost, setHttpHost] = React.useState<string>('');
-  const [httpPort, setHttpPort] = React.useState<string>('');
+  const [verify, setVerify] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
 
-  const [needsAuthentication, setNeedsAuthentication] =
-    React.useState<boolean>(true);
+  const isDefault = name !== undefined && store.hasDefault(`profiles.${name}`);
+  const portNumber = parsePort(port);
 
-  const [verify, setVerify] = React.useState<boolean>(false);
+  let nameError = '';
+  if (newName === '') {
+    nameError = 'Required';
+  } else if (newName.includes('.')) {
+    // It is used as a key in the configuration.
+    nameError = 'The name cannot include dots';
+  } else if (newName !== name && store.get(`profiles.${newName}`)) {
+    nameError = 'There is already a profile with this name';
+  }
 
-  const reset = React.useCallback(() => {
-    setNewName(name ?? '');
-    setObservatory(profile?.observatory ?? 'APO');
-    setUser(profile?.user ?? '');
-    setProgram(profile?.program ?? '');
-    setHost(profile?.host ?? '');
-    setPort(profile?.port.toString() ?? '9877');
-    setHttpHost(profile?.host ?? '');
-    setHttpPort(profile?.httpPort.toString() ?? '80');
-    setNeedsAuthentication(profile?.needsAuthentication ?? true);
-    setVerify(false);
-  }, [name, profile]);
-
-  React.useEffect(() => {
-    // Reset the form when the dialog appears. Mainly to prevent new profiles
-    // to show previous info.
-    reset();
-  }, [open, reset]);
-
-  React.useEffect(() => {
-    if (program === '') {
-      setPassword('');
-      return;
-    }
-
-    window.electron.safe
-      .get(program)
-      .then((value) => setPassword(value ?? ''))
-      .catch(() => setPassword(''));
-  }, [program]);
-
-  const handleOK = () => {
+  const handleOK = async () => {
     setVerify(true);
 
-    if (!newName || !user || !host || !port || !httpHost || !httpPort) return;
-    if (needsAuthentication && (!program || !password)) return;
+    if (nameError || !user || !host || !portNumber || !virtualHost) return;
 
-    if (name !== undefined && newName !== name) {
-      window.electron.store.delete(`profiles.${name}`);
-    }
-
-    window.electron.store.set(`profiles.${newName}`, {
+    const newProfile = {
       observatory,
-      program,
       user,
       host,
-      port,
-      needsAuthentication,
-      httpHost,
-      httpPort,
-    });
+      port: portNumber,
+      virtualHost,
+    };
 
-    if (needsAuthentication && password !== '') {
-      window.electron.safe.set(program, password);
+    if (password !== '') {
+      try {
+        const exchange = store.get<string>('connection.exchange');
+        await savePassword({ ...newProfile, exchange }, password);
+      } catch (reason) {
+        setError(String(reason));
+        return;
+      }
     }
 
-    if (closer) closer();
+    if (name !== undefined && newName !== name) {
+      store.delete(`profiles.${name}`);
+    }
+    store.set(`profiles.${newName}`, newProfile);
+
+    closer();
   };
 
   return (
-    <Dialog open={open ?? false} onClose={closer}>
-      <DialogTitle>{edit ? `Edit profile ${name}` : 'New profile'}</DialogTitle>
-      <DialogContentText />
+    <>
+      <DialogTitle>{name ? `Edit profile ${name}` : 'New profile'}</DialogTitle>
       <DialogContent>
-        <Stack direction='column' spacing={2}>
-          <Grid container direction='row'>
-            <Grid item xs={12}>
-              <TextField
-                autoFocus
-                variant='standard'
-                label='Profile name'
-                value={newName}
-                onChange={(event) => setNewName(event.target.value)}
-                InputLabelProps={{ shrink: true }}
-                error={verify && newName === ''}
-                fullWidth
-              />
-            </Grid>
+        <Grid container spacing={2}>
+          <Grid size={9}>
+            <Field
+              autoFocus={!isDefault}
+              disabled={isDefault}
+              label='Profile name'
+              value={newName}
+              onChange={(event) => setNewName(event.target.value)}
+              error={verify && nameError !== ''}
+              helperText={verify && nameError}
+            />
           </Grid>
-          <Grid container direction='row'>
-            <Grid item xs={9} pr={2}>
-              <TextField
-                variant='standard'
-                label='User'
-                value={user}
-                onChange={(event) => setUser(event.target.value)}
-                InputLabelProps={{ shrink: true }}
-                error={verify && user === ''}
-                fullWidth
-              />
-            </Grid>
-            <Grid item xs={3} sx={{ alignSelf: 'end' }}>
-              <FormControl variant='standard' fullWidth>
-                <InputLabel>Observatory</InputLabel>
-                <Select
-                  label='Observatory'
-                  variant='standard'
-                  value={observatory}
-                  onChange={(event) => setObservatory(event.target.value)}
-                  fullWidth
-                >
-                  <MenuItem value='APO'>APO</MenuItem>
-                  <MenuItem value='LCO'>LCO</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
+          <Grid size={3}>
+            <Field
+              select
+              label='Observatory'
+              value={observatory}
+              onChange={(event) => setObservatory(event.target.value)}
+            >
+              <MenuItem value='APO'>APO</MenuItem>
+              <MenuItem value='LCO'>LCO</MenuItem>
+            </Field>
           </Grid>
-          <Grid container direction='row'>
-            <Grid item xs={6} pr={2}>
-              <TextField
-                variant='standard'
-                label='Program'
-                value={program}
-                onChange={(event) => setProgram(event.target.value)}
-                InputLabelProps={{ shrink: true }}
-                error={verify && program === '' && needsAuthentication}
-                fullWidth
-              />
-            </Grid>
-            <Grid item xs={6}>
-              <TextField
-                variant='standard'
-                label='Password'
-                type='password'
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                InputLabelProps={{ shrink: true }}
-                error={verify && password === '' && needsAuthentication}
-                fullWidth
-              />
-            </Grid>
+          <Grid size={6}>
+            <Field
+              label='User'
+              value={user}
+              onChange={(event) => setUser(event.target.value.trim())}
+              error={verify && user === ''}
+            />
           </Grid>
-          <Grid container direction='row'>
-            <Grid item xs={9} pr={2}>
-              <TextField
-                variant='standard'
-                label='Host'
-                value={host}
-                onChange={(event) => setHost(event.currentTarget.value)}
-                InputLabelProps={{ shrink: true }}
-                error={verify && host === ''}
-                fullWidth
-              />
-            </Grid>
-            <Grid item xs={3}>
-              <TextField
-                variant='standard'
-                label='Port'
-                value={port}
-                onChange={(event) => setPort(event.currentTarget.value)}
-                InputLabelProps={{ shrink: true }}
-                error={verify && port === ''}
-                fullWidth
-              />
-            </Grid>
+          <Grid size={6}>
+            <Field
+              label='Password'
+              type='password'
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              helperText='Leave empty to not change it'
+            />
           </Grid>
-          <Grid container direction='row'>
-            <Grid item xs={9} pr={2}>
-              <TextField
-                variant='standard'
-                label='HTTP Host'
-                value={httpHost}
-                onChange={(event) => setHttpHost(event.currentTarget.value)}
-                error={verify && httpHost === ''}
-                fullWidth
-              />
-            </Grid>
-            <Grid item xs={3}>
-              <TextField
-                variant='standard'
-                label='HTTP Port'
-                value={httpPort}
-                onChange={(event) => setHttpPort(event.currentTarget.value)}
-                error={verify && httpPort === ''}
-                fullWidth
-              />
-            </Grid>
+          <Grid size={6}>
+            <Field
+              label='Host'
+              value={host}
+              onChange={(event) => setHost(event.target.value.trim())}
+              error={verify && host === ''}
+            />
           </Grid>
-          <Grid container direction='row'>
-            <Grid item xs={9} pr={2} alignSelf='center'>
-              <Typography variant='body1'>Needs authentication</Typography>
-            </Grid>
-            <Grid item xs={3}>
-              <Switch
-                checked={needsAuthentication}
-                onChange={(event, checked) => setNeedsAuthentication(checked)}
-              />
-            </Grid>
+          <Grid size={3}>
+            <Field
+              label='Port'
+              value={port}
+              onChange={(event) => setPort(event.target.value)}
+              error={verify && portNumber === null}
+            />
           </Grid>
-        </Stack>
+          <Grid size={3}>
+            <Field
+              label='Virtual host'
+              value={virtualHost}
+              onChange={(event) => setVirtualHost(event.target.value.trim())}
+              error={verify && virtualHost === ''}
+            />
+          </Grid>
+        </Grid>
+        {error && (
+          <Alert severity='error' sx={{ mt: 2 }}>
+            {error}
+          </Alert>
+        )}
       </DialogContent>
       <DialogActions>
         <Button
@@ -260,6 +195,17 @@ export default function EditProfileDialog(props: EditProfileDialogProps) {
           OK
         </Button>
       </DialogActions>
+    </>
+  );
+}
+
+export default function EditProfileDialog(props: EditProfileDialogProps) {
+  const { open, ...rest } = props;
+
+  return (
+    <Dialog open={open} onClose={rest.closer} fullWidth>
+      {/* Unmounted when closed, so it always starts with the current values. */}
+      <ProfileForm {...rest} />
     </Dialog>
   );
 }

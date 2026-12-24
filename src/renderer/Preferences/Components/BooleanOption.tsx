@@ -19,17 +19,25 @@ export default function BooleanOption(props: BooleanOptionProps) {
   const { title, param, description } = props;
 
   return (
-    <Grid container pt={1} minHeight={50} alignContent='center'>
-      <Grid item xs={9}>
+    <Grid
+      container
+      sx={{
+        pt: 1,
+        minHeight: 50,
+        alignContent: 'center',
+      }}
+    >
+      <Grid size={9}>
         <TypographyTitle>{title}</TypographyTitle>
         <TypographyDescription>{description}</TypographyDescription>
       </Grid>
       <Grid
-        item
-        xs={3}
-        alignItems='flex-end'
-        textAlign='right'
-        alignSelf='center'
+        size={3}
+        sx={{
+          alignItems: 'flex-end',
+          textAlign: 'right',
+          alignSelf: 'center',
+        }}
       >
         <Switch param={param} />
       </Grid>

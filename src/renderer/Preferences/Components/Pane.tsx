@@ -5,8 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Typography } from '@mui/material';
-import { Box } from '@mui/system';
+import { Box, Typography } from '@mui/material';
 import * as React from 'react';
 
 export type PaneProps = {
@@ -16,8 +15,17 @@ export type PaneProps = {
 
 export default function Pane({ title, children }: PaneProps) {
   return (
-    <Box overflow='hidden'>
-      <Typography variant='h5' pb={3}>
+    <Box
+      sx={{
+        overflow: 'hidden',
+      }}
+    >
+      <Typography
+        variant='h5'
+        sx={{
+          pb: 3,
+        }}
+      >
         {title}
       </Typography>
       {children}

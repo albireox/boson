@@ -5,7 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { FormControl, SelectChangeEvent } from '@mui/material';
+import { FormControl, type SelectChangeEvent } from '@mui/material';
 import Grid from '@mui/material/Grid';
 import { BosonMenuItem, BosonSelect } from 'renderer/Components';
 import { useStore } from 'renderer/hooks';
@@ -30,27 +30,34 @@ export default function MenuOption(props: MenuOptionProps) {
     description,
   } = props;
 
-  const [currentValue] = useStore(option);
+  const [currentValue, setValue] = useStore<string | number>(option);
 
   const handleChange = (e: SelectChangeEvent<unknown>) => {
-    window.electron.store.set(
-      option,
-      isNumber ? parseInt(e.target.value as string, 10) : e.target.value
-    );
+    const newValue = String(e.target.value);
+    setValue(isNumber ? parseInt(newValue, 10) : newValue);
   };
 
   return (
-    <Grid container pt={1} minHeight={50} alignContent='center'>
+    <Grid
+      container
+      sx={{
+        pt: 1,
+        minHeight: 50,
+        alignContent: 'center',
+      }}
+    >
       <Grid size={9}>
         <TypographyTitle>{title}</TypographyTitle>
         <TypographyDescription>{description}</TypographyDescription>
       </Grid>
       <Grid
         size={3}
-        alignItems='flex-end'
-        textAlign='right'
-        alignSelf='center'
-        pl={1}
+        sx={{
+          alignItems: 'flex-end',
+          textAlign: 'right',
+          alignSelf: 'center',
+          pl: 1,
+        }}
       >
         <FormControl>
           <BosonSelect value={currentValue} onChange={handleChange}>

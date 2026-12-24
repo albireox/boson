@@ -11,14 +11,16 @@ function Title({ children }: React.PropsWithChildren) {
   const theme = useTheme();
   return (
     <Typography
-      minWidth='150px'
       variant='button'
-      fontWeight={900}
-      paddingLeft={1}
-      paddingBottom={0.5}
       color={theme.palette.text.secondary}
-      sx={{ userSelect: 'none' }}
       gutterBottom
+      sx={{
+        minWidth: '150px',
+        fontWeight: 900,
+        paddingLeft: 1,
+        paddingBottom: 0.5,
+        userSelect: 'none',
+      }}
     >
       {children}
     </Typography>
@@ -38,20 +40,22 @@ function MenuItem(props: MenuItemProps) {
   const { title, name, onClick, active } = props;
   return (
     <Typography
-      minWidth='150px'
       variant='body1'
-      fontWeight={400}
       color={theme.palette.text.primary}
-      padding={theme.spacing(0.5, 1.5)}
-      width='100%'
       onClick={() => onClick(name)}
       sx={{
+        minWidth: '150px',
+        fontWeight: 400,
+        padding: theme.spacing(0.5, 1.5),
+        width: '100%',
         mb: 0.5,
         borderRadius: '2px',
         userSelect: 'none',
+
         backgroundColor: active
           ? theme.palette.action.disabledBackground
           : null,
+
         '&:hover': { backgroundColor: theme.palette.background.default },
       }}
     >

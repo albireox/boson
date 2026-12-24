@@ -35,7 +35,10 @@ export default function BosonIconMenu(props: BosonHoverMenuProps) {
       <HeaderIconButton
         {...bindHover(popupState)}
         Icon={Icon}
-        {...{ ...{ sx: { px: 0 } }, ...IconButtonProps }}
+        {...{
+          sx: { px: 0 },
+          ...IconButtonProps,
+        }}
       />
       <MenuClass {...bindMenu(popupState)}>{children}</MenuClass>
     </>

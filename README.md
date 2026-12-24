@@ -1,48 +1,81 @@
-boson
-=====
+# boson
 
-`boson` is a prototype GUI meant to expand and eventually replace [STUI](https://github.com/ApachePointObservatory/stui). It uses the following libraries and frameworks:
+`boson` is a graphical user interface for SDSS observers, meant to replace [STUI](https://github.com/ApachePointObservatory/stui). It connects to the RabbitMQ exchange used by the [CLU](https://github.com/sdss/clu) actors, and is available for macOS and Linux.
 
-- [Typescript](https://typescriptlang.org/) for event management.
-- [electron](https://electronjs.org) for window management and packaging.
-- [React](https://reactjs.org) for building interfaces.
-- [Material UI](https://material-ui.com) for React components with a unified design.
+This is a prototype of the next version, which does not use Tron or Electron. For now it only includes the main, log, and preferences windows. The last version with all the windows is [0.7.0](https://github.com/albireox/boson/releases/tag/v0.7.0).
 
-Development
------------
+## Usage
 
-`boson` uses the [Electron Forge](https://www.electronforge.io) boilerplate with the `vite-typescript` template. First, install the dependencies with [yarn](https://yarnpkg.com) (use of `npm` may be possible but is not tested; please do not commit the `package-lock.json` file). Note that this workflow is tested with `yarn` 4.1.0+ and `node` 21 on macOS Sonoma. It may not work in other systems.
+When it starts, `boson` connects as `guest` to a RabbitMQ broker in `localhost:5672`. To use a different one open the preferences and change the connection, or add a profile and select _Use_. The passwords are stored in the system keychain.
 
-```console
-yarn install
-```
+- RabbitMQ only accepts the `guest` user from the same computer. Other connections need their own account.
+- `boson` does not create the exchange (`sdss_exchange`). It waits until it exists, which currently requires that at least one actor is running.
+- To send a command write the name of the actor and the command in a log window, for example `hal status`.
+- The times in the log are the UTC times at which `boson` received the messages.
 
-You can run the application in development mode with
+If the connection is lost `boson` reconnects by itself, but it does not receive the replies sent in the meantime. The commands that were running are considered failed.
 
-```console
-yarn start
-```
+## Development
 
-To package the app for distribution do
+The code has two parts:
 
-```console
-yarn package
-```
+- `src-tauri`: the back-end, written in [Rust](https://rust-lang.org) with [Tauri](https://tauri.app). It manages the connection to RabbitMQ (`src/amqp`), the configuration, the passwords, and the windows.
+- `src/renderer`: the front-end, written in [TypeScript](https://typescriptlang.org) with [React](https://react.dev) and [Material UI](https://mui.com). It only uses the back-end via the functions in `src/renderer/api`.
 
-and to publish it to GitHub as a draft release, do
+To build it you need [Rust](https://rust-lang.org/tools/install), [Node.js](https://nodejs.org), [Vite+](https://viteplus.dev/guide/) and, depending on the system, the [Tauri prerequisites](https://tauri.app/start/prerequisites/). Then install the dependencies and run the application with
 
 ```console
-yarn publish
+vp install
+vp run start
 ```
 
-The packaging script will try to code sign and [notarise](https://github.com/electron/notarize?tab=readme-ov-file#what-is-app-notarization) your macOS binaries, for which you need to have set `$APPLE_ID` and `$APPLE_ID_PASS` to an email and app-specific password that can be used to notarize `boson`. In general you don't need to worry about notarising since the CI workflow will do it for you, but note that if you try to distribute a non-notarised app most users won't be able to run it without disabling Gatekeeper.
+To test it without the observatory systems start a local broker and any CLU actor:
 
-Continuous Integration
-----------------------
+```console
+docker run --rm -p 5672:5672 rabbitmq:4
+```
 
-The GitHub workflow [publish.yml](.github/workflows/publish.yml) will build and notarise the application (currently only macOS binaries are produced) in three circumstances:
+To package the application do
 
-- When a new tag is pushed.
-- When the workflow is manually initiated as a workflow dispatch.
+```console
+vp run package
+```
 
-For new tags the workflow will create a new draft release and publish the artifacts there. The user needs to manually edit the release notes and publish the release, which will in turn trigger the auto uploader to download the new version.
+The result is in `src-tauri/target/release/bundle`.
+
+### Tests
+
+For the front-end run
+
+```console
+vp check
+vp test
+```
+
+The back-end includes the front-end, so run `vp build` at least once before these commands:
+
+```console
+cd src-tauri
+cargo +nightly fmt --all -- --check
+cargo clippy --locked --all-targets --all-features -- -D warnings
+cargo test --locked --all-targets --all-features
+```
+
+The tests in `src-tauri/tests` need a broker that accepts the user `guest`, and are skipped unless `BOSON_TEST_AMQP` is set to its address:
+
+```console
+BOSON_TEST_AMQP=localhost:5672 cargo test --test broker
+```
+
+## Continuous integration
+
+- [test.yml](.github/workflows/test.yml) runs the checks and tests in macOS and Linux for each pull request and push to `main`.
+- [release.yml](.github/workflows/release.yml) builds the application when a tag is pushed, and creates a draft release with a universal `.dmg` for macOS and `.deb`, `.rpm`, and `.AppImage` packages for Linux (x86-64). It can also be started manually, in which case the packages are attached to the workflow run.
+
+To make a release:
+
+1. Change the version in `package.json` and `src-tauri/Cargo.toml`, and run `cargo check` in `src-tauri` to update `Cargo.lock`.
+2. Push a tag with the same version, for example `v0.8.0`. Versions with a suffix, such as `v0.8.0-alpha.1`, are marked as pre-releases.
+3. When the workflow finishes, edit the notes of the draft release and publish it.
+
+The macOS application is signed and notarised using the repository secrets `CSC_LINK` and `CSC_KEY_PASSWORD` (the certificate, as a base64-encoded `.p12` file, and its password), `APPLE_IDENTITY`, `APPLE_ID`, `APPLE_ID_PASSWORD` (an app-specific password), and `APPLE_TEAM_ID`. There are no automatic updates yet.

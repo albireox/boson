@@ -6,6 +6,7 @@
  */
 
 import { Paper, Stack } from '@mui/material';
+import { isMac } from 'renderer/platform';
 
 interface BosonHeaderHeaderProps {
   fixed?: boolean;
@@ -22,15 +23,16 @@ export default function BosonHeader(props: BosonHeaderHeaderProps) {
     fixed = false,
     color,
     children,
-    pl = 10,
+    // Leave space for the window buttons.
+    pl = isMac ? 10 : 2,
     pr = 2,
     spacing = 2,
     visible = true,
   } = props;
   return (
     <Paper
+      data-tauri-drag-region='deep'
       sx={(theme) => ({
-        WebkitAppRegion: 'drag',
         height: '50px',
         minHeight: '50px',
         position: fixed ? 'fixed' : 'relative',
@@ -46,12 +48,14 @@ export default function BosonHeader(props: BosonHeaderHeaderProps) {
     >
       <Stack
         direction='row'
-        alignItems='center'
-        height='100%'
-        width='100%'
         spacing={spacing}
-        pl={pl}
-        pr={pr}
+        sx={{
+          alignItems: 'center',
+          height: '100%',
+          width: '100%',
+          pl: pl,
+          pr: pr,
+        }}
       >
         {children}
       </Stack>

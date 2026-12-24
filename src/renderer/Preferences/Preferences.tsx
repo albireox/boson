@@ -5,18 +5,10 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, CssBaseline, Divider } from '@mui/material';
+import { Box, Divider, Stack } from '@mui/material';
 import Paper from '@mui/material/Paper';
-import { Stack } from '@mui/system';
 import * as React from 'react';
-import {
-  AdvancedPane,
-  ConnectionPane,
-  InterfacePane,
-  SoundsPane,
-} from './Panes';
-import GuiderPane from './Panes/Tools/GuiderPane';
-import HALPane from './Panes/Tools/HALPane';
+import { AdvancedPane, ConnectionPane, InterfacePane } from './Panes';
 import LogWindowPane from './Panes/Tools/LogWindowPane';
 import { MenuItem, Title } from './typography';
 
@@ -50,16 +42,10 @@ export default function Preferences() {
         return <ConnectionPane />;
       case 'interface':
         return <InterfacePane />;
-      case 'sounds':
-        return <SoundsPane />;
       case 'advanced':
         return <AdvancedPane />;
       case 'log_window':
         return <LogWindowPane />;
-      case 'guider':
-        return <GuiderPane />;
-      case 'HAL':
-        return <HALPane />;
       default:
         return null;
     }
@@ -70,22 +56,29 @@ export default function Preferences() {
   return (
     <Box
       component='div'
-      width='100%'
-      height='100%'
-      position='absolute'
-      top={0}
-      display='grid'
-      gridTemplateColumns='minmax(150px, 250px) 1fr'
-      gridAutoFlow='column'
+      sx={{
+        width: '100%',
+        height: '100%',
+        position: 'absolute',
+        top: 0,
+        display: 'grid',
+        gridTemplateColumns: 'minmax(150px, 250px) 1fr',
+        gridAutoFlow: 'column',
+      }}
     >
-      <CssBaseline />
-      <Paper elevation={0} style={{ height: '100%' }}>
+      <Paper
+        data-tauri-drag-region='deep'
+        elevation={0}
+        style={{ height: '100%' }}
+      >
         <Stack
           spacing={1}
-          width='100%'
           direction='row'
-          paddingTop={5}
-          paddingRight={1.5}
+          sx={{
+            width: '100%',
+            paddingTop: 5,
+            paddingRight: 1.5,
+          }}
         >
           <div style={{ flexGrow: 1 }} />
           <Stack direction='column'>
@@ -100,7 +93,6 @@ export default function Preferences() {
               name='interface'
               {...props}
             />
-            <MenuItemPreferences title='Sounds' name='sounds' {...props} />
             <MenuItemPreferences title='Advanced' name='advanced' {...props} />
             <Divider sx={{ mt: 2, mb: 3 }} />
             <Title>TOOLS</Title>
@@ -109,19 +101,17 @@ export default function Preferences() {
               name='log_window'
               {...props}
             />
-            <MenuItemPreferences title='Guider' name='guider' {...props} />
-            <MenuItemPreferences title='HAL' name='HAL' {...props} />
           </Stack>
         </Stack>
       </Paper>
       <Box
         sx={{
+          minWidth: 500,
+          px: 4,
+          py: 5,
           overflowX: 'hidden',
           overflowY: 'auto',
         }}
-        minWidth={500}
-        px={4}
-        py={5}
       >
         {getPane(selectedPane)}
       </Box>

@@ -1,0 +1,51 @@
+[package]
+name = "boson"
+version = "0.8.0-alpha.1"
+description = "SDSS observer graphical user interface"
+authors = ["José Sánchez-Gallego <gallegoj@uw.edu>"]
+license = "BSD-3-Clause"
+repository = "https://github.com/albireox/boson"
+edition = "2024"
+publish = false
+
+[lib]
+name = "boson_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+anyhow = "1"
+futures-util = { version = "0.3", default-features = false }
+keyring = "4.2"
+lapin = { version = "4.13", default-features = false, features = ["tokio"] }
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tauri = { version = "2.13", features = [] }
+tauri-plugin-log = "2.10"
+tokio = { version = "1", features = ["rt", "sync", "time"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+opt-level = 1
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 16
