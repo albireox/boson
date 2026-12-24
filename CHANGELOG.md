@@ -5,7 +5,7 @@
 ### 💥 Breaking changes
 
 - [#43](https://github.com/albireox/boson/pull/43): `boson` has been rewritten as a [Tauri](https://tauri.app) application. This is a prototype:
-  - It only includes the main, log, and preferences windows. The other windows, the list of users, and the sounds have been removed for now.
+  - It does not include the sounds.
   - There are no automatic updates.
   - The configuration of previous versions is not migrated.
   - The times in the log are now the UTC times at which the messages are received, instead of TAI.
@@ -22,6 +22,19 @@
 - [#43](https://github.com/albireox/boson/pull/43):
   - New style for all the windows, in light and dark modes.
   - Report immediately when an actor is not connected or the user is not allowed to command it.
+
+### 🔧 Fixed
+
+- [#43](https://github.com/albireox/boson/pull/43):
+  - The `goto-field` macro was sent to HAL even if the user cancelled it in the confirmation dialog, or if there was no configuration loaded.
+  - The sequences of commands in the collimate window continued after one of them failed. Now they stop, and the window shows which commands were not sent.
+  - The send button of the chat could send a message twice.
+  - Messages with accents, emojis, or quotes, or that arrived in several pieces, could be corrupted or make the chat fail.
+  - The focus offset in the guider was not sent to the `tcc`.
+  - Entering a number in the design field of the HAL window reloaded the current design instead of loading the new one.
+  - With the option to sync the stages in the HAL window, the commands did not use the stages shown.
+  - The APOGEE window exposed without moving the dither if the position was not valid. Now it does not expose.
+  - The status window did not show the hour angle at LCO.
 
 ### ⚙️ Engineering
 

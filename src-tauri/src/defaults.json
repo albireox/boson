@@ -8,7 +8,9 @@
     "port": 5672,
     "virtualHost": "/",
     "exchange": "sdss_exchange",
-    "program": ""
+    "program": "",
+    "httpHost": "localhost",
+    "httpPort": 8080
   },
   "profiles": {
     "Local": {
@@ -17,7 +19,9 @@
       "user": "guest",
       "host": "localhost",
       "port": 5672,
-      "virtualHost": "/"
+      "virtualHost": "/",
+      "httpHost": "localhost",
+      "httpPort": 8080
     },
     "APO": {
       "serverType": "tron",
@@ -25,7 +29,9 @@
       "program": "apo",
       "user": "",
       "host": "sdss5-hub.apo.nmsu.edu",
-      "port": 9877
+      "port": 9877,
+      "httpHost": "sdss5-hub.apo.nmsu.edu",
+      "httpPort": 80
     },
     "LCO": {
       "serverType": "tron",
@@ -33,7 +39,9 @@
       "program": "lco",
       "user": "",
       "host": "sdss5-hub.lco.cl",
-      "port": 9877
+      "port": 9877,
+      "httpHost": "sdss5-hub.lco.cl",
+      "httpPort": 80
     },
     "APO Tunnel": {
       "serverType": "tron",
@@ -41,7 +49,9 @@
       "program": "apo",
       "user": "",
       "host": "localhost",
-      "port": 9877
+      "port": 9877,
+      "httpHost": "localhost",
+      "httpPort": 8080
     },
     "LCO Tunnel": {
       "serverType": "tron",
@@ -49,7 +59,9 @@
       "program": "lco",
       "user": "",
       "host": "localhost",
-      "port": 9877
+      "port": 9877,
+      "httpHost": "localhost",
+      "httpPort": 8080
     }
   },
   "windows": {
@@ -71,6 +83,74 @@
       "height": 884,
       "minWidth": 685,
       "minHeight": 585
+    },
+    "HAL": {
+      "width": 600,
+      "height": 800,
+      "minWidth": 600,
+      "minHeight": 600
+    },
+    "alerts": {
+      "width": 600,
+      "height": 400,
+      "minWidth": 400,
+      "minHeight": 300
+    },
+    "apogee": {
+      "width": 480,
+      "height": 800,
+      "minWidth": 400,
+      "minHeight": 440
+    },
+    "boss": {
+      "width": 450,
+      "height": 400,
+      "minWidth": 400,
+      "minHeight": 300
+    },
+    "bossmonitor": {
+      "width": 800,
+      "height": 600,
+      "minWidth": 400,
+      "minHeight": 400
+    },
+    "chat": {
+      "width": 600,
+      "height": 600,
+      "minWidth": 400,
+      "minHeight": 400
+    },
+    "collimate": {
+      "width": 960,
+      "height": 950,
+      "minWidth": 600,
+      "minHeight": 500
+    },
+    "focus_plot": {
+      "width": 500,
+      "height": 350,
+      "minWidth": 400,
+      "minHeight": 300
+    },
+    "guider": {
+      "width": 965,
+      "height": 800,
+      "minWidth": 965,
+      "minHeight": 700
+    },
+    "mirrorstatus": {
+      "width": 800,
+      "height": 600
+    },
+    "snapshots": {
+      "width": 800,
+      "height": 600,
+      "minWidth": 600,
+      "minHeight": 580
+    },
+    "status": {
+      "width": 950,
+      "height": 650
     }
   },
   "interface": {
@@ -84,5 +164,34 @@
     "showInternal": false,
     "highlightCommands": "mine",
     "maxMessages": 50000
+  },
+  "guider": {
+    "xpaset": "/usr/local/bin/xpaset",
+    "colormap": "heat",
+    "scale": "linear",
+    "scalelim": "zscale",
+    "refreshInterval": 10
+  },
+  "hal": {
+    "allowGotoFieldAutoMode": true,
+    "syncStages": false,
+    "useColours": false
+  },
+  "chat": {
+    "notifications": true
+  },
+  "apogee": {
+    "shutter": {
+      "expanded": false
+    },
+    "collimator": {
+      "expanded": false
+    },
+    "calbox": {
+      "expanded": false
+    },
+    "telemetry": {
+      "expanded": false
+    }
   }
 }

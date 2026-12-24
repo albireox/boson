@@ -5,13 +5,14 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Alert, Box, Button, Snackbar } from '@mui/material';
+import { Alert, Box, Button, Snackbar, Tab, Tabs } from '@mui/material';
 import * as React from 'react';
 import { connect, disconnect } from 'renderer/api';
 import { useConnectionStatus } from '../hooks';
 import Drawer from './Drawer';
 import LoginDialog from './LoginDialog';
 import MainStatus from './MainStatus';
+import Users from './Users';
 
 type WarningSnackbarProps = {
   open: boolean;
@@ -47,6 +48,7 @@ export default function Main() {
   const state = status?.state;
 
   const [showLogin, setShowLogin] = React.useState(false);
+  const [tab, setTab] = React.useState<'connection' | 'users'>('connection');
 
   React.useEffect(() => {
     // Ask for the user and password when they are missing or not valid. If the
@@ -66,14 +68,38 @@ export default function Main() {
       <Box sx={{ display: 'flex', height: '100%' }}>
         <Drawer />
         <Box
-          sx={{ flexGrow: 1, height: '100%', overflow: 'auto', p: 3, pt: 5 }}
+          sx={{
+            flexGrow: 1,
+            minWidth: 0,
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
         >
-          <MainStatus
-            status={status}
-            onLogin={() => setShowLogin(true)}
-            onConnect={handleConnect}
-            onDisconnect={handleDisconnect}
-          />
+          <Tabs
+            centered
+            value={tab}
+            onChange={(_, value) => setTab(value)}
+            sx={{ flexShrink: 0, borderBottom: 1, borderColor: 'divider' }}
+          >
+            <Tab value='connection' label='Connection' />
+            <Tab value='users' label='Users' />
+          </Tabs>
+          <Box
+            role='tabpanel'
+            sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', p: 3 }}
+          >
+            {tab === 'connection' ? (
+              <MainStatus
+                status={status}
+                onLogin={() => setShowLogin(true)}
+                onConnect={handleConnect}
+                onDisconnect={handleDisconnect}
+              />
+            ) : (
+              <Users status={status} />
+            )}
+          </Box>
         </Box>
       </Box>
       <LoginDialog

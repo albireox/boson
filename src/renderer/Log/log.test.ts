@@ -16,6 +16,7 @@ function makeReply(id: number, reply: Partial<Reply> = {}): Reply {
     id,
     date: 0,
     sender: 'hal',
+    commander: null,
     commandId: null,
     code: 'i',
     internal: false,
@@ -112,7 +113,11 @@ describe('ReplyStore', () => {
 
   it('keeps the actors when cleared', () => {
     const replies = new ReplyStore(10);
-    replies.add([makeReply(1), makeReply(2, { sender: 'jaeger' })]);
+    replies.add([
+      makeReply(1),
+      makeReply(2, { sender: 'jaeger' }),
+      makeReply(2, { sender: 'keys_hal', internal: true }),
+    ]);
     const { actors } = replies;
     replies.add([makeReply(3)]);
     expect(replies.actors).toBe(actors);

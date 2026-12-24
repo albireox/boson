@@ -9,12 +9,14 @@
 //!
 //! - [`connection`]: connection to the SDSS RabbitMQ exchange or the Tron hub.
 //! - [`store`]: persistent configuration.
+//! - `files`: files in the web server of the observatory.
 //! - `secrets`: passwords, kept in the system keychain.
 //! - `windows` and `menu`: window management.
 //! - `commands`: functions that the front-end can call.
 
 mod commands;
 pub mod connection;
+mod files;
 mod menu;
 mod secrets;
 pub mod store;
@@ -32,6 +34,7 @@ use crate::windows::Quitting;
 // Events sent to the front-end. Keep in sync with `src/renderer/api`.
 const CONNECTION_STATUS_EVENT: &str = "connection-status";
 const REPLIES_EVENT: &str = "replies";
+const KEYWORDS_EVENT: &str = "keywords";
 const CLEAR_REPLIES_EVENT: &str = "clear-replies";
 const STORE_CHANGED_EVENT: &str = "store-changed";
 
@@ -45,6 +48,7 @@ pub fn run() {
                 .level(log::LevelFilter::Info)
                 .build(),
         )
+        .plugin(tauri_plugin_notification::init())
         .menu(menu::build)
         .on_menu_event(menu::handle_event)
         .invoke_handler(tauri::generate_handler![
@@ -58,6 +62,12 @@ pub fn run() {
             commands::set_password,
             commands::send_command,
             commands::get_replies,
+            commands::watch_keywords,
+            commands::keyword_history,
+            commands::fetch_file,
+            commands::open_in_browser,
+            commands::open_in_ds9,
+            commands::notify,
             commands::open_window,
         ])
         .setup(|app| Ok(setup(app.handle())?))
@@ -103,6 +113,7 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
         let result = match event {
             Event::Status(status) => handle.emit(CONNECTION_STATUS_EVENT, status),
             Event::Replies(replies) => handle.emit(REPLIES_EVENT, replies),
+            Event::Keywords(keywords) => handle.emit(KEYWORDS_EVENT, keywords),
         };
         if let Err(error) = result {
             log::error!("Failed emitting an event: {error}");

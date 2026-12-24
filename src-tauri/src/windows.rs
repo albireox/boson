@@ -21,6 +21,24 @@ use tauri::{
 use crate::store::Store;
 
 const MAIN: &str = "main";
+/// All the windows, except those of the log. Used in the configuration, so do not change
+/// the existing ones.
+const WINDOWS: [&str; 14] = [
+    MAIN,
+    "preferences",
+    "HAL",
+    "alerts",
+    "apogee",
+    "boss",
+    "bossmonitor",
+    "chat",
+    "collimate",
+    "focus_plot",
+    "guider",
+    "mirrorstatus",
+    "snapshots",
+    "status",
+];
 const MAX_LOG_WINDOWS: usize = 100;
 
 /// Set when the application is closing. The windows that are open at that moment are
@@ -51,6 +69,10 @@ pub fn restore(app: &AppHandle) -> Result<()> {
     open(app, MAIN)
 }
 
+pub fn exists(name: &str) -> bool {
+    WINDOWS.contains(&name)
+}
+
 /// Opens a window, or focuses it if it is already open. The name can be `log` to open a
 /// new log window, or `log<N>` for a specific one.
 pub fn open(app: &AppHandle, name: &str) -> Result<()> {
@@ -63,7 +85,7 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
     // Log windows share the same defaults.
     let kind = match label.strip_prefix("log") {
         Some(id) if id.parse::<usize>().is_ok() => "log",
-        _ if [MAIN, "preferences"].contains(&name) => name,
+        _ if exists(name) => name,
         _ => bail!("unknown window {name:?}"),
     };
 

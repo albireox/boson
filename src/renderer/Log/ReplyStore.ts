@@ -15,7 +15,10 @@ export default class ReplyStore {
   /** Oldest first. Do not modify. */
   replies: Reply[] = [];
 
-  /** Actors that have sent any reply. Replaced when there is a new one. */
+  /**
+   * Actors that have sent any reply, except internal ones, since those include the
+   * hub. Replaced when there is a new one.
+   */
   actors: string[] = [];
 
   private readonly maxReplies: number;
@@ -39,7 +42,9 @@ export default class ReplyStore {
     if (trim) this.replies = this.replies.slice(-this.maxReplies);
 
     const actors = new Set(this.actors);
-    added.forEach((reply) => actors.add(reply.sender));
+    added.forEach((reply) => {
+      if (!reply.internal) actors.add(reply.sender);
+    });
     if (actors.size > this.actors.length) this.actors = Array.from(actors);
 
     this.notify(trim ? null : added);

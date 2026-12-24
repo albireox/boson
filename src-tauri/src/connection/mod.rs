@@ -17,11 +17,13 @@
 
 mod amqp;
 mod client;
+mod keywords;
 mod session;
 mod tron;
 mod types;
 
 pub use client::{Client, Event};
+pub use keywords::Keyword;
 pub use types::{
     CommandResult, ConnectionSettings, ConnectionState, ConnectionStatus, Keywords, Reply,
     ReplyCode, Server,

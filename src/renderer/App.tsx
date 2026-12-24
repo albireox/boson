@@ -2,6 +2,7 @@ import { Box, CssBaseline, useMediaQuery } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import React from 'react';
+import { ErrorBoundary, FeedbackProvider } from './Components';
 import { useStore } from './hooks';
 import Log from './Log';
 import Main from './Main';
@@ -9,6 +10,25 @@ import { Preferences } from './Preferences';
 import { createBosonTheme } from './theme';
 
 export type ColorModeValues = 'light' | 'dark' | 'system';
+
+// Loaded only in the windows that need them. The names are those of the windows in
+// src-tauri/src/windows.rs.
+const WINDOWS: Record<string, React.ComponentType> = {
+  HAL: React.lazy(() => import('./HAL')),
+  alerts: React.lazy(() => import('./Alerts')),
+  apogee: React.lazy(() => import('./Apogee')),
+  boss: React.lazy(() => import('./Boss')),
+  bossmonitor: React.lazy(() => import('./BossMonitor')),
+  chat: React.lazy(() => import('./Chat')),
+  collimate: React.lazy(() => import('./Collimate')),
+  focus_plot: React.lazy(() => import('./FocusPlot')),
+  guider: React.lazy(() => import('./Guider')),
+  main: Main,
+  mirrorstatus: React.lazy(() => import('./MirrorStatus')),
+  preferences: Preferences,
+  snapshots: React.lazy(() => import('./Snapshots')),
+  status: React.lazy(() => import('./Status')),
+};
 
 /** The contents of the window, which depend on its label. */
 function View() {
@@ -19,14 +39,12 @@ function View() {
     return <Log logId={parseInt(label.slice(3), 10)} />;
   }
 
-  switch (label) {
-    case 'main':
-      return <Main />;
-    case 'preferences':
-      return <Preferences />;
-    default:
-      return null;
-  }
+  const Window = WINDOWS[label];
+  return (
+    <React.Suspense fallback={null}>
+      <Window />
+    </React.Suspense>
+  );
 }
 
 export default function App() {
@@ -45,7 +63,11 @@ export default function App() {
         data-tauri-drag-region
         sx={{ position: 'fixed', top: 0, width: '100%', height: 30, zIndex: 0 }}
       />
-      <View />
+      <FeedbackProvider>
+        <ErrorBoundary>
+          <View />
+        </ErrorBoundary>
+      </FeedbackProvider>
     </ThemeProvider>
   );
 }

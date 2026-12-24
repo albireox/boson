@@ -51,12 +51,15 @@ function ProfileForm(props: Omit<EditProfileDialogProps, 'open'>) {
   const [port, setPort] = React.useState(profile.port.toString());
   const [virtualHost, setVirtualHost] = React.useState(profile.virtualHost);
   const [program, setProgram] = React.useState(profile.program);
+  const [httpHost, setHttpHost] = React.useState(profile.httpHost);
+  const [httpPort, setHttpPort] = React.useState(profile.httpPort.toString());
 
   const [verify, setVerify] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   const isDefault = name !== undefined && store.hasDefault(`profiles.${name}`);
   const portNumber = parsePort(port);
+  const httpPortNumber = parsePort(httpPort);
   const isTron = serverType === 'tron';
 
   const handleServerType = (newType: ServerType) => {
@@ -79,7 +82,7 @@ function ProfileForm(props: Omit<EditProfileDialogProps, 'open'>) {
   const handleOK = async () => {
     setVerify(true);
 
-    if (nameError || !user || !host || !portNumber) return;
+    if (nameError || !user || !host || !portNumber || !httpPortNumber) return;
     if (isTron ? !program : !virtualHost) return;
 
     const newProfile: ProfileType = {
@@ -90,6 +93,9 @@ function ProfileForm(props: Omit<EditProfileDialogProps, 'open'>) {
       port: portNumber,
       virtualHost,
       program,
+      // It is usually the same computer.
+      httpHost: httpHost || host,
+      httpPort: httpPortNumber,
     };
 
     if (password !== '') {
@@ -202,6 +208,23 @@ function ProfileForm(props: Omit<EditProfileDialogProps, 'open'>) {
                 error={verify && virtualHost === ''}
               />
             )}
+          </Grid>
+          <Grid size={6}>
+            <Field
+              label='Web server host'
+              value={httpHost}
+              placeholder={host}
+              onChange={(event) => setHttpHost(event.target.value.trim())}
+              helperText='For the images and snapshots'
+            />
+          </Grid>
+          <Grid size={3}>
+            <Field
+              label='Web server port'
+              value={httpPort}
+              onChange={(event) => setHttpPort(event.target.value)}
+              error={verify && httpPortNumber === null}
+            />
           </Grid>
         </Grid>
         {error && (

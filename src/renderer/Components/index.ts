@@ -7,9 +7,19 @@
 
 export { default as BosonHeader } from './BosonHeader';
 export { default as BosonHoverMenu } from './BosonHoverMenu';
-export { default as BosonIconMenu } from './BosonIconMenu';
+export {
+  default as BosonIconMenu,
+  type BosonIconMenuProps,
+} from './BosonIconMenu';
 export { default as BosonMenuItem } from './BosonMenuItem';
+export {
+  default as CommandButton,
+  type CommandButtonProps,
+} from './CommandButton';
+export { default as CommandIconButton } from './CommandIconButton';
 export { default as DrawerListItem } from './DrawerListItem';
+export { default as ErrorBoundary } from './ErrorBoundary';
+export { default as FeedbackProvider } from './FeedbackProvider';
 export { default as HeaderIconButton } from './HeaderIconButton';
 export { default as PersistentDrawer } from './PersistentDrawer';
 export { default as SearchBox } from './SearchBox';

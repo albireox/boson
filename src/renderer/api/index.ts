@@ -9,11 +9,15 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { LogicalSize } from '@tauri-apps/api/dpi';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { KeywordStore } from './keywords';
 import { type Config, Store, type StoreChange } from './store';
 import type {
   CommandResult,
   ConnectionSettings,
   ConnectionStatus,
+  Keyword,
   Reply,
 } from './types';
 
@@ -147,9 +151,57 @@ export async function setPassword(
   await invoke('set_password', { connection, password });
 }
 
-/** Sends a command, `<actor> <command>`, and waits until it is done. */
-export function sendCommand(command: string) {
-  return invoke<CommandResult>('send_command', { command });
+/**
+ * Sends a command, `<actor> <command>`, and waits until it is done. Internal commands
+ * are those that the user did not ask for, which are hidden in the log.
+ */
+export function sendCommand(command: string, { internal = false } = {}) {
+  return invoke<CommandResult>('send_command', { command, internal });
+}
+
+/** The last values of the keywords used in this window. */
+export const keywords = new KeywordStore((names) =>
+  invoke<Keyword[]>('watch_keywords', { names })
+);
+
+/** Starts updating `keywords`. Call it once, before showing the window. */
+export async function watchKeywords() {
+  await subscribe<Keyword[]>('keywords', (values) => keywords.add(values))
+    .ready;
+  watchConnectionStatus((status) => keywords.setConnection(status));
+}
+
+/**
+ * All the values of a keyword since boson started, oldest first. Only for those in
+ * `WITH_HISTORY`, in `src-tauri/src/connection/keywords.rs`.
+ */
+export function getKeywordHistory(name: string) {
+  return invoke<Keyword[]>('keyword_history', { name });
+}
+
+/** Downloads a file created by an actor from the web server of the observatory. */
+export function fetchFile(path: string) {
+  return invoke<ArrayBuffer>('fetch_file', { path });
+}
+
+/** Opens a file created by an actor with the browser. */
+export async function openInBrowser(path: string) {
+  await invoke('open_in_browser', { path });
+}
+
+/** Opens an image created by an actor in a new frame of a running DS9. */
+export async function openInDS9(path: string) {
+  await invoke('open_in_ds9', { path });
+}
+
+/** Shows a notification, unless the user is already using boson. */
+export async function notify(title: string, body: string) {
+  await invoke('notify', { title, body });
+}
+
+/** Changes the size of the contents of this window. */
+export async function resizeWindow(width: number, height: number) {
+  await getCurrentWindow().setSize(new LogicalSize(width, height));
 }
 
 /** Opens or focuses a window. `log` always opens a new log window. */

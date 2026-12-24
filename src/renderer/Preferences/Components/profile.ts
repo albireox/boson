@@ -26,11 +26,15 @@ export const NEW_PROFILE: ProfileType = {
   port: DEFAULT_PORTS.rabbitmq,
   virtualHost: '/',
   program: '',
+  httpHost: '',
+  httpPort: 80,
 };
 
 /** Adds the values that are missing because the server or an older boson do not use them. */
 export function completeProfile(profile: Partial<ProfileType>): ProfileType {
-  return { ...NEW_PROFILE, ...profile };
+  // The web server is usually in the same computer.
+  const { host: httpHost = '' } = profile;
+  return { ...NEW_PROFILE, httpHost, ...profile };
 }
 
 /** The port to use after changing the type of server. Keeps it if it is not the default. */

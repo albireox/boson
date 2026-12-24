@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use boson_lib::connection::{
-    Client, ConnectionSettings, ConnectionState, ConnectionStatus, Reply, ReplyCode, Server,
+    Client, ConnectionSettings, ConnectionState, ConnectionStatus, Event, Reply, ReplyCode, Server,
 };
 use serde_json::json;
 use sha1::{Digest, Sha1};
@@ -74,6 +74,8 @@ impl Hub {
         let client = client();
         client.connect(self.settings("apo"), Some(PASSWORD.into()));
         wait_state(&client, ConnectionState::Connected).await;
+        // The list of users is requested when connecting.
+        wait_reply(&client, "hub :").await;
         client
     }
 }
@@ -101,6 +103,23 @@ async fn serve(stream: TcpStream, received: Arc<Mutex<Vec<String>>>) {
                  not valid\r\
                  {NAME} {id} tcc : \r\
                  .hub 0 cmds d CmdDone=5,\":\"\r"
+            ),
+            "keys getFor=hal stages version" => format!(
+                "{NAME} {id} keys w unmatchedKeys=\"version\"\r\
+                 {NAME} {id} keys_hal i stages=\"slew\",\"guide\"\r\
+                 {NAME} {id} keys : \r"
+            ),
+            "hub commanders" => format!(
+                "{NAME} {id} hub i user=\"{NAME}\",\"boson\",\"0.8\",\"macos\",\"::1\",\"a\"\r\
+                 {NAME} {id} hub i user=\"APO.John\",\"TUI\",\"2\",\"Tk; X\",\"::1\",\"b\"\r\
+                 {NAME} {id} hub i Commanders=\"{NAME}\",\"APO.John\",\"hal.hal\"\r\
+                 {NAME} {id} hub i users=\"{NAME}\",\"APO.John\"\r\
+                 {NAME} {id} hub : \r"
+            ),
+            // As in tron/Vocab/msg.py.
+            _ if command.starts_with("msg ") => format!(
+                "{NAME} {id} msg : msg=\"2026-12-24T01:02:03\", \"{}\"\r",
+                command[4..].replace('\\', "\\\\").replace('"', "\\\"")
             ),
             "tcc hang" => format!("{NAME} {id} tcc > \r"),
             _ => format!("{NAME} {id} hub f NoTarget=\"not connected\"\r"),
@@ -169,12 +188,13 @@ async fn receives_replies_and_commands_actors() {
     let client = hub.connect().await;
     assert_eq!(client.status().user, NAME);
 
-    let result = client.send_command("tcc status").await.unwrap();
+    let result = client.send_command("tcc status", false).await.unwrap();
     // The failed reply has the same ID, but is for the command of another client.
     assert!(result.succeeded, "{result:?}");
     wait_reply(&client, "CmdDone").await;
 
-    let replies = client.replies();
+    let mut replies = client.replies();
+    replies.retain(|reply| reply.sender != "hub" || !reply.internal);
     let texts: Vec<_> = replies.iter().map(|r| r.text.as_str()).collect();
     assert_eq!(
         texts,
@@ -204,9 +224,143 @@ async fn receives_replies_and_commands_actors() {
     assert_eq!(replies[5].command_id, None);
     assert_eq!(replies[5].code, ReplyCode::Warning);
 
-    let result = client.send_command("mcp status").await.unwrap();
+    let result = client.send_command("mcp status", false).await.unwrap();
     assert!(!result.succeeded);
     wait_reply(&client, "NoTarget").await;
+}
+
+#[tokio::test]
+async fn watches_keywords() {
+    let hub = Hub::new("127.0.0.1:0").await;
+    let updates = Arc::new(Mutex::new(Vec::new()));
+    let client = {
+        let updates = updates.clone();
+        Client::new(Handle::current(), 100, move |event| {
+            if let Event::Keywords(keywords) = event {
+                updates.lock().unwrap().extend(keywords);
+            }
+        })
+    };
+    let names = ["hal.stages", "hal.version", "tcc.axePos", "tcc status"].map(String::from);
+    let wait_updates = async |n: usize| {
+        timeout(TIMEOUT, async {
+            while updates.lock().unwrap().len() < n {
+                sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .expect("no updates");
+    };
+
+    // Without a connection there is nothing to ask.
+    assert!(client.watch_keywords(&names).is_empty());
+    client.connect(hub.settings("apo"), Some(PASSWORD.into()));
+    wait_state(&client, ConnectionState::Connected).await;
+
+    // The hub has the values sent before we connected.
+    assert!(client.watch_keywords(&names).is_empty());
+    wait_updates(1).await;
+    client.send_command("tcc status", false).await.unwrap();
+    wait_updates(2).await;
+    let received = updates.lock().unwrap().clone();
+    assert_eq!(received[0].name, "hal.stages");
+    assert_eq!(
+        received[0].values,
+        [json!("slew"), json!("guide")]
+    );
+    assert_eq!(received[1].name, "tcc.axePos");
+    assert_eq!(received[1].commander.as_deref(), Some(NAME));
+
+    // The user did not send this command.
+    for reply in client.replies() {
+        // The last one is because the hub does not know the actor.
+        let is_ours = reply.text.contains("getFor")
+            || reply.sender == "hub"
+            || reply.sender.starts_with("keys")
+            || reply.text.contains("NoTarget");
+        assert_eq!(
+            reply.internal,
+            is_ours || reply.sender == "cmds",
+            "{}",
+            reply.text
+        );
+    }
+    assert!(
+        !hub.received
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|line| line.contains("tcc status "))
+    );
+
+    // It does not ask again for what it already knows.
+    let known = client.watch_keywords(&["hal.stages".into()]);
+    assert_eq!(known, received[..1]);
+    let requests = || {
+        let received = hub.received.lock().unwrap();
+        received
+            .iter()
+            .filter(|line| line.contains("getFor=hal"))
+            .count()
+    };
+    assert_eq!(requests(), 1);
+
+    // The values are kept when connecting again to the same server.
+    client.connect(hub.settings("apo"), Some(PASSWORD.into()));
+    assert_eq!(
+        client.watch_keywords(&["hal.stages".into()]),
+        known
+    );
+    let other = Hub::new("127.0.0.1:0").await;
+    client.connect(other.settings("apo"), Some(PASSWORD.into()));
+    assert!(client.watch_keywords(&["hal.stages".into()]).is_empty());
+}
+
+#[tokio::test]
+async fn lists_users() {
+    let hub = Hub::new("127.0.0.1:0").await;
+    let client = hub.connect().await;
+
+    let names = client.watch_keywords(&["hub.users".into()]);
+    assert_eq!(names[0].values, [json!(NAME), json!("APO.John")]);
+
+    let users = client.keyword_history("hub.user");
+    assert_eq!(users.len(), 2);
+    assert_eq!(
+        users[1].values[..4],
+        ["APO.John", "TUI", "2", "Tk; X"]
+    );
+}
+
+#[tokio::test]
+async fn receives_messages_with_any_text() {
+    let hub = Hub::new("127.0.0.1:0").await;
+    let client = hub.connect().await;
+
+    // The simulated hub splits the replies without looking at the characters.
+    let messages = [
+        format!("x{}", "🔭".repeat(40)),
+        format!("ñ{}", "¿Está? — “sí”…".repeat(10)),
+        "it's \"a, b\" (c; d=e) \\ \\\"".to_string(),
+        "\"".to_string(),
+        "5".to_string(),
+        "T".to_string(),
+        "a\u{2028}b\u{85}e\u{301}".to_string(),
+    ];
+    for message in &messages {
+        let result = client
+            .send_command(&format!("msg {message}"), false)
+            .await
+            .unwrap();
+        assert!(result.succeeded, "{message:?}");
+    }
+
+    let received: Vec<_> = client
+        .keyword_history("msg.msg")
+        .iter()
+        .map(|keyword| keyword.values[1].clone())
+        .collect();
+    assert_eq!(received, messages);
 }
 
 #[tokio::test]
@@ -215,9 +369,17 @@ async fn refuses_commands_that_the_hub_would_not_understand() {
     let client = hub.connect().await;
     let received = hub.received.lock().unwrap().len();
 
-    let result = client.send_command("not-valid status").await.unwrap();
+    let result = client
+        .send_command("not-valid status", false)
+        .await
+        .unwrap();
     assert!(result.error.unwrap().contains("invalid actor name"));
-    assert!(client.send_command("tcc a\r\n9 tcc b").await.is_err());
+    assert!(
+        client
+            .send_command("tcc a\r\n9 tcc b", false)
+            .await
+            .is_err()
+    );
     assert_eq!(hub.received.lock().unwrap().len(), received);
 }
 
@@ -254,7 +416,7 @@ async fn reconnects_without_repeating_commands() {
 
     let command = tokio::spawn({
         let client = client.clone();
-        async move { client.send_command("tcc hang").await }
+        async move { client.send_command("tcc hang", false).await }
     });
     wait_reply(&client, "tcc >").await;
 
@@ -266,7 +428,13 @@ async fn reconnects_without_repeating_commands() {
 
     let hub = Hub::new(&address).await;
     wait_state(&client, ConnectionState::Connected).await;
-    assert!(client.send_command("tcc status").await.unwrap().succeeded);
+    assert!(
+        client
+            .send_command("tcc status", false)
+            .await
+            .unwrap()
+            .succeeded
+    );
     let received = hub.received.lock().unwrap().join("\n");
     assert!(!received.contains("hang"));
 }

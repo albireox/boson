@@ -5,5 +5,16 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
+export { default as useCommand, type CommandOptions } from './useCommand';
 export { default as useConnectionStatus } from './useConnectionStatus';
+export { default as useFeedback } from './useFeedback';
+export { default as useIsCurrent } from './useIsCurrent';
+export { default as useIsExposing } from './useIsExposing';
+export { default as useIsMacroRunning } from './useIsMacroRunning';
+export { useKeyword, useKeywordListener, useKeywords } from './useKeywords';
+export { default as useNow } from './useNow';
+export { default as useObservatory } from './useObservatory';
+export { default as useServerChanges } from './useServerChanges';
+export { default as useStageStatus } from './useStageStatus';
 export { default as useStore } from './useStore';
+export { default as useWindowSize } from './useWindowSize';

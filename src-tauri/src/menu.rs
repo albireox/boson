@@ -79,6 +79,30 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             "New log window ...",
             "CmdOrCtrl+N",
         )?)
+        .separator()
+        .item(&item(
+            "snapshots",
+            "Snapshots",
+            "CmdOrCtrl+Shift+S",
+        )?)
+        .item(&item("guider", "Guider", "CmdOrCtrl+Shift+G")?)
+        .item(&item("HAL", "HAL", "CmdOrCtrl+Shift+H")?)
+        .text("collimate", "Collimate")
+        .text("chat", "Chat")
+        .text("alerts", "Alerts")
+        .separator()
+        .text("focus_plot", "Focus plot")
+        .build()?;
+
+    let tcc = SubmenuBuilder::new(app, "TCC")
+        .text("status", "Status")
+        .text("mirrorstatus", "Mirror status")
+        .build()?;
+
+    let instruments = SubmenuBuilder::new(app, "Instruments")
+        .text("boss", "BOSS")
+        .text("bossmonitor", "BOSS monitor")
+        .text("apogee", "APOGEE")
         .build()?;
 
     let window = SubmenuBuilder::new(app, "Window")
@@ -89,7 +113,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .build()?;
 
     MenuBuilder::new(app)
-        .items(&[&boson, &edit, &view, &tools, &window])
+        .items(&[&boson, &edit, &view, &tools, &tcc, &instruments, &window])
         .build()
 }
 
@@ -117,6 +141,8 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
             }
             Ok(())
         }
+        // The ID of the items that open a window is its name.
+        name if windows::exists(name) => windows::open(app, name),
         _ => Ok(()),
     };
 

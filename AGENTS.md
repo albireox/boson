@@ -4,7 +4,7 @@
 
 `boson` is the graphical user interface used by the SDSS observers at APO and LCO. It connects to the RabbitMQ exchange of the [CLU](https://github.com/sdss/clu) actors or to the [Tron](https://github.com/sdss/tron) hub, shows the replies of the actors, and sends them commands. It is a [Tauri](https://tauri.app) application for macOS and Linux, with a Rust back-end and a React front-end.
 
-The current version is a prototype that replaces the Electron application, which only connected to Tron. It only includes the main, log, and preferences windows. The windows that have not been ported yet (HAL, guider, snapshots, etc.) can be found in the `v0.7.0` tag. Use them as the reference when porting one, for example with `git show v0.7.0:src/renderer/HAL/index.tsx`.
+The current version is a prototype that replaces the Electron application, which only connected to Tron. The sounds have not been ported. They can be found in the `v0.7.0` tag, which is also the reference for the behaviour of the other windows, for example with `git show v0.7.0:src/renderer/HAL/HAL.tsx`.
 
 The commands sent from `boson` move telescopes and instruments, so correctness matters more than convenience. Keep changes small, correct, and consistent with the existing architecture.
 
@@ -15,10 +15,12 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
     - `client.rs` — The client used by the application, which reconnects and keeps the replies.
     - `session.rs` — A single connection to any type of server.
     - `amqp/`, `tron/` — The implementation for each type of server. `session.rs` has the connection and `message.rs` the message format.
+    - `keywords.rs` — The last value of each keyword, and the history of a few of them.
     - `types.rs` — The types common to all the servers, and those shared with the front-end.
   - `src/commands.rs` — The functions that the front-end can call.
   - `src/lib.rs` — Start-up, and the names of the events sent to the front-end.
   - `src/store.rs`, `src/defaults.json` — The configuration and its default values.
+  - `src/files.rs` — Files created by the actors, which are in a web server.
   - `src/secrets.rs` — Passwords, stored in the system keychain.
   - `src/windows.rs`, `src/menu.rs` — Window management and the application menu.
   - `tests/broker.rs` — Tests of the client against a RabbitMQ broker.
@@ -26,8 +28,11 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `tauri.conf.json`, `capabilities/` — Tauri configuration, including the content security policy, and the permissions of the windows.
 - `src/renderer/` — The front-end.
   - `api/` — The only interface with the back-end.
+    - `keywords.ts` — The keywords used in the window.
   - `App.tsx` — The theme, and which component is shown in each window. The window label (`main`, `preferences`, `log1`, etc.) selects it.
-  - `Main/`, `Log/`, `Preferences/` — One directory per window.
+  - `Main/`, `Log/`, `HAL/`, `Guider/`, etc. — One directory per window.
+  - `JS9/` — A component to show FITS images, used by the guider and collimate windows.
+  - `keywords.ts` — Functions to read the values of the keywords.
   - `theme/` — The style of the application. `colors.ts` has the colours for each mode, and `theme.ts` the MUI theme.
   - `Components/`, `hooks/` — Shared components and hooks.
 - `CHANGELOG.md` — Changes in each version.
@@ -49,6 +54,10 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 
 - The message protocols must match CLU and Tron. When in doubt check their code (`clu/client.py` in CLU; `tron/Hub` and `tron/Nubs/TUI.py` in Tron), and name the source in the comments.
 - Only `connection/session.rs` and the modules for each server can depend on the type of server. Both convert the messages to the same `ActorReply`, and new features must work with both or explain why they cannot.
+- With Tron, the values of the keywords sent before boson connected are requested to the hub (`keys getFor=<actor>`). RabbitMQ does not keep them.
+- The chat (`tron/Vocab/msg.py`) and the list of users (`hub commanders`) are part of the hub, and do not exist in RabbitMQ.
+- The commands that boson sends by itself must be marked as internal, so that the log hides them.
+- The front-end can only get the files that are in the configured web server, and only via `files.rs`.
 - The keywords in a reply are always a list of values, even if there is only one, and an empty list if there are none. Tron cannot tell these cases apart, so do not add to the replies anything that only one of the servers knows.
 - Check that the exchange exists, but do not create it. Its properties are decided by the actors or the broker.
 - Do not block the event loop. The keychain can block, so use `spawn_blocking`.
@@ -60,10 +69,16 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 
 - The type of server only matters to edit the connection and to log in. Nothing else can depend on it, or parse the text of a reply: use its `code`, `mine`, and `keywords`.
 - Do not call `invoke` or `listen` outside `src/renderer/api`. When changing a command, an event, or its types update both sides: `commands.rs`, `lib.rs`, and `connection/types.rs` in the back-end, and `api/` in the front-end.
+- Get the keywords with `useKeywords`, or with `useKeywordListener` if the previous values also matter, since several can arrive at the same time. They can be missing or incomplete: read them with the functions in `keywords.ts`.
+- Send the commands with `CommandButton` or the `send` function of `useFeedback`, which show the errors, and never when a window opens or a keyword changes. The only exceptions are `hal status --full` and `hal script get-steps`, in the HAL window, which only ask for information. Test the functions that create the commands.
+- Use `useObservatory` for what is different at each observatory, instead of the configuration, which may have changed after connecting.
 - Use `useStore` for the configuration. The changes are shared with the other windows.
 - The windows are independent web pages and do not share memory. The state that they have in common belongs in the back-end.
 - Use the MUI 9 API: `sx` instead of system props, `slotProps` instead of `PaperProps` and similar, and `<Grid size={...}>`.
 - The style is defined in the MUI theme, not in the windows or in CSS files. To change how a type of component looks edit `theme/theme.ts`, and use `sx` only for the layout. Do not write colours or font names outside `theme/`: use the ones in the theme (for example, `text.secondary` or `fontFamilyMono`), so that both the light and dark modes work.
+- Use `@mui/x-charts` for the plots, and `Table` from MUI for the tables. Do not use libraries that need a license.
+- The content security policy does not allow external resources, `eval`, or WebAssembly. Files in `public` or loaded in other ways must be part of the application.
+- To add a window, add its name in `windows.rs`, `menu.rs`, and `App.tsx`, and its size in `defaults.json`.
 - The interface is grey, with thin borders instead of shadows. Colours are only for the state of something (for example, an error). Use the sans font to read, the monospaced one for labels, buttons, and values, and the serif one only for titles.
 - Prefer the existing components in `Components/` to new ones. The icons are from `lucide-react`, and the buttons that only have an icon need a label (see `HeaderIconButton`).
 - Check the changes in the interface in both modes, and with the minimum size of the window.

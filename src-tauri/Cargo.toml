@@ -23,10 +23,13 @@ lapin = { version = "4.13", default-features = false, features = ["tokio"] }
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+reqwest = { version = "0.13", default-features = false }
 sha1 = "0.11"
 socket2 = { version = "0.6", features = ["all"] }
 tauri = { version = "2.13", features = [] }
 tauri-plugin-log = "2.10"
+tauri-plugin-notification = "2"
+tauri-plugin-opener = "2"
 tokio = { version = "1", features = ["io-util", "net", "rt", "sync", "time"] }
 uuid = { version = "1", features = ["v4"] }
 

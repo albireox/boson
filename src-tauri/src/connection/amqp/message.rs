@@ -47,6 +47,7 @@ pub fn parse_reply(properties: &BasicProperties, data: &[u8]) -> Result<ActorRep
     let text = ActorReply::format_text(&commander, &sender, code, &format_body(&body));
 
     Ok(ActorReply {
+        actor: sender.clone(),
         sender,
         commander_id,
         command_id,

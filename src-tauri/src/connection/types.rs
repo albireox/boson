@@ -167,6 +167,9 @@ pub fn is_commander(name: &str, commander_id: &str) -> bool {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ActorReply {
     pub sender: String,
+    /// The actor to which the keywords belong. It is the sender, except when something
+    /// else sends a copy of the last values.
+    pub actor: String,
     /// Who sent the command. Missing if this is not a reply to a command.
     pub commander_id: Option<String>,
     /// Unique among all the commands, regardless of who sent them.
@@ -201,6 +204,8 @@ pub struct Reply {
     /// UNIX time, in milliseconds, at which the reply was received.
     pub date: i64,
     pub sender: String,
+    /// Who sent the command. Missing if this is not a reply to a command.
+    pub commander: Option<String>,
     pub command_id: Option<String>,
     pub code: ReplyCode,
     pub internal: bool,

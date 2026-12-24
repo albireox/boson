@@ -106,6 +106,32 @@ impl Session {
     }
 }
 
+impl Session {
+    /// The command to get the last values of some keywords of an actor, which may have
+    /// been sent before we connected. It must not have any other effect.
+    ///
+    /// Missing if the server does not keep them. That is the case of RabbitMQ, for which
+    /// we only know the values sent while boson is connected.
+    pub fn keywords_command(&self, actor: &str, keywords: &[&str]) -> Option<String> {
+        match self {
+            Self::Amqp(_) => None,
+            Self::Tron(_) => Some(tron::keywords_command(actor, keywords)),
+        }
+    }
+}
+
+impl Session {
+    /// The command to get the list of users, which is only needed when connecting. It
+    /// must not have any other effect. RabbitMQ does not tell the clients who else is
+    /// connected.
+    pub fn users_command(&self) -> Option<&'static str> {
+        match self {
+            Self::Amqp(_) => None,
+            Self::Tron(_) => Some(tron::USERS_COMMAND),
+        }
+    }
+}
+
 impl Replies {
     /// Waits for the next valid reply. The error is the reason why the connection was
     /// lost.

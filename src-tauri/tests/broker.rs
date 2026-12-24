@@ -249,7 +249,7 @@ async fn connect(broker: &Broker) -> Client {
 
 /// Sends a command and waits until it is done.
 async fn send(client: &Client, command: &str) -> CommandResult {
-    timeout(TIMEOUT, client.send_command(command))
+    timeout(TIMEOUT, client.send_command(command, false))
         .await
         .unwrap_or_else(|_| panic!("{command:?} did not finish"))
         .unwrap()
@@ -389,7 +389,7 @@ async fn rejects_invalid_login() {
         client.status().state,
         ConnectionState::LoginRequired
     );
-    assert!(client.send_command("hal ping").await.is_err());
+    assert!(client.send_command("hal ping", false).await.is_err());
 
     client.connect(broker.settings(), Some("wrong".into()));
     wait_state(&client, ConnectionState::AuthenticationFailed).await;
@@ -430,7 +430,7 @@ async fn reconnects() {
 
     let command = tokio::spawn({
         let client = client.clone();
-        async move { client.send_command("hal hang").await }
+        async move { client.send_command("hal hang", false).await }
     });
     wait_reply(&client, " >").await;
 

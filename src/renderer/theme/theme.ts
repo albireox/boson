@@ -6,6 +6,8 @@
  */
 
 import { alpha, type CSSObject, createTheme } from '@mui/material/styles';
+import { Square, SquareCheck, SquareMinus } from 'lucide-react';
+import { createElement } from 'react';
 import { COLORS, type Mode } from './colors';
 
 const SANS = "'Source Sans 3 Variable', system-ui, sans-serif";
@@ -297,6 +299,98 @@ export default function createBosonTheme(mode: Mode) {
         styleOverrides: {
           root: { margin: '4px 0 0', fontFamily: SANS, fontSize: 13 },
         },
+      },
+      MuiCheckbox: {
+        defaultProps: {
+          size: 'small',
+          icon: createElement(Square, { size: 16 }),
+          checkedIcon: createElement(SquareCheck, { size: 16 }),
+          indeterminateIcon: createElement(SquareMinus, { size: 16 }),
+        },
+        styleOverrides: { root: { padding: 6 } },
+      },
+      MuiFormControlLabel: {
+        styleOverrides: { label: { fontSize: 14 } },
+      },
+      MuiTable: { defaultProps: { size: 'small' } },
+      MuiTableCell: {
+        styleOverrides: {
+          root: {
+            padding: '5px 10px',
+            borderColor: colors.border,
+            fontFamily: MONO,
+            fontSize: 12.5,
+          },
+          head: { ...LABEL, color: colors.textMuted },
+        },
+      },
+      MuiTabs: {
+        styleOverrides: {
+          root: { minHeight: 36 },
+          indicator: { height: 1 },
+        },
+      },
+      MuiTab: {
+        styleOverrides: {
+          root: {
+            minWidth: 0,
+            minHeight: 36,
+            padding: '6px 14px',
+            fontSize: 12.5,
+            '&.Mui-selected': { color: colors.text },
+          },
+        },
+      },
+      MuiChip: {
+        defaultProps: { size: 'small', variant: 'outlined' },
+        styleOverrides: {
+          root: {
+            borderRadius: 4,
+            fontFamily: MONO,
+            fontSize: 12,
+            variants: (['success', 'warning', 'error', 'info'] as const).map(
+              (color) => ({
+                props: { color },
+                style: {
+                  borderColor: 'transparent',
+                  color: colors[color],
+                  backgroundColor: alpha(colors[color], 0.12),
+                },
+              })
+            ),
+          },
+        },
+      },
+      MuiLinearProgress: {
+        styleOverrides: {
+          root: {
+            height: 6,
+            borderRadius: 3,
+            backgroundColor: colors.highlight,
+          },
+        },
+      },
+      MuiSlider: {
+        defaultProps: { size: 'small' },
+        styleOverrides: { valueLabel: { fontFamily: MONO, fontSize: 11.5 } },
+      },
+      MuiStepLabel: { styleOverrides: { label: { fontSize: 13 } } },
+      MuiToggleButton: {
+        defaultProps: { size: 'small' },
+        styleOverrides: {
+          root: {
+            padding: '3px 10px',
+            borderColor: colors.border,
+            color: colors.textMuted,
+            '&.Mui-selected, &.Mui-selected:hover': {
+              color: colors.text,
+              backgroundColor: colors.highlight,
+            },
+          },
+        },
+      },
+      MuiAccordion: {
+        defaultProps: { variant: 'outlined', disableGutters: true },
       },
       MuiSwitch: {
         styleOverrides: {

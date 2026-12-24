@@ -10,12 +10,16 @@
 use anyhow::Context;
 use serde::{Serialize, Serializer};
 use serde_json::{Value, json};
+use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, EventTarget, Manager, State, WebviewWindow};
+use tauri_plugin_notification::NotificationExt;
 
-use crate::connection::{Client, CommandResult, ConnectionSettings, ConnectionStatus, Reply};
+use crate::connection::{
+    Client, CommandResult, ConnectionSettings, ConnectionStatus, Keyword, Reply,
+};
 use crate::secrets::Secrets;
 use crate::store::Store;
-use crate::{STORE_CHANGED_EVENT, windows};
+use crate::{STORE_CHANGED_EVENT, files, windows};
 
 /// An error whose message is sent to the front-end.
 #[derive(Debug)]
@@ -129,13 +133,69 @@ pub async fn set_password(
 }
 
 #[tauri::command]
-pub async fn send_command(client: State<'_, Client>, command: String) -> Result<CommandResult> {
-    Ok(client.send_command(&command).await?)
+pub async fn send_command(
+    client: State<'_, Client>,
+    command: String,
+    internal: bool,
+) -> Result<CommandResult> {
+    Ok(client.send_command(&command, internal).await?)
 }
 
 #[tauri::command]
 pub async fn get_replies(client: State<'_, Client>) -> Result<Vec<Reply>> {
     Ok(client.replies())
+}
+
+/// Starts sending the changes in some keywords, and returns their current values.
+#[tauri::command]
+pub fn watch_keywords(client: State<Client>, names: Vec<String>) -> Vec<Keyword> {
+    client.watch_keywords(&names)
+}
+
+#[tauri::command]
+pub async fn keyword_history(client: State<'_, Client>, name: String) -> Result<Vec<Keyword>> {
+    Ok(client.keyword_history(&name))
+}
+
+/// Downloads a file from the web server of the observatory.
+#[tauri::command]
+pub async fn fetch_file(store: State<'_, Store>, path: String) -> Result<Response> {
+    let url = files::url(&store, &path)?;
+    Ok(Response::new(files::fetch(url).await?))
+}
+
+/// Opens a file in the web server of the observatory with the browser of the user.
+#[tauri::command]
+pub async fn open_in_browser(store: State<'_, Store>, path: String) -> Result<()> {
+    let url = files::url(&store, &path)?;
+    Ok(tauri_plugin_opener::open_url(
+        url.as_str(),
+        None::<&str>,
+    )?)
+}
+
+/// Opens an image in the web server of the observatory with DS9.
+#[tauri::command]
+pub async fn open_in_ds9(store: State<'_, Store>, path: String) -> Result<()> {
+    let url = files::url(&store, &path)?;
+    let xpaset: String = store
+        .get_as("guider.xpaset")
+        .context("the path of xpaset is not configured")?;
+    Ok(tauri::async_runtime::spawn_blocking(move || files::open_in_ds9(&xpaset, &url)).await??)
+}
+
+/// Shows a notification, unless the user is already using boson.
+#[tauri::command]
+pub fn notify(app: AppHandle, title: &str, body: &str) -> Result<()> {
+    let is_focused = |window: &WebviewWindow| window.is_focused().unwrap_or(false);
+    if !app.webview_windows().values().any(is_focused) {
+        app.notification()
+            .builder()
+            .title(title)
+            .body(body)
+            .show()?;
+    }
+    Ok(())
 }
 
 /// Opens a window. Asynchronous because creating a window in a synchronous command can

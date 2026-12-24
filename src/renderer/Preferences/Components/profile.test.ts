@@ -20,6 +20,8 @@ it('completes the profiles saved before there were several types of servers', ()
     ...saved,
     serverType: 'rabbitmq',
     program: '',
+    httpHost: 'somewhere',
+    httpPort: 80,
   });
 });
 

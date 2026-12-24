@@ -68,6 +68,20 @@ pub fn command_id(commander: &str, id: u32) -> String {
     format!("{commander}/{id}")
 }
 
+/// Prefix added by the hub to the sender when it returns the last values of the keywords
+/// of an actor.
+const KEYS_PREFIX: &str = "keys_";
+
+/// The command to get the last values of some keywords. See `tron/Vocab/keys.py`.
+pub fn keywords_command(actor: &str, keywords: &[&str]) -> String {
+    format!("keys getFor={actor} {}", keywords.join(" "))
+}
+
+/// The command to get the list of users, as `users="<name>",...` and a reply with
+/// `user="<name>","<client>","<version>","<platform>","<ip>","<host>"` for each one. After
+/// that the hub sends them when they change. See `CmdrDict` in `tron/hub.py`.
+pub const USERS_COMMAND: &str = "hub commanders";
+
 /// Converts messages to the replies used by the rest of boson.
 pub struct Decoder {
     /// Our name in the hub.
@@ -112,6 +126,11 @@ impl Decoder {
             ),
             command_id: is_reply.then(|| command_id(&message.commander, message.id)),
             commander_id: is_reply.then_some(message.commander),
+            actor: message
+                .sender
+                .strip_prefix(KEYS_PREFIX)
+                .unwrap_or(&message.sender)
+                .to_string(),
             sender: message.sender,
             code: message.code,
             internal: false,
@@ -156,6 +175,7 @@ impl Decoder {
 
         Some(ActorReply {
             sender: message.sender.clone(),
+            actor: message.sender.clone(),
             text: format!(
                 "{} {state} {}",
                 running.commander, running.command

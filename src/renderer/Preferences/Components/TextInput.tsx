@@ -11,12 +11,15 @@ import { useStore } from 'renderer/hooks';
 import { parsePort } from './port';
 
 export interface TextInputProps {
-  label: string;
+  label?: string;
+  /** If there is no visible label. */
+  ariaLabel?: string;
   param: string;
 }
 
 /** A field to edit a value of the configuration. */
-export default function TextInput({ label, param }: TextInputProps) {
+export default function TextInput(props: TextInputProps) {
+  const { label, ariaLabel, param } = props;
   const [value, setValue] = useStore<string>(param);
 
   return (
@@ -25,6 +28,7 @@ export default function TextInput({ label, param }: TextInputProps) {
       label={label}
       value={value}
       onChange={(event) => setValue(event.target.value.trim())}
+      slotProps={{ htmlInput: { 'aria-label': ariaLabel } }}
     />
   );
 }

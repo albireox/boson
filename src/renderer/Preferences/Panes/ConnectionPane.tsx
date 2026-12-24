@@ -124,6 +124,12 @@ function ConnectionDetails() {
               <TextInput label='Virtual host' param='connection.virtualHost' />
             )}
           </Grid>
+          <Grid size={6}>
+            <TextInput label='Web server host' param='connection.httpHost' />
+          </Grid>
+          <Grid size={3}>
+            <PortInput label='Web server port' param='connection.httpPort' />
+          </Grid>
         </Grid>
         {error && <Alert severity='error'>{error}</Alert>}
         <Stack

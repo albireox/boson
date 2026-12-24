@@ -16,6 +16,8 @@ import {
 import * as React from 'react';
 import { isMac } from 'renderer/platform';
 import { AdvancedPane, ConnectionPane, InterfacePane } from './Panes';
+import GuiderPane from './Panes/Tools/GuiderPane';
+import HALPane from './Panes/Tools/HALPane';
 import LogWindowPane from './Panes/Tools/LogWindowPane';
 
 const PANES = {
@@ -24,7 +26,11 @@ const PANES = {
     Interface: InterfacePane,
     Advanced: AdvancedPane,
   },
-  Tools: { 'Log window': LogWindowPane },
+  Tools: {
+    'Log window': LogWindowPane,
+    Guider: GuiderPane,
+    HAL: HALPane,
+  },
 };
 
 export default function Preferences() {

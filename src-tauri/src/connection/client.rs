@@ -7,7 +7,7 @@
 
 //! The client used by the application, which survives the individual connections.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -17,6 +17,7 @@ use tokio::runtime::Handle;
 use tokio::sync::oneshot;
 use tokio::task::AbortHandle;
 
+use super::keywords::{Keyword, KeywordTracker, split_name};
 use super::session::{ConnectError, Replies, Session};
 use super::types::{
     ActorReply, CommandResult, ConnectionSettings, ConnectionState, ConnectionStatus, Keywords,
@@ -33,6 +34,8 @@ const RETRY_DELAYS: [u64; 4] = [1, 2, 5, 10];
 pub enum Event {
     Status(ConnectionStatus),
     Replies(Vec<Reply>),
+    /// New values of the keywords that the application watches.
+    Keywords(Vec<Keyword>),
 }
 
 type EventHandler = Box<dyn Fn(Event) + Send + Sync>;
@@ -46,13 +49,22 @@ struct Inner {
     handler: EventHandler,
     connection: Mutex<ConnectionInfo>,
     session: Mutex<Option<Arc<Session>>>,
-    pending: Mutex<HashMap<String, oneshot::Sender<CommandResult>>>,
+    pending: Mutex<HashMap<String, PendingCommand>>,
     log: Mutex<ReplyLog>,
+    keywords: Mutex<KeywordTracker>,
+}
+
+/// A command that has been sent and is still running.
+struct PendingCommand {
+    sender: oneshot::Sender<CommandResult>,
+    internal: bool,
 }
 
 #[derive(Default)]
 struct ConnectionInfo {
     status: ConnectionStatus,
+    /// The host and port of the last server.
+    server: Option<(String, u16)>,
     /// Incremented every time that the user connects or disconnects. Tasks started
     /// before that cannot change the status.
     generation: u64,
@@ -86,6 +98,7 @@ impl Client {
                 next_id: 1,
                 unsent: 0,
             }),
+            keywords: Mutex::default(),
         }))
     }
 
@@ -118,6 +131,16 @@ impl Client {
 
         let generation = self.replace_connection(ConnectionStatus::new(state, &settings));
 
+        // Keep the keywords only if this is the same server.
+        let server = Some((settings.host.clone(), settings.port));
+        if std::mem::replace(
+            &mut lock(&self.0.connection).server,
+            server.clone(),
+        ) != server
+        {
+            lock(&self.0.keywords).clear();
+        }
+
         if let Some(password) = password {
             let client = self.clone();
             let task = self.0.runtime.spawn(async move {
@@ -138,11 +161,58 @@ impl Client {
         self.replace_connection(ConnectionStatus::default());
     }
 
+    /// Notifies the application of the changes in some keywords, `<actor>.<keyword>`.
+    /// Returns the values that are already known. If there are others in the server they
+    /// are requested, and arrive as changes.
+    ///
+    /// It has to be called again when the connection changes.
+    pub fn watch_keywords(&self, names: &[String]) -> Vec<Keyword> {
+        let known = lock(&self.0.keywords).watch(names);
+
+        let connected_at = self.status().connected_at;
+        let session = lock(&self.0.session).clone();
+        if let (Some(connected_at), Some(session)) = (connected_at, session) {
+            let is_current = |name: &str| {
+                known
+                    .iter()
+                    .any(|keyword| keyword.name == name && keyword.date >= connected_at)
+            };
+
+            let mut missing: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+            for name in names.iter().filter(|name| !is_current(name)) {
+                match split_name(name) {
+                    Some((actor, keyword)) => missing.entry(actor).or_default().push(keyword),
+                    None => log::warn!("Ignoring invalid keyword {name:?}."),
+                }
+            }
+
+            for (actor, keywords) in missing {
+                if let Some(command) = session.keywords_command(actor, &keywords) {
+                    let client = self.clone();
+                    self.0.runtime.spawn(async move {
+                        // It fails if the actor is not connected.
+                        let _ = client.send_command(&command, true).await;
+                    });
+                }
+            }
+        }
+
+        known
+    }
+
+    /// All the values received of a keyword, if it is one of those for which they are
+    /// kept.
+    pub fn keyword_history(&self, name: &str) -> Vec<Keyword> {
+        lock(&self.0.keywords).history(name)
+    }
+
     /// Sends a command, in the form `<actor> <command>`, and waits until it is done.
+    /// Internal commands are those that the user did not send. They are marked as such in
+    /// the log.
     ///
     /// Only returns an error if the command could not be parsed or there is no
     /// connection. Otherwise the outcome is in the result, and also in the log.
-    pub async fn send_command(&self, command: &str) -> Result<CommandResult> {
+    pub async fn send_command(&self, command: &str, internal: bool) -> Result<CommandResult> {
         let (actor, command_string) = parse_command(command)?;
         let session = lock(&self.0.session)
             .clone()
@@ -151,7 +221,10 @@ impl Client {
         let (commander_id, command_id) = session.new_command(actor);
 
         let (sender, receiver) = oneshot::channel();
-        lock(&self.0.pending).insert(command_id.clone(), sender);
+        lock(&self.0.pending).insert(
+            command_id.clone(),
+            PendingCommand { sender, internal },
+        );
 
         // The connection may have been lost before the command was added.
         if lock(&self.0.session).is_none() {
@@ -163,6 +236,7 @@ impl Client {
             &command_id,
             actor,
             ReplyCode::Sent,
+            internal,
             Keywords::new(),
             format!("{commander_id} CmdSent {actor} {command_string}"),
         );
@@ -215,7 +289,7 @@ impl Client {
     /// since we will not know how they end.
     fn drop_session(&self) {
         lock(&self.0.session).take();
-        for (command_id, sender) in lock(&self.0.pending).drain() {
+        for (command_id, PendingCommand { sender, .. }) in lock(&self.0.pending).drain() {
             let _ = sender.send(CommandResult {
                 command_id,
                 succeeded: false,
@@ -239,11 +313,19 @@ impl Client {
                     attempt = 0;
 
                     let name = session.name().to_string();
+                    let users_command = session.users_command();
                     let mut connected = status(ConnectionState::Connected);
                     connected.user = session.user(&settings).to_string();
                     connected.connected_at = Some(now());
                     if !self.set_status(generation, connected, Some(session)) {
                         return;
+                    }
+
+                    if let Some(command) = users_command {
+                        let client = self.clone();
+                        tokio::spawn(async move {
+                            let _ = client.send_command(command, true).await;
+                        });
                     }
 
                     self.process_replies(replies, &name).await
@@ -283,13 +365,23 @@ impl Client {
     }
 
     fn handle_reply(&self, reply: ActorReply, name: &str) {
+        let date = now();
+        lock(&self.0.keywords).add(&reply, date);
+
+        let is_internal_command = reply.command_id.as_ref().is_some_and(|command_id| {
+            lock(&self.0.pending)
+                .get(command_id)
+                .is_some_and(|command| command.internal)
+        });
+
         self.add_reply(Reply {
             id: 0,
-            date: now(),
+            date,
             sender: reply.sender,
+            commander: reply.commander_id.clone(),
             command_id: reply.command_id.clone(),
             code: reply.code,
-            internal: reply.internal,
+            internal: reply.internal || is_internal_command,
             mine: reply
                 .commander_id
                 .is_some_and(|commander_id| is_commander(name, &commander_id)),
@@ -299,9 +391,9 @@ impl Client {
 
         if reply.code.is_final()
             && let Some(command_id) = reply.command_id
-            && let Some(sender) = lock(&self.0.pending).remove(&command_id)
+            && let Some(command) = lock(&self.0.pending).remove(&command_id)
         {
-            let _ = sender.send(CommandResult {
+            let _ = command.sender.send(CommandResult {
                 command_id,
                 succeeded: !reply.code.is_failed(),
                 error: None,
@@ -311,7 +403,7 @@ impl Client {
 
     /// Fails a command that never got to the actor.
     fn fail_command(&self, command_id: &str, actor: &str, commander_id: &str, error: String) {
-        let Some(sender) = lock(&self.0.pending).remove(command_id) else {
+        let Some(command) = lock(&self.0.pending).remove(command_id) else {
             return;
         };
         let message = Value::from(error.as_str());
@@ -319,10 +411,11 @@ impl Client {
             command_id,
             actor,
             ReplyCode::Failed,
+            command.internal,
             Keywords::from([("error".into(), vec![message.clone()])]),
             format!("{commander_id} {actor} f error={message}"),
         );
-        let _ = sender.send(CommandResult {
+        let _ = command.sender.send(CommandResult {
             command_id: command_id.to_string(),
             succeeded: false,
             error: Some(error),
@@ -335,6 +428,7 @@ impl Client {
         command_id: &str,
         actor: &str,
         code: ReplyCode,
+        internal: bool,
         keywords: Keywords,
         text: String,
     ) {
@@ -342,9 +436,10 @@ impl Client {
             id: 0,
             date: now(),
             sender: actor.to_string(),
+            commander: None,
             command_id: Some(command_id.to_string()),
             code,
-            internal: false,
+            internal,
             mine: true,
             keywords,
             text,
@@ -360,6 +455,10 @@ impl Client {
                 let replies = lock(&client.0.log).take_unsent();
                 if !replies.is_empty() {
                     (client.0.handler)(Event::Replies(replies));
+                }
+                let keywords = lock(&client.0.keywords).take_unsent();
+                if !keywords.is_empty() {
+                    (client.0.handler)(Event::Keywords(keywords));
                 }
             });
         }
@@ -425,6 +524,7 @@ mod tests {
             id: 0,
             date: 0,
             sender: "hal".into(),
+            commander: None,
             command_id: None,
             code: ReplyCode::Info,
             internal: false,

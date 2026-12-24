@@ -41,6 +41,9 @@ export interface ConnectionSettings {
   exchange: string;
   /** Account in the hub. Only for Tron. */
   program: string;
+  /** The web server with the files created by the actors. */
+  httpHost: string;
+  httpPort: number;
 }
 
 /** CLU and Tron message codes, and `s` for the commands sent by boson. */
@@ -53,6 +56,8 @@ export interface Reply {
   /** UNIX time, in milliseconds, at which boson received the reply. */
   date: number;
   sender: string;
+  /** Who sent the command that this replies to, if any. */
+  commander: string | null;
   /** Unique among the commands of all the users. */
   commandId: string | null;
   code: ReplyCode;
@@ -62,6 +67,20 @@ export interface Reply {
   /** The values of each keyword. Empty if the keyword does not have a value. */
   keywords: Record<string, unknown[]>;
   text: string;
+}
+
+/** A value of a keyword. */
+export interface Keyword {
+  /** Increases with each value that boson receives, for any keyword. */
+  id: number;
+  /** UNIX time, in milliseconds, at which boson received it. */
+  date: number;
+  /** `<actor>.<keyword>`. */
+  name: string;
+  values: unknown[];
+  /** Who sent the command that this replies to, if any. */
+  commander: string | null;
+  code: ReplyCode;
 }
 
 export interface CommandResult {

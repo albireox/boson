@@ -1,0 +1,38 @@
+/*
+ *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
+ *  @Date: 2026-12-24
+ *  @Filename: commands.ts
+ *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
+ */
+
+export const STOP_EXPOSURE = 'apogee expose stop';
+
+export function collimatorMove(
+  axis: 'piston' | 'pitch' | 'yaw',
+  sign: -1 | 1,
+  increment: string
+) {
+  return `apogee coll ${axis}=${sign * Number(increment)}`;
+}
+
+/** Opens the cold shutter unless we know that it is open. */
+export function coldShutter(isOpen: boolean | null) {
+  return `apogee shutter ${isOpen !== true ? 'open' : 'close'}`;
+}
+
+export function ledControl(mask: number) {
+  return `apogee shutter ledControl=${mask}`;
+}
+
+export function calShutter(isOpen: boolean | null) {
+  return `apogeecal ${isOpen !== true ? 'shutterOpen' : 'shutterClose'}`;
+}
+
+export function calSource(name: string, isOn: boolean | null) {
+  const quoted = name.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  return `apogeecal ${isOn !== true ? 'sourceOn' : 'sourceOff'} source="${quoted}"`;
+}
+
+export function fpiShutter(isOpen: boolean | null) {
+  return `apogeefpi ${isOpen !== true ? 'open' : 'close'}`;
+}

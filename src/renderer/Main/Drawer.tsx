@@ -7,14 +7,31 @@
 
 import { Box, List } from '@mui/material';
 import {
+  Crosshair,
+  Gauge,
+  Images,
+  type LucideIcon,
+  MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
+  Rows3,
   ScrollText,
   Settings,
+  Workflow,
 } from 'lucide-react';
 import React from 'react';
 import { openWindow } from 'renderer/api';
 import { DrawerListItem, PersistentDrawer } from 'renderer/Components';
+
+const WINDOWS: { name: string; text: string; Icon: LucideIcon }[] = [
+  { name: 'log', text: 'New log window', Icon: ScrollText },
+  { name: 'snapshots', text: 'Snapshots', Icon: Images },
+  { name: 'guider', text: 'Guider', Icon: Crosshair },
+  { name: 'HAL', text: 'HAL', Icon: Workflow },
+  { name: 'status', text: 'Status', Icon: Gauge },
+  { name: 'mirrorstatus', text: 'Mirror status', Icon: Rows3 },
+  { name: 'chat', text: 'Chat', Icon: MessageSquare },
+];
 
 export default function Drawer() {
   const [open, setOpen] = React.useState(false);
@@ -22,13 +39,16 @@ export default function Drawer() {
   return (
     <PersistentDrawer open={open}>
       <List disablePadding sx={{ overflowY: 'auto', overflowX: 'hidden' }}>
-        <DrawerListItem
-          name='log'
-          Icon={ScrollText}
-          text='New log window'
-          onClick={openWindow}
-          open={open}
-        />
+        {WINDOWS.map(({ name, text, Icon }) => (
+          <DrawerListItem
+            key={name}
+            name={name}
+            Icon={Icon}
+            text={text}
+            onClick={openWindow}
+            open={open}
+          />
+        ))}
       </List>
       <Box data-tauri-drag-region sx={{ flexGrow: 1 }} />
       <List disablePadding>
