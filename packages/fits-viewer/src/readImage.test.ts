@@ -6,7 +6,8 @@
  */
 
 import { describe, expect, it } from 'vite-plus/test';
-import { GZIP_1, GZIP_2 } from './fixtures';
+import decodeRice from './decodeRice';
+import { GZIP_1, GZIP_2, RICE_1 } from './fixtures';
 import readFits from './readFits';
 import readImage from './readImage';
 
@@ -102,6 +103,34 @@ describe('readImage', () => {
     ).toEqual([]);
   });
 
+  it('reads images compressed with RICE_1', () => {
+    const expected = Uint16Array.from({ length: 384 }, (_, i) => {
+      const [x, y] = [i % 24, Math.floor(i / 24)];
+      const noise = (x * 7919 + y * 104729) % 65536;
+      if (y < 5) return 1000;
+      return y < 10 ? noise : 1000 + (noise % 50);
+    });
+    expect(read(decode(RICE_1)).pixels).toEqual(expected);
+  });
+
+  it.each([
+    [1, [0x05, 0x00], [5, 5, 5]],
+    // The differences are 1, -1, and 0: codes 2, 1, and 0, after 001 (no extra bits).
+    [1, [0x05, 0b00100101, 0b10000000], [6, 5, 5]],
+    [4, [0xff, 0xff, 0xff, 0xfe, 0x00], [-2, -2, -2]],
+  ])('uncompresses integers of %i bytes', (size, bytes, expected) => {
+    const output = new Int32Array(3);
+    decodeRice(new Uint8Array(bytes), output, size, 32);
+    expect([...output]).toEqual(expected);
+  });
+
+  it('does not accept incomplete tiles', () => {
+    const output = new Int32Array(3);
+    const input = new Uint8Array([5, 0b00100000]);
+    expect(() => decodeRice(input, output, 1, 32)).toThrow('not valid');
+    expect(() => decodeRice(input, output, 3, 32)).toThrow('not valid');
+  });
+
   it('explains what is not valid', () => {
     const image = createImage(16, [1, 2]);
     expect(() => read(new Uint8Array(5000))).toThrow('not a FITS file');
@@ -114,8 +143,8 @@ describe('readImage', () => {
 
     const compressed = readFits(decode(GZIP_1));
     for (const card of compressed[1].header.cards) {
-      if (card.keyword === 'ZCMPTYPE') card.value = 'RICE_1';
+      if (card.keyword === 'ZCMPTYPE') card.value = 'PLIO_1';
     }
-    expect(() => readImage(compressed)).toThrow('RICE_1 are not supported');
+    expect(() => readImage(compressed)).toThrow('PLIO_1 are not supported');
   });
 });

@@ -6,6 +6,7 @@
  */
 
 import { gunzipSync } from 'fflate';
+import decodeRice from './decodeRice';
 import Header, { type Card } from './Header';
 import type { Extension } from './readFits';
 
@@ -78,10 +79,32 @@ export function getImageHeader(header: Header) {
   return new Header(cards);
 }
 
+/** Writes the elements as in a file, starting with the most significant byte. */
+function writeElements(elements: Int32Array, size: number, tile: Uint8Array) {
+  let index = 0;
+  for (const element of elements) {
+    for (let shift = (size - 1) * 8; shift >= 0; shift -= 8) {
+      tile[index] = element >> shift;
+      index += 1;
+    }
+  }
+}
+
+/** The value of a parameter of the algorithm, which are pairs of keywords. */
+function getParameter(header: Header, name: string, defaultValue: number) {
+  const card = header.cards.find(
+    ({ keyword, value }) => /^ZNAME\d+$/.test(keyword) && value === name
+  );
+  return card
+    ? header.getNumber(card.keyword.replace('ZNAME', 'ZVAL'))
+    : defaultValue;
+}
+
 /** Uncompresses the first plane of the image, and returns it as it would be in a file. */
 export function uncompress({ header, data }: Extension) {
   const algorithm = header.get('ZCMPTYPE');
-  if (algorithm !== 'GZIP_1' && algorithm !== 'GZIP_2') {
+  const isRice = algorithm === 'RICE_1' || algorithm === 'RICE_ONE';
+  if (!isRice && algorithm !== 'GZIP_1' && algorithm !== 'GZIP_2') {
     throw new Error(`Images compressed with ${algorithm} are not supported`);
   }
 
@@ -90,11 +113,15 @@ export function uncompress({ header, data }: Extension) {
   if (!column || (column.type !== 'P' && column.type !== 'Q')) {
     throw new Error('The compressed image is not valid');
   }
-  if (columns.has('ZSCALE')) {
+  // The algorithm is only for integers. Those with decimals are rounded before.
+  const bitpix = header.getNumber('ZBITPIX');
+  if (columns.has('ZSCALE') || (isRice && bitpix < 0)) {
     throw new Error('Images with quantised values are not supported');
   }
+  const pixelSize = getParameter(header, 'BYTEPIX', 4);
+  const blockSize = getParameter(header, 'BLOCKSIZE', 32);
 
-  const size = Math.abs(header.getNumber('ZBITPIX')) / 8;
+  const size = Math.abs(bitpix) / 8;
   const width = header.getNumber('ZNAXIS1');
   const height = header.getNumber('ZNAXIS2');
   const tileWidth = header.getNumber('ZTILE1', width);
@@ -105,6 +132,7 @@ export function uncompress({ header, data }: Extension) {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const output = new Uint8Array(width * height * size);
   const buffer = new Uint8Array(tileWidth * tileHeight * size);
+  const integers = new Int32Array(isRice ? tileWidth * tileHeight : 0);
 
   let row = 0;
   for (let y = 0; y < height; y += tileHeight) {
@@ -127,10 +155,15 @@ export function uncompress({ header, data }: Extension) {
       const columnsInTile = Math.min(tileWidth, width - x);
       const rowsInTile = Math.min(tileHeight, height - y);
       const elements = columnsInTile * rowsInTile;
-      const tile = gunzipSync(
-        data.subarray(heap + offset, heap + offset + length),
-        { out: buffer.subarray(0, elements * size) }
-      );
+      const compressed = data.subarray(heap + offset, heap + offset + length);
+      let tile = buffer.subarray(0, elements * size);
+      if (isRice) {
+        const values = integers.subarray(0, elements);
+        decodeRice(compressed, values, pixelSize, blockSize);
+        writeElements(values, size, tile);
+      } else {
+        tile = gunzipSync(compressed, { out: tile });
+      }
       if (tile.length !== elements * size) {
         throw new Error('The compressed image is not valid');
       }
@@ -138,7 +171,7 @@ export function uncompress({ header, data }: Extension) {
       for (let j = 0; j < rowsInTile; j += 1) {
         let index = ((y + j) * width + x) * size;
         const first = j * columnsInTile;
-        if (algorithm === 'GZIP_1') {
+        if (algorithm !== 'GZIP_2') {
           output.set(
             tile.subarray(first * size, (first + columnsInTile) * size),
             index

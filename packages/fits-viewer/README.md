@@ -46,8 +46,8 @@ A drag does not produce a click, so the page can use the clicks and double click
 ## Supported files
 
 - Images in the primary or any other extension, with all the values of `BITPIX`, and `BSCALE`, `BZERO`, and `BLANK`. Only the first image is read, and only the first plane if it has more than two axes.
-- Images compressed by tiles with `GZIP_1` and `GZIP_2`, without quantisation, and complete files compressed with gzip.
-- Not supported: the other compression algorithms (for example, `RICE_1`) and world coordinates.
+- Images compressed by tiles with `RICE_1` (only integers), `GZIP_1`, and `GZIP_2`, without quantisation, and complete files compressed with gzip.
+- Not supported: the other compression algorithms (for example, `HCOMPRESS_1`), images with decimals compressed with loss, and world coordinates.
 
 ## Design
 
