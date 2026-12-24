@@ -22,6 +22,7 @@
 - [#43](https://github.com/albireox/boson/pull/43):
   - New style for all the windows, in light and dark modes.
   - Report immediately when an actor is not connected or the user is not allowed to command it.
+- The log shows the messages as they arrive, instead of in groups, and is faster when many arrive.
 
 ### 🔧 Fixed
 
@@ -36,6 +37,7 @@
   - The APOGEE window exposed without moving the dither if the position was not valid. Now it does not expose.
   - The status window did not show the hour angle at LCO.
 - [#44](https://github.com/albireox/boson/pull/44): The status, mirror status, and collimate windows did not show the values of the telescope at LCO.
+- The log sometimes hid the last line, or stopped scrolling when it was at the bottom. Now it only stops if the user scrolls up, and sending a command always goes to the bottom.
 
 ### ⚙️ Engineering
 

@@ -5,31 +5,40 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { type SxProps, type Theme, Typography } from '@mui/material';
+import type { SxProps, Theme } from '@mui/material';
 import React from 'react';
 import Highlighter from 'react-highlight-words';
 import type { Reply } from 'renderer/api';
 import { isValidRegEx } from '../filter';
 
-const MessageStyle: SxProps = {
-  margin: 0,
-  padding: 0,
-  fontFamily: 'fontFamilyMono',
-  fontSize: 13,
-  lineHeight: 1.5,
-  // Show the text as it was received, without joining characters such as ->.
-  fontVariantLigatures: 'none',
-  paddingLeft: '2em',
-  textIndent: '-2em',
-  WebkitUserSelect: 'text',
-};
+/** In pixels and an integer, so that the list can calculate the exact heights. */
+export const MESSAGE_LINE_HEIGHT = 20;
+
+/**
+ * The style of the messages. It is set in the element that contains them, and not in each
+ * one, which is slower when many arrive.
+ */
+export function getMessageStyle(wrap: boolean) {
+  return {
+    m: 0,
+    pl: '2em',
+    textIndent: '-2em',
+    fontFamily: 'fontFamilyMono',
+    fontSize: 13,
+    lineHeight: `${MESSAGE_LINE_HEIGHT}px`,
+    // Show the text as it was received, without joining characters such as ->.
+    fontVariantLigatures: 'none',
+    WebkitUserSelect: 'text',
+    whiteSpace: wrap ? 'normal' : 'nowrap',
+    overflowWrap: wrap ? 'anywhere' : 'normal',
+  } satisfies SxProps<Theme>;
+}
 
 export interface MessageProps {
   reply: Reply;
   theme: Theme;
   searchText: string | null;
   searchUseRegEx: boolean;
-  wrap: boolean;
   /** Which commands to highlight when they start or end: `all`, `mine`, or `none`. */
   highlightCommands: string;
 }
@@ -67,20 +76,12 @@ function formatDate(date: number) {
 }
 
 export default React.memo(function Message(props: MessageProps) {
-  const { reply, theme, searchText, searchUseRegEx, wrap, highlightCommands } =
-    props;
+  const { reply, theme, searchText, searchUseRegEx, highlightCommands } = props;
 
   const text = `${formatDate(reply.date)} ${reply.text}`;
 
   return (
-    <Typography
-      sx={{
-        ...MessageStyle,
-        color: getMessageColor(theme, reply, highlightCommands),
-        whiteSpace: wrap ? 'normal' : 'nowrap',
-        overflowWrap: wrap ? 'anywhere' : 'normal',
-      }}
-    >
+    <p style={{ color: getMessageColor(theme, reply, highlightCommands) }}>
       {searchText ? (
         <Highlighter
           searchWords={[searchText]}
@@ -90,6 +91,6 @@ export default React.memo(function Message(props: MessageProps) {
       ) : (
         text
       )}
-    </Typography>
+    </p>
   );
 });
