@@ -5,7 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Drawer } from '@mui/material';
+import { Box, Drawer } from '@mui/material';
 import { isMac } from 'renderer/platform';
 
 const OPEN_WIDTH = 200;
@@ -31,7 +31,6 @@ export default function PersistentDrawer(props: PersistentDrawerProps) {
         paper: {
           sx: (theme) => ({
             width,
-            pt: isMac ? 5 : 1,
             pb: 1,
             overflowX: 'hidden',
             whiteSpace: 'nowrap',
@@ -41,6 +40,11 @@ export default function PersistentDrawer(props: PersistentDrawerProps) {
         },
       }}
     >
+      {/* The space for the window buttons. */}
+      <Box
+        data-tauri-drag-region
+        sx={{ flexShrink: 0, height: isMac ? 40 : 8 }}
+      />
       {children}
     </Drawer>
   );

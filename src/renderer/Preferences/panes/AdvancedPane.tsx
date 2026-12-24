@@ -41,7 +41,9 @@ export default function AdvancedPane() {
         </SettingList>
       </Section>
       <Dialog open={open} onClose={() => setOpen(false)}>
-        <DialogTitle>Reset configuration</DialogTitle>
+        <DialogTitle data-tauri-drag-region='deep'>
+          Reset configuration
+        </DialogTitle>
         <DialogContent>
           <DialogContentText variant='body2'>
             Confirm removal of user configuration, including the profiles? The

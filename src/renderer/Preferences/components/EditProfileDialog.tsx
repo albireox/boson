@@ -118,7 +118,9 @@ function ProfileForm(props: Omit<EditProfileDialogProps, 'open'>) {
 
   return (
     <>
-      <DialogTitle>{name ? `Edit profile ${name}` : 'New profile'}</DialogTitle>
+      <DialogTitle data-tauri-drag-region='deep'>
+        {name ? `Edit profile ${name}` : 'New profile'}
+      </DialogTitle>
       <DialogContent>
         <Grid container spacing={2}>
           <Grid size={6}>

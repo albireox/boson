@@ -195,7 +195,9 @@ export default function AutoPilot({ macro }: { macro: string }) {
       </Stack>
       <CountNotice count={newCount} onClose={() => setNewCount(null)} />
       <Dialog open={asksStop} onClose={() => setAsksStop(false)}>
-        <DialogTitle>Stop auto-pilot?</DialogTitle>
+        <DialogTitle data-tauri-drag-region='deep'>
+          Stop auto-pilot?
+        </DialogTitle>
         <DialogContent>
           <DialogContentText>
             Select how you want to stop the auto-pilot.

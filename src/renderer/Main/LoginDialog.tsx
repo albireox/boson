@@ -52,7 +52,7 @@ function LoginForm({ failure, onClose }: Omit<LoginDialogProps, 'open'>) {
 
   return (
     <form onSubmit={handleSubmit}>
-      <DialogTitle>Login</DialogTitle>
+      <DialogTitle data-tauri-drag-region='deep'>Login</DialogTitle>
       <DialogContent>
         <DialogContentText variant='body2' sx={{ mb: 2 }}>
           Connect to {connection.host}:{connection.port} (

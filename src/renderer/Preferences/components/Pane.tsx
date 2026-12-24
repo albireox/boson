@@ -16,7 +16,12 @@ export type PaneProps = {
 export default function Pane({ title, children }: PaneProps) {
   return (
     <Box sx={{ maxWidth: 680, mx: 'auto' }}>
-      <Typography variant='h2' component='h1' sx={{ pb: 3 }}>
+      <Typography
+        data-tauri-drag-region
+        variant='h2'
+        component='h1'
+        sx={{ pb: 3 }}
+      >
         {title}
       </Typography>
       <Stack spacing={4}>{children}</Stack>

@@ -101,9 +101,27 @@ export default function Preferences() {
       </Box>
       <Box
         component='main'
-        sx={{ px: 4, py: 5, overflowX: 'hidden', overflowY: 'auto' }}
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          minWidth: 0,
+          minHeight: 0,
+        }}
       >
-        {Pane && <Pane />}
+        {/* Out of the part that scrolls, to always have where to move the window. */}
+        <Box data-tauri-drag-region sx={{ flexShrink: 0, height: 40 }} />
+        <Box
+          sx={{
+            flexGrow: 1,
+            minHeight: 0,
+            px: 4,
+            pb: 5,
+            overflowX: 'hidden',
+            overflowY: 'auto',
+          }}
+        >
+          {Pane && <Pane />}
+        </Box>
       </Box>
     </Box>
   );

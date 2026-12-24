@@ -77,7 +77,7 @@ export default function FeedbackProvider(props: { children: React.ReactNode }) {
     <FeedbackContext value={feedback}>
       {props.children}
       <Dialog open={question !== undefined} onClose={() => handleAnswer(false)}>
-        <DialogTitle>{shown?.title}</DialogTitle>
+        <DialogTitle data-tauri-drag-region='deep'>{shown?.title}</DialogTitle>
         <DialogContent>
           <DialogContentText variant='body1' component='div'>
             {shown?.message}

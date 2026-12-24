@@ -67,7 +67,7 @@ function CommandDialog(props: CommandDialogProps) {
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth='xs'>
       <form onSubmit={(event) => void handleSubmit(event)}>
-        <DialogTitle>{title}</DialogTitle>
+        <DialogTitle data-tauri-drag-region='deep'>{title}</DialogTitle>
         <DialogContent>
           <Stack spacing={2}>{children}</Stack>
         </DialogContent>

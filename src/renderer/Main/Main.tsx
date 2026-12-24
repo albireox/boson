@@ -84,6 +84,8 @@ export default function Main() {
         >
           <Tabs
             centered
+            // Between the tabs and the sides.
+            data-tauri-drag-region='deep'
             value={tab}
             onChange={(_, value) => setTab(value)}
             sx={{ flexShrink: 0, borderBottom: 1, borderColor: 'divider' }}
