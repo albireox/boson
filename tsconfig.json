@@ -7,16 +7,23 @@
     "esModuleInterop": true,
     "noImplicitAny": true,
     "sourceMap": true,
-    "baseUrl": ".",
     "outDir": "dist",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "jsx": "react-jsx",
-    "types": ["vite/client"],
+    "types": [
+      "vite/client"
+    ],
     "paths": {
-      "main/*": ["./src/main/*"],
-      "renderer/*": ["./src/renderer/*"],
-      "#root/*": ["./*"]
+      "main/*": [
+        "./src/main/*"
+      ],
+      "renderer/*": [
+        "./src/renderer/*"
+      ],
+      "#root/*": [
+        "./*"
+      ]
     }
   }
 }
