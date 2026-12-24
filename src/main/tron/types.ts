@@ -5,6 +5,10 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
+export const pointingKeywords = [
+  'tcc.PtErrProbe', 'tcc.InstPos', 'tcc.GProbeInfo', 'tcc.ObjName',
+];
+
 export enum ConnectionStatus {
   Disconnected = 1 << 0,
   Connecting = 1 << 1,

@@ -6,14 +6,16 @@ import useConnectionStatus from 'renderer/hooks/useConnectionStatus';
 type RunState = 'idle' | 'running' | 'paused' | 'cancelling';
 
 export interface ScriptRun {
+  simulation: boolean;
+  broadcast: (level: 'info' | 'warning', message: string) => void;
   checkpoint: () => Promise<void>;
-  command: (text: string) => Promise<Command>;
+  command: (text: string, checkFail?: boolean) => Promise<Command>;
   wait: (seconds: number) => Promise<void>;
   pause: (message: string) => Promise<void>;
   report: (message: string) => void;
 }
 
-export default function useScriptRun() {
+export default function useScriptRun(simulation = false) {
   const [status] = useConnectionStatus();
   const connected = Boolean(status & ConnectionStatus.Connected) && Boolean(status & ConnectionStatus.Ready);
   const [state, setState] = useState<RunState>('idle');
@@ -36,13 +38,13 @@ export default function useScriptRun() {
 
   useEffect(() => {
     const run = active.current;
-    if (connected || !run) return;
+    if (simulation || connected || !run) return;
     run.stop = 'Connection lost. Script stopped.';
     run.wake?.();
-  }, [connected]);
+  }, [connected, simulation]);
 
   async function start(task: (run: ScriptRun) => Promise<void | false>) {
-    if (active.current || !connected) return;
+    if (active.current || (!simulation && !connected)) return;
     const run: NonNullable<typeof active.current> = { state: 'running' };
     active.current = run;
     setState('running');
@@ -77,14 +79,21 @@ export default function useScriptRun() {
 
     try {
       const completed = await task({
+        simulation,
+        broadcast(level, message) {
+          if (simulation || run.stop) return;
+          void window.electron.tron.send(`tcc broadcast/type=${level} "${message}"`)
+            .catch(() => {});
+        },
         checkpoint,
         report: setMessage,
-        async command(text) {
+        async command(text, checkFail = true) {
+          if (simulation) throw new Error('Actor commands are disabled during simulation.');
           await checkpoint();
           checkStopped();
           run.commandPending = true;
           try {
-            const res = await window.electron.tron.send(text, true);
+            const res = await window.electron.tron.send(text, checkFail);
             checkStopped();
             return res;
           } finally {
@@ -122,6 +131,7 @@ export default function useScriptRun() {
 
   return {
     connected,
+    simulation,
     state,
     message,
     error,

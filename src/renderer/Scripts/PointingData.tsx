@@ -7,29 +7,26 @@ import {
   MenuItem,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import { useRef, useState } from 'react';
 import { useStore } from 'renderer/hooks';
-import denseGrid from './grids/155 stars alt 20-86.dat?raw';
-import sparseGrid from './grids/20 stars alt 25-80.dat?raw';
 import PointingGrid from './PointingGrid';
 import { measureStar, parseGrid, pointingHeader, readInstrument } from './pointing';
 import type { PointingOptions, StarState } from './pointing';
 import ScriptWindow from './ScriptWindow';
 import useScriptRun from './useScriptRun';
+import usePointingKeywords from './usePointingKeywords';
 
-const builtInGrids = [
-  { name: '20 stars alt 25-80', points: parseGrid(sparseGrid) },
-  { name: '155 stars alt 20-86', points: parseGrid(denseGrid) },
-];
+type GridFile = { name: string; text: string };
 
 const fields = [
-  { key: 'minMag', label: 'Minimum magnitude', initial: '4' },
-  { key: 'maxMag', label: 'Maximum magnitude', initial: '6' },
-  { key: 'exposures', label: 'Exposures per star', initial: '1', min: 1, step: 1 },
-  { key: 'exposureTime', label: 'Exposure time (s)', initial: '5', min: 0 },
-  { key: 'settlingTime', label: 'Settling time (s)', initial: '2', min: 0 },
+  { key: 'minMag', label: 'Min Mag', initial: '4.0', help: 'Minimum magnitude of the reference star (brightest allowed).' },
+  { key: 'exposures', label: 'Num Exp', initial: '1', min: 1, step: 1, help: 'Number of exposures and pointing corrections per star. Only the last measurement is saved.' },
+  { key: 'maxMag', label: 'Max Mag', initial: '6.0', help: 'Maximum magnitude of the reference star (faintest allowed).' },
+  { key: 'exposureTime', label: 'Exp Time (s)', initial: '5.0', min: 0, help: 'Guider exposure time in seconds.' },
+  { key: 'settlingTime', label: 'Settling Time (s)', initial: '2.0', min: 0, help: 'Seconds to wait after each slew before exposing.' },
 ] as const;
 
 function starNumbers(text: string, size: number) {
@@ -46,12 +43,18 @@ function formatStars(stars: Set<number>) {
 
 export default function PointingData() {
   const [observatory] = useStore<string>('connection.observatory');
-  const runner = useScriptRun();
-  const [customGrid, setCustomGrid] = useState<(typeof builtInGrids)[number]>();
-  const [gridId, setGridId] = useState('');
+  const [simulation, setSimulation] = useState(false);
+  const runner = useScriptRun(simulation);
+  const model = usePointingKeywords();
+  const [available, setAvailable] = useState<GridFile[]>([]);
+  const [gridWarnings, setGridWarnings] = useState<string[]>([]);
+  const [customGrid, setCustomGrid] = useState<GridFile>();
+  const [grid, setGrid] = useState<{ name: string } & ReturnType<typeof parseGrid>>();
+  const grids = new Map(available.map(({ name, text }) => [name, text]));
+  if (customGrid) grids.set(customGrid.name, customGrid.text);
   const [gridBusy, setGridBusy] = useState(false);
   const [gridError, setGridError] = useState('');
-  const grid = gridId === 'custom' ? customGrid : builtInGrids.find(({ name }) => name === gridId);
+  const [warning, setWarning] = useState('');
   const points = grid?.points ?? [];
   const active = runner.state !== 'idle';
   const paused = runner.state === 'paused';
@@ -102,15 +105,46 @@ export default function PointingData() {
     }
   }
 
-  function selectGrid(id: string) {
-    setGridId(id);
+  function selectGrid(name: string, text: string) {
+    setWarning('');
+    try {
+      setGrid({ name, ...parseGrid(text) });
+      setGridError('');
+    } catch (cause) {
+      setGrid(undefined);
+      setGridError(cause instanceof Error ? cause.message : String(cause));
+    }
     updateList('skip', '');
     updateList('retry', '');
     missingList.current.clear();
     setMissing('');
     setStates({});
     setCurrentStar(undefined);
-    setGridError('');
+    setDataId('');
+    setDataPath('');
+  }
+
+  async function refreshGrids() {
+    setGridBusy(true);
+    try {
+      const { files, warnings } = await window.electron.scripts.pointingGrids();
+      setAvailable(files);
+      setGridWarnings(warnings);
+      setGridError('');
+      if (grid && customGrid?.name !== grid.name) {
+        const updated = files.find((item) => item.name === grid.name);
+        if (!updated) {
+          setGrid(undefined);
+          setGridError(`Grid "${grid.name}" is no longer available.`);
+        } else if (updated.text !== grids.get(grid.name)) {
+          selectGrid(updated.name, updated.text);
+        }
+      }
+    } catch (cause) {
+      setGridError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setGridBusy(false);
+    }
   }
 
   async function openGrid() {
@@ -119,9 +153,9 @@ export default function PointingData() {
     try {
       const file = await window.electron.scripts.open('grid');
       if (file) {
-        const loaded = parseGrid(file.text);
-        setCustomGrid({ name: file.path.split(/[\\/]/).at(-1) ?? file.path, points: loaded });
-        selectGrid('custom');
+        const name = file.path.split(/[\\/]/).at(-1) ?? file.path;
+        setCustomGrid({ name, text: file.text });
+        selectGrid(name, file.text);
       }
     } catch (cause) {
       setGridError(cause instanceof Error ? cause.message : String(cause));
@@ -140,34 +174,33 @@ export default function PointingData() {
     retryList.current.delete(currentStar);
     updateList('skip', formatStars(skipList.current));
     updateList('retry', formatStars(retryList.current));
-    markStar(currentStar, 'skipped');
   }
 
   function start() {
     updateOptions(fieldsByKey, rotation);
     void runner.start(async (run) => {
+      setWarning('');
+      updateList('skip', '');
+      updateList('retry', '');
+      missingList.current.clear();
+      setMissing('');
+      setDataId('');
+      setDataPath('');
+      setStates({});
       run.report('Checking the pointing error probe');
-      const { probe, position } = await readInstrument(run);
+      const { probe, position } = await readInstrument(run, model);
       await run.checkpoint();
-      const date = new Date().toISOString();
+      const date = new Date(Math.round(Date.now() / 100) * 100).toISOString().slice(0, 21);
       const path = await window.electron.scripts.createPointingData(
-        `ptdata_${date.replace(/:/g, '-')}.dat`,
-        pointingHeader(date, position)
+        date,
+        pointingHeader(date, position) + (simulation ? '! Simulated pointing data\n' : ''),
+        simulation
       );
-      if (!path) {
-        run.report('Pointing data file selection cancelled');
-        return false;
-      }
 
       await run.checkpoint();
       setDataPath(path);
-      setDataId('');
-      setStates({});
-      missingList.current.clear();
-      setMissing('');
       let next = 1;
       let entries = 0;
-      let offeredRetry = false;
       try {
         while (true) {
           await run.checkpoint();
@@ -176,30 +209,28 @@ export default function PointingData() {
             .sort((a, b) => a - b)[0];
           if (retryStar === undefined && next > points.length) {
             const hasMissing = [...missingList.current].some((star) => !skipList.current.has(star));
-            if (!attendedRef.current && hasMissing && !offeredRetry) {
-              offeredRetry = true;
+            if (!attendedRef.current && hasMissing) {
               setCurrentStar(undefined);
-              await run.pause('Some stars are missing. Use Retry Missing to queue them.');
+              await run.pause('Some stars are missing. Queue retries, skip the remaining stars, or enable Attended Mode to finish.');
               continue;
             }
             break;
           }
 
           const star = retryStar ?? next++;
-          offeredRetry = false;
           if (retryStar !== undefined) {
             retryList.current.delete(star);
             updateList('retry', formatStars(retryList.current));
           }
 
-          const skipped = () => skipList.current.has(star);
-          const markMissing = (state: 'skipped' | 'failed') => {
-            markStar(star, state);
+          const markMissing = () => {
             missingList.current.add(star);
             setMissing(formatStars(missingList.current));
           };
-          if (skipped()) {
-            markMissing('skipped');
+          // As in STUI, skipping controls future selection. Finish an active measurement.
+          if (skipList.current.has(star)) {
+            run.report(`Skipping star ${star}`);
+            markMissing();
             continue;
           }
           setCurrentStar(star);
@@ -209,30 +240,30 @@ export default function PointingData() {
           try {
             measurement = await measureStar(
               run, points[star - 1], () => options.current!,
-              probe, `star ${star} of ${points.length}`, skipped
+              probe, star, points.length
             );
           } catch (cause) {
             await run.checkpoint();
-            markMissing(skipped() ? 'skipped' : 'failed');
-            if (!skipped() && attendedRef.current) {
+            run.broadcast('warning', `Pointing Data script failed to measure star ${star} of ${points.length}`);
+            markStar(star, 'failed');
+            markMissing();
+            const detail = cause instanceof Error ? cause.message : String(cause);
+            const message = `Star ${star} failed. ${detail}`;
+            setWarning(message);
+            if (attendedRef.current) {
               retryList.current.add(star);
               updateList('retry', formatStars(retryList.current));
-              const detail = cause instanceof Error ? cause.message : String(cause);
-              await run.pause(`Star ${star} failed. ${detail}`);
-              if (skipped()) markMissing('skipped');
+              await run.pause(message);
             }
             continue;
           }
 
           await run.checkpoint();
-          if (!measurement || skipped()) {
-            markMissing('skipped');
-            continue;
-          }
 
-          const id = `entry ${entries + 1} star ${star} ${measurement.name}`;
           setCurrentStar(undefined);
-          await window.electron.scripts.appendPointingData(`${measurement.row}  ! ${id}\n`);
+          const id = await window.electron.scripts.appendPointingData(
+            measurement.row, entries + 1, star
+          );
           entries += 1;
           setDataId(id);
           missingList.current.delete(star);
@@ -253,50 +284,75 @@ export default function PointingData() {
     });
   }
 
-  const wrongObservatory = observatory?.toUpperCase() !== 'APO';
+  const wrongObservatory = !simulation && observatory?.toUpperCase() !== 'APO';
   const invalidStars = (value: string) => starNumbers(value, points.length) === null;
 
   return (
     <ScriptWindow
-      title='Pointing Data'
+      title={simulation ? 'Pointing Data · Simulation' : 'Pointing Data'}
       runner={runner}
       start={start}
-      startDisabled={wrongObservatory || !grid || gridBusy || !valid || invalidStars(skip) || invalidStars(retry)}
+      startDisabled={wrongObservatory || !grid || gridBusy || !valid}
       resumeDisabled={!valid || invalidStars(skip) || invalidStars(retry)}
     >
       {wrongObservatory && <Alert severity='info'>Pointing Data uses the APO 2.5m TCC and guider.</Alert>}
+      <PointingGrid points={points} states={states} />
       <Stack direction='row' spacing={1} alignItems='center'>
         <TextField
-          select size='small' label='Azimuth/altitude grid' value={gridId}
-          onChange={(event) => selectGrid(event.target.value)} disabled={active || gridBusy}
+          select size='small' label='Grid' value={grid?.name ?? ''}
+          title='Choose the azimuth and altitude grid for the entire run.'
+          slotProps={{ select: { onOpen: () => void refreshGrids() } }}
+          onChange={(event) => {
+            const name = event.target.value;
+            const text = grids.get(name);
+            if (text !== undefined) selectGrid(name, text);
+          }} disabled={active}
           sx={{ flex: 1, minWidth: 0 }}
         >
-          {builtInGrids.map(({ name }) => <MenuItem value={name} key={name}>{name}</MenuItem>)}
-          {customGrid && <MenuItem value='custom'>{customGrid.name}</MenuItem>}
+          {!grids.size && <MenuItem disabled>{gridBusy ? 'Loading grids…' : 'No grids found'}</MenuItem>}
+          {[...grids.keys()].sort().map((name) =>
+            <MenuItem value={name} key={name} disabled={gridBusy}>{name}</MenuItem>
+          )}
         </TextField>
+        {grid && <Typography variant='body2'>
+          {currentStar === undefined ? `${points.length} stars` : `${currentStar} of ${points.length} stars`}
+        </Typography>}
         <Button onClick={() => void openGrid()} disabled={active || gridBusy}>Open grid…</Button>
       </Stack>
-      {gridError && <Alert severity='error'>{gridError}</Alert>}
-      <PointingGrid points={points} states={states} />
-      {grid && <Typography variant='body2' align='center'>
-        {currentStar === undefined ? `${points.length} stars` : `Star ${currentStar} of ${points.length}`}
-      </Typography>}
+      {gridError && <Alert severity='error' sx={{ whiteSpace: 'pre-wrap' }}>{gridError}</Alert>}
+      {gridWarnings.length > 0 && (
+        <Alert severity='warning' sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', flexShrink: 0 }}>
+          {gridWarnings.join('\n')}
+        </Alert>
+      )}
+      {grid && grid.warnings.length > 0 && (
+        <Alert severity='warning' sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', flexShrink: 0 }}>
+          {grid.warnings.join('\n')}
+        </Alert>
+      )}
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-        {fields.map(({ key, label, ...limits }) => (
-          <TextField
-            key={key} size='small' type='number' label={label} value={fieldsByKey[key]}
-            onChange={(event) => setFieldsByKey({ ...fieldsByKey, [key]: event.target.value })}
-            onBlur={() => {
-              if (valid) updateOptions(fieldsByKey, rotation);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && valid) updateOptions(fieldsByKey, rotation);
-            }}
-            slotProps={{ htmlInput: { min: 'min' in limits ? limits.min : undefined, step: 'step' in limits ? limits.step : 'any' } }}
-          />
+        {fields.map(({ key, label, help, ...limits }) => (
+          <Tooltip key={key} title={help} describeChild>
+            <TextField
+              size='small' type='number' label={label} value={fieldsByKey[key]}
+              onChange={(event) => setFieldsByKey({ ...fieldsByKey, [key]: event.target.value })}
+              onBlur={() => {
+                if (valid) updateOptions(fieldsByKey, rotation);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && valid) updateOptions(fieldsByKey, rotation);
+              }}
+              slotProps={{ htmlInput: {
+                min: 'min' in limits ? limits.min : undefined,
+                step: 'step' in limits ? limits.step : 'any',
+              } }}
+            />
+          </Tooltip>
         ))}
         <TextField
-          select size='small' label='Rotation type' value={rotation}
+          select size='small' label='Rot Type' value={rotation}
+          title='Rotation reference for the slew. The rotation angle is zero.'
+          sx={{ gridColumn: 1, gridRow: 3 }}
           onChange={(event) => {
             setRotation(event.target.value);
             if (options.current) options.current.rotation = event.target.value;
@@ -311,39 +367,71 @@ export default function PointingData() {
       </Alert>}
       <Stack direction='row' flexWrap='wrap'>
         <FormControlLabel
+          label='Simulation'
+          title='Use simulated measurements and fail every even-numbered star.'
+          control={<Checkbox checked={simulation} disabled={active} onChange={(event) => {
+            const enabled = event.target.checked;
+            setSimulation(enabled);
+            setFieldsByKey({ ...fieldsByKey, settlingTime: enabled ? '0.0' : '2.0' });
+          }} />}
+        />
+        <FormControlLabel
           label='Attended mode'
+          title='Pause on a failed star to retry or skip it. Unattended runs pause at the end for missing stars.'
           control={<Checkbox checked={attended} onChange={(event) => {
             attendedRef.current = event.target.checked;
             setAttended(event.target.checked);
           }} />}
         />
-        <Button onClick={skipCurrent} disabled={!active || runner.state === 'cancelling' || currentStar === undefined}>Skip current star</Button>
+        <Button title='Skip future attempts for this star. An active measurement will finish.' onClick={skipCurrent} disabled={!active || runner.state === 'cancelling' || currentStar === undefined}>Skip current star</Button>
         <Button
-          disabled={!missing || (active && !paused)}
+          disabled={!missing || runner.state === 'cancelling' || invalidStars(skip)}
+          title='Queue all missing stars except those in Stars to Skip.'
           onClick={() => updateList('retry', formatStars(
             new Set([...missingList.current].filter((star) => !skipList.current.has(star)))
           ))}
         >Retry missing</Button>
       </Stack>
-      <TextField size='small' label='Missing stars' value={missing} slotProps={{ input: { readOnly: true } }} />
-      {(['skip', 'retry'] as const).map((kind) => {
-        const text = kind === 'skip' ? skip : retry;
-        return (
-          <TextField
-            key={kind} size='small' label={`Stars to ${kind}`} value={text}
-            disabled={!grid || (active && !paused)}
-            error={invalidStars(text)}
-            helperText={invalidStars(text) ? `Enter star numbers from 1 to ${points.length}, separated by spaces.` : undefined}
-            onChange={(event) => updateList(kind, event.target.value)}
-            onBlur={() => {
-              const list = starNumbers(text, points.length);
-              if (list) updateList(kind, formatStars(list));
-            }}
-          />
-        );
-      })}
-      {dataPath && <TextField size='small' label='Saved data file' value={dataPath} slotProps={{ input: { readOnly: true } }} />}
-      {dataId && <Typography variant='body2'>Saved data ID · {dataId}</Typography>}
+      <Stack spacing={1.25} sx={{ flexShrink: 0 }}>
+        {warning && <Alert severity='warning' onClose={() => setWarning('')}>{warning}</Alert>}
+        <Stack direction='row' spacing={2} alignItems='baseline'>
+          <Typography component='label' htmlFor='missing-stars'>Missing Stars</Typography>
+          <Box
+            component='output'
+            title='Read-only list of skipped and unsuccessfully measured stars.'
+            id='missing-stars'
+            sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', userSelect: 'text' }}
+          >
+            {missing}
+          </Box>
+        </Stack>
+        {(['skip', 'retry'] as const).map((kind) => {
+          const text = kind === 'skip' ? skip : retry;
+          return (
+            <TextField
+              key={kind} size='small' label={kind === 'skip' ? 'Stars to Skip' : 'Stars to Retry'} value={text}
+              title={kind === 'skip'
+                ? 'Pause to enter star numbers to skip. Start clears this list.'
+                : 'Pause to queue star numbers for retry. Start clears this list.'}
+              disabled={!grid || (active && !paused)}
+              error={invalidStars(text)}
+              helperText={invalidStars(text) ? `Enter star numbers from 1 to ${points.length}, separated by spaces.` : undefined}
+              onChange={(event) => updateList(kind, event.target.value)}
+              onBlur={() => {
+                const list = starNumbers(text, points.length);
+                if (list) updateList(kind, formatStars(list));
+              }}
+            />
+          );
+        })}
+        <Typography variant='body2' title='ID of the most recently saved measurement.'>
+          Saved Data ID <Box component='span' sx={{ ml: 1, userSelect: 'text' }}>{dataId}</Box>
+        </Typography>
+        <TextField
+          size='small' label='Saved data file' value={dataPath}
+          slotProps={{ htmlInput: { readOnly: true, title: dataPath } }}
+        />
+      </Stack>
     </ScriptWindow>
   );
 }

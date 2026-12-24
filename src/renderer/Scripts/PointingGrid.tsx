@@ -1,10 +1,22 @@
-import { Box, Stack, Typography, useTheme } from '@mui/material';
+import { Box } from '@mui/material';
 import { useEffect, useRef } from 'react';
 import type { GridPoint, StarState } from './pointing';
 
-const size = 350;
-const center = size / 2;
-const radius = 145;
+const width = 500;
+const height = 456;
+const centerX = 256;
+const centerY = 232;
+const radius = 192;
+const labels = ['0', '45', 'E 90', '135', 'N 180', '-135', '-90', '-45'];
+
+// STUI measures azimuth from south toward east, with east on the left.
+function project(az: number, distance: number) {
+  const angle = az * Math.PI / 180;
+  return {
+    x: centerX - distance * Math.sin(angle),
+    y: centerY + distance * Math.cos(angle),
+  };
+}
 
 export default function PointingGrid({
   points,
@@ -14,67 +26,66 @@ export default function PointingGrid({
   states: Partial<Record<number, StarState>>;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const theme = useTheme();
 
   useEffect(() => {
     const drawing = canvas.current;
     const ctx = drawing?.getContext('2d');
     if (!drawing || !ctx) return;
-    const scale = window.devicePixelRatio || 1;
-    drawing.width = size * scale;
-    drawing.height = size * scale;
+    const scale = Math.max(2, window.devicePixelRatio);
+    drawing.width = width * scale;
+    drawing.height = height * scale;
     ctx.scale(scale, scale);
-    ctx.strokeStyle = theme.palette.divider;
-    ctx.fillStyle = theme.palette.text.secondary;
+    ctx.strokeStyle = '#b0b0b0';
+    ctx.fillStyle = '#111';
     ctx.textAlign = 'center';
-    ctx.font = '12px Roboto, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.font = '14px Roboto, sans-serif';
+    ctx.lineWidth = 0.8;
 
-    for (let ring = 1; ring <= 6; ring += 1) {
+    for (let ring = 1; ring < 6; ring += 1) {
       ctx.beginPath();
-      ctx.arc(center, center, radius * ring / 6, 0, Math.PI * 2);
+      ctx.arc(centerX, centerY, radius * ring / 6, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.beginPath();
-    ctx.moveTo(center - radius, center);
-    ctx.lineTo(center + radius, center);
-    ctx.moveTo(center, center - radius);
-    ctx.lineTo(center, center + radius);
-    ctx.stroke();
-    ctx.fillText('N 180°', center, 19);
-    ctx.fillText('S 0°', center, size - 10);
-    ctx.fillText('E', 15, center + 4);
-    ctx.fillText('W', size - 15, center + 4);
-
-    const coordinates = points.map(({ az, alt }) => {
-      const theta = az * Math.PI / 180;
-      const distance = radius * (90 - alt) / 90;
-      return {
-        // STUI plots 270° − azimuth, with east on the left.
-        x: center - distance * Math.sin(theta),
-        y: center + distance * Math.cos(theta),
-      };
+    labels.forEach((label, index) => {
+      const edge = project(index * 45, radius);
+      const caption = project(index * 45, radius + 20);
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.lineTo(edge.x, edge.y);
+      ctx.stroke();
+      ctx.fillText(label, caption.x, caption.y);
     });
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const coordinates = points.map(({ az, alt }) => project(az, radius * (90 - alt) / 90));
     ctx.beginPath();
     coordinates.forEach(({ x, y }, index) => {
       if (index === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
-    ctx.strokeStyle = theme.palette.text.disabled;
+    ctx.strokeStyle = '#808080';
+    ctx.lineWidth = 0.5;
     ctx.stroke();
 
+    ctx.lineWidth = 1;
     coordinates.forEach(({ x, y }, index) => {
       const state = states[index + 1];
       ctx.beginPath();
-      if (state === 'failed' || state === 'skipped') {
-        ctx.strokeStyle = state === 'failed' ? theme.palette.error.main : theme.palette.text.disabled;
+      if (state === 'failed') {
+        ctx.strokeStyle = 'red';
         ctx.moveTo(x - 4, y - 4);
         ctx.lineTo(x + 4, y + 4);
         ctx.moveTo(x + 4, y - 4);
         ctx.lineTo(x - 4, y + 4);
         ctx.stroke();
-      } else if (state) {
+      } else if (state === 'measuring' || state === 'measured') {
         const marker = state === 'measuring' ? 7 : 5;
-        ctx.fillStyle = state === 'measuring' ? theme.palette.info.main : theme.palette.success.main;
+        ctx.fillStyle = state === 'measuring' ? 'blue' : 'green';
         for (let vertex = 0; vertex < 10; vertex += 1) {
           const angle = vertex * Math.PI / 5 - Math.PI / 2;
           const r = vertex % 2 === 0 ? marker : marker * 0.45;
@@ -83,28 +94,27 @@ export default function PointingGrid({
         ctx.closePath();
         ctx.fill();
       } else {
-        ctx.strokeStyle = theme.palette.text.secondary;
+        ctx.strokeStyle = 'black';
         ctx.arc(x, y, 2, 0, Math.PI * 2);
         ctx.stroke();
       }
     });
-  }, [points, states, theme]);
+  }, [points, states]);
 
   return (
-    <Stack component='figure' alignItems='center' spacing={0.5} sx={{ m: 0 }}>
-      <Box
-        component='canvas'
-        ref={canvas}
-        role='img'
-        aria-label='Azimuth and altitude grid. North is at the top and zenith is at the center.'
-        sx={{ width: '100%', maxWidth: size, aspectRatio: '1' }}
-      />
-      <Stack component='figcaption' direction='row' spacing={2}>
-        <Typography variant='caption' color='info.main'>★ Measuring</Typography>
-        <Typography variant='caption' color='success.main'>★ Measured</Typography>
-        <Typography variant='caption' color='error.main'>× Failed</Typography>
-        <Typography variant='caption' color='text.secondary'>× Skipped</Typography>
-      </Stack>
-    </Stack>
+    <Box
+      component='canvas'
+      ref={canvas}
+      role='img'
+      aria-label='Azimuth and altitude grid. North 180 at top, east 90 at left, zenith at center.'
+      sx={{
+        alignSelf: 'center',
+        flexShrink: 0,
+        width: 'min(100%, max(350px, calc((100vh - 480px) * 1.0965)))',
+        height: 'auto',
+        aspectRatio: `${width} / ${height}`,
+        bgcolor: 'white',
+      }}
+    />
   );
 }

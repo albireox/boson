@@ -175,11 +175,14 @@ const ElectronAPI = {
     saveCommands(text: string, saveAs: boolean): Promise<string | null> {
       return ipcRenderer.invoke('scripts:save-commands', text, saveAs);
     },
-    createPointingData(name: string, header: string): Promise<string | null> {
-      return ipcRenderer.invoke('scripts:create-pointing-data', name, header);
+    pointingGrids(): Promise<{ files: { name: string; text: string }[]; warnings: string[] }> {
+      return ipcRenderer.invoke('scripts:pointing-grids');
     },
-    appendPointingData(row: string): Promise<void> {
-      return ipcRenderer.invoke('scripts:append-pointing-data', row);
+    createPointingData(date: string, header: string, simulation: boolean): Promise<string> {
+      return ipcRenderer.invoke('scripts:create-pointing-data', date, header, simulation);
+    },
+    appendPointingData(row: string, entry: number, star: number): Promise<string> {
+      return ipcRenderer.invoke('scripts:append-pointing-data', row, entry, star);
     },
   },
 };

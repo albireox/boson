@@ -24,11 +24,15 @@ import {
   CommandStatus,
   ConnectionStatus,
   Keyword,
+  pointingKeywords,
   ReplyCode,
   ReplyCodeReverseMap,
 } from './types';
 
+const pointingNames = new Map(pointingKeywords.map((key) => [key.toLowerCase(), key]));
+
 export class TronConnection {
+  private guideProbes = new Map<number, Keyword>();
   private connectionStatus: ConnectionStatus = ConnectionStatus.Disconnected;
 
   private commands: Map<number, Command> = new Map();
@@ -69,7 +73,10 @@ export class TronConnection {
   constructor() {
     this.maxLogMessages = store.get('maxLogMessages') ?? 50000;
 
+    let pendingLine = '';
+    this.client.setEncoding('utf8');
     this.client.on('connect', () => {
+      pendingLine = '';
       this.status = ConnectionStatus.Connected;
       log.info(`Connected to ${this.host}:${this.port}.`);
       if (this.isConnected()) this.lastConnected = new Date();
@@ -84,9 +91,13 @@ export class TronConnection {
       this.markKeywordsNotCurrent();
       this.status = ConnectionStatus.Disconnected;
     });
-    this.client.on('data', (buffer: Buffer) =>
-      this.parseData(buffer.toString())
-    );
+    this.client.on('data', (chunk: string) => {
+      // TCP can split a keyword anywhere, including between two coordinates.
+      const data = pendingLine + chunk;
+      const end = Math.max(data.lastIndexOf('\n'), data.lastIndexOf('\r')) + 1;
+      pendingLine = data.slice(end);
+      if (end > 0) this.parseData(data.slice(0, end));
+    });
 
     this.initialiseKeywords();
 
@@ -98,10 +109,12 @@ export class TronConnection {
     const { trackAll, trackLast } = keywords;
 
     trackLast.forEach((keyword) => this.trackedKeywords.set(keyword, null));
+    pointingKeywords.forEach((keyword) => this.trackedKeywords.set(keyword, null));
     trackAll.forEach((keyword) => this.trackedKeywordsAll.set(keyword, []));
   }
 
   private markKeywordsNotCurrent() {
+    this.guideProbes.clear();
     this.trackedKeywords.forEach((keyword, name) => {
       if (!keyword) return;
   
@@ -526,6 +539,18 @@ export class TronConnection {
 
     keywords.forEach((key, idx) => {
       const trackedKeyword = this.trackedKeywords.get(key);
+      // Replay the complete instrument report to a newly opened window without
+      // querying actors or replaying probe 1 to already subscribed windows.
+      if (key === 'tcc.GProbeInfo' && this.guideProbes.size) {
+        for (const probe of this.guideProbes.values()) {
+          sender.send('tron-keywords', key, probe);
+        }
+        return;
+      }
+      if (!getKeys && pointingKeywords.includes(key) && trackedKeyword?.isCurrent) {
+        sender.send('tron-keywords', key, trackedKeyword);
+        return;
+      }
       if (!trackedKeyword) {
         this.trackedKeywords.set(key, null);
         untracked.push(keywords[idx]);
@@ -612,7 +637,22 @@ export class TronConnection {
   processReply(reply: Reply) {
     reply.keywords.forEach((keyword) => {
       const name = `${reply.sender}.${keyword.name}`;
-      this.emitKeyword(name, keyword);
+      const canonical = pointingNames.get(name.replace(/^keys_/, '').toLowerCase());
+      if (!canonical) {
+        this.emitKeyword(name, keyword);
+        return;
+      }
+      const normalized = { ...keyword, name: canonical.slice(4) };
+      if (canonical === 'tcc.GProbeInfo') {
+        const [number] = keyword.values;
+        if (number === 1 || !keyword.isCurrent) this.guideProbes.clear();
+        if (keyword.isCurrent && typeof number === 'number') {
+          this.guideProbes.set(number, normalized);
+        }
+      }
+      const channel = name.startsWith('keys_') ? `keys_${canonical}` : canonical;
+      this.emitKeyword(channel, normalized);
+      if (name !== channel) this.emitKeyword(name, keyword);
     });
   }
 }

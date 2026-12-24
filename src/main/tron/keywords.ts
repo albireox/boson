@@ -63,33 +63,27 @@ export default function parseLine(
         let key: string;
         let values: string;
 
-        const kwMatched = kw.trim().match(/(?<key>\w+)=(?<values>.+)/);
+        const kwMatched = kw.trim().match(/^(?<key>\w+)\s*=(?<values>.*)$/);
         if (!kwMatched || !kwMatched.groups) {
           // Case where the keyword does not have a value (e.g. loggedIn).
-          key = kw;
+          key = kw.trim();
           values = '';
         } else {
           key = kwMatched.groups.key;
           values = kwMatched.groups.values;
         }
 
-        // Select all groups split by , except when the comma is inside quotes,
-        // but be careful about strings that contain quotes as a single
-        // character (yes, it's messy). This regex seems to produce empty
-        // matches so filter out undefined values.
-        const rawValues = values
-          .split(/(?!\B(")[^(")]*),(?![^(")]*(")\B)/)
-          .filter((x) => x !== undefined);
+        // A missing field still occupies a position in an actor's reply.
+        // A bare keyword has no fields, whereas "key=" has one empty field.
+        const rawValues = kwMatched
+          ? values.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
+          : [];
 
         const keyword: Keyword = {
           name: key,
           sender: lineMatched.groups?.sender,
           commander: lineMatched.groups?.commander,
-          values: rawValues
-            .map((value) => {
-              return evaluateKeyword(value);
-            })
-            .filter((x) => x !== undefined),
+          values: rawValues.map((value) => evaluateKeyword(value.trim())),
         
           isCurrent: true,
           isGenuine: true,

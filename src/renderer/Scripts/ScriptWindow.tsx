@@ -20,7 +20,8 @@ export default function ScriptWindow({
   resumeDisabled,
   children,
 }: Props) {
-  const { connected, state, message, error, togglePause, cancel } = runner;
+  const { connected, simulation, state, message, error, togglePause, cancel } = runner;
+  const ready = simulation || connected;
   const active = state !== 'idle';
 
   return (
@@ -34,8 +35,8 @@ export default function ScriptWindow({
       </Stack>
       <Stack component='footer' spacing={1} sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
         <Stack direction='row' spacing={1}>
-          <Button variant='contained' onClick={start} disabled={active || !connected || startDisabled}>
-            Start
+          <Button variant='contained' onClick={start} disabled={active || !ready || startDisabled}>
+            {simulation ? 'Start simulation' : 'Start'}
           </Button>
           <Button variant='outlined' onClick={togglePause} disabled={
             !active || state === 'cancelling' || (state === 'paused' && resumeDisabled)
@@ -50,7 +51,7 @@ export default function ScriptWindow({
           {error ? <Alert severity='error'>{message}</Alert> : (
             <Typography variant='body2' sx={{ overflowWrap: 'anywhere' }}>
               {state === 'paused' ? 'Paused · ' : ''}
-              {!connected && message === 'Ready' ? 'Connect to the hub to run scripts.' : message}
+              {!ready && message === 'Ready' ? 'Connect to the hub to run scripts.' : message}
             </Typography>
           )}
         </Box>
