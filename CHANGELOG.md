@@ -43,6 +43,7 @@
   - The status window did not show the hour angle at LCO.
 - [#44](https://github.com/albireox/boson/pull/44): The status, mirror status, and collimate windows did not show the values of the telescope at LCO.
 - [#45](https://github.com/albireox/boson/pull/45): The log sometimes hid the last line, or stopped scrolling when it was at the bottom. Now it only stops if the user scrolls up, and sending a command always goes to the bottom.
+- The menus that open when the pointer is over a button, such as the list of actors in the log window, do not close while moving the pointer to them.
 
 ### ⚙️ Engineering
 
