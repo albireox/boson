@@ -16,6 +16,7 @@ use serde_json::Value;
 use tokio::runtime::Handle;
 use tokio::sync::oneshot;
 use tokio::task::AbortHandle;
+use tokio::time::Instant;
 
 use super::keywords::{Keyword, KeywordTracker, split_name};
 use super::session::{ConnectError, Replies, Session};
@@ -24,8 +25,9 @@ use super::types::{
     Reply, ReplyCode, is_commander,
 };
 
-/// Replies are sent to the application in batches, at most this often.
-const FLUSH_INTERVAL: Duration = Duration::from_millis(200);
+/// Replies are sent to the application in batches, at most this often. The first one after
+/// a pause is sent immediately.
+const FLUSH_INTERVAL: Duration = Duration::from_millis(50);
 /// Delay before each attempt to reconnect, in seconds. The last one is repeated.
 const RETRY_DELAYS: [u64; 4] = [1, 2, 5, 10];
 
@@ -77,6 +79,8 @@ struct ReplyLog {
     next_id: u64,
     /// How many of the last replies have not been sent to the application.
     unsent: usize,
+    /// When the next batch can be sent.
+    next_flush: Instant,
 }
 
 impl Client {
@@ -97,6 +101,7 @@ impl Client {
                 max_replies: max_replies.max(1),
                 next_id: 1,
                 unsent: 0,
+                next_flush: Instant::now(),
             }),
             keywords: Mutex::default(),
         }))
@@ -448,10 +453,12 @@ impl Client {
 
     /// Adds a reply to the log, assigning its ID, and schedules sending it.
     fn add_reply(&self, reply: Reply) {
-        if lock(&self.0.log).push(reply) {
+        let mut log = lock(&self.0.log);
+        if log.push(reply) {
+            let next_flush = log.next_flush;
             let client = self.clone();
             self.0.runtime.spawn(async move {
-                tokio::time::sleep(FLUSH_INTERVAL).await;
+                tokio::time::sleep_until(next_flush).await;
                 let replies = lock(&client.0.log).take_unsent();
                 if !replies.is_empty() {
                     (client.0.handler)(Event::Replies(replies));
@@ -482,6 +489,7 @@ impl ReplyLog {
     fn take_unsent(&mut self) -> Vec<Reply> {
         let start = self.replies.len().saturating_sub(self.unsent);
         self.unsent = 0;
+        self.next_flush = Instant::now() + FLUSH_INTERVAL;
         self.replies.range(start..).cloned().collect()
     }
 }
@@ -554,12 +562,17 @@ mod tests {
             max_replies: 3,
             next_id: 1,
             unsent: 0,
+            next_flush: Instant::now(),
         };
+        let start = Instant::now();
         assert!(log.push(reply()));
         assert!(!log.push(reply()));
 
         let ids = |replies: Vec<Reply>| replies.iter().map(|r| r.id).collect::<Vec<_>>();
+        assert!(log.next_flush <= start);
         assert_eq!(ids(log.take_unsent()), [1, 2]);
+        // The next ones have to wait.
+        assert!(log.next_flush >= start + FLUSH_INTERVAL);
         assert_eq!(ids(log.take_unsent()), [0u64; 0]);
 
         for _ in 0..5 {

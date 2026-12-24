@@ -98,8 +98,9 @@ export default function CommandInput(props: CommandInputProps) {
         setValue((current) => current || command);
       });
       setHistoryIndex(0);
+      viewportRef?.current?.gotoBottom();
     },
-    [history]
+    [history, viewportRef]
   );
 
   const handleCommand = React.useCallback(() => {
