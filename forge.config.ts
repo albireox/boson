@@ -14,7 +14,7 @@ const config: ForgeConfig = {
   packagerConfig: {
     icon: 'public/icon',
     asar: true,
-    extraResource: ['resources/sounds'],
+    extraResource: ['resources/sounds', 'src/renderer/Scripts/grids'],
     osxSign: {
       optionsForFile: () => {
         return {

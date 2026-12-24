@@ -19,6 +19,8 @@ import { Alerts } from './Alerts';
 import { Boss } from './Boss';
 import { BossMonitor } from './BossMonitor';
 import { Apogee } from './APOGEE';
+import CommandScript from './Scripts/CommandScript';
+import PointingData from './Scripts/PointingData';
 
 export type ColorModeValues = 'bright' | 'dark' | 'system';
 
@@ -184,6 +186,15 @@ export default function App() {
       break;
     case 'apogee':
       view = <Apogee />
+      break;
+    case 'run_commands':
+      view = <CommandScript />;
+      break;
+    case 'loop_commands':
+      view = <CommandScript loop />;
+      break;
+    case 'pointing_data':
+      view = <PointingData />;
       break;
     default:
       view = null;

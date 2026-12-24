@@ -15,7 +15,7 @@ import './imessage.css';
 import Input from './Input';
 
 export interface MessageType {
-  date: Date;
+  timestamp: string;
   user: string;
   message: string;
   first: boolean;
@@ -34,11 +34,11 @@ export default function Chat() {
 
   const addMessage = React.useCallback(
     (key: Keyword) => {
-      const [dateStr, message] = key.values;
+      const [timestamp, message] = key.values;
       const user = (key.commander ?? '?').split('.').slice(-1)[0];
 
       const newMessage: MessageType = {
-        date: new Date(dateStr),
+        timestamp: typeof timestamp === 'string' ? timestamp.replace(/^"(.*)"$/, '$1') : '',
         user,
         message,
         first: true,
@@ -129,7 +129,7 @@ export default function Chat() {
           overflow='scroll'
         >
           {Array.from(messages)
-            .sort((a, b) => b.date.getTime() - a.date.getTime())
+            .reverse()
             .map((message, index) => (
               <Bubble key={index} data={message} />
             ))}

@@ -82,6 +82,24 @@
     },
     "apogee" : {
       "resizable": true
+    },
+    "run_commands": {
+      "width": 660,
+      "height": 570,
+      "minWidth": 440,
+      "minHeight": 420
+    },
+    "loop_commands": {
+      "width": 660,
+      "height": 640,
+      "minWidth": 440,
+      "minHeight": 470
+    },
+    "pointing_data": {
+      "width": 700,
+      "height": 820,
+      "minWidth": 500,
+      "minHeight": 560
     }
 
   },

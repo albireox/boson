@@ -7,6 +7,8 @@
 
 import { exec } from 'child_process';
 import { randomUUID } from 'crypto';
+import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import {
   app,
   BrowserWindow,
@@ -15,6 +17,7 @@ import {
   MessageBoxOptions,
   safeStorage,
   shell,
+  WebContents,
 } from 'electron';
 import { promisify } from 'util';
 import { createWindow } from './main';
@@ -235,5 +238,99 @@ export default function loadEvents() {
       filters: [{ name: 'Sounds', extensions: ['wav', 'mp3'] }],
     });
     return selection;
+  });
+
+  const commandFiles = new WeakMap<WebContents, string>();
+  const pointingFiles = new WeakMap<WebContents, { path: string; simulation: boolean }>();
+
+  ipcMain.handle('scripts:open', async ({ sender }, kind: 'commands' | 'grid') => {
+    const parent = BrowserWindow.fromWebContents(sender);
+    if (!parent || (kind !== 'commands' && kind !== 'grid')) return null;
+    const selection = await dialog.showOpenDialog(parent, {
+      title: kind === 'commands' ? 'Open command file' : 'Open azimuth/altitude grid',
+      properties: ['openFile'],
+    });
+    if (selection.canceled) return null;
+    const [path] = selection.filePaths;
+    const text = await readFile(path, 'utf8');
+    if (kind === 'commands') commandFiles.set(sender, path);
+    return { path, text };
+  });
+
+  ipcMain.handle('scripts:save-commands', async ({ sender }, text: string, saveAs: boolean) => {
+    const parent = BrowserWindow.fromWebContents(sender);
+    if (!parent) return null;
+    let path = commandFiles.get(sender);
+    if (!path || saveAs) {
+      const selection = await dialog.showSaveDialog(parent, {
+        title: 'Save command file',
+        defaultPath: path,
+      });
+      if (selection.canceled || !selection.filePath) return null;
+      path = selection.filePath;
+    }
+    await writeFile(path, text, 'utf8');
+    commandFiles.set(sender, path);
+    return path;
+  });
+
+  ipcMain.handle('scripts:pointing-grids', async () => {
+    const roots = [app.getPath('appData')];
+    if (process.platform === 'darwin') roots.push('/Library/Application Support');
+    else if (process.platform === 'win32') {
+      if (process.env.ProgramData) roots.push(process.env.ProgramData);
+    } else roots.push(app.getPath('home'), app.getAppPath());
+
+    const builtIn = app.isPackaged
+      ? join(process.resourcesPath, 'grids')
+      : join(app.getAppPath(), 'src', 'renderer', 'Scripts', 'grids');
+    const directories = [builtIn, ...roots.map((root) => join(root, 'STUIAdditions', 'Grids'))];
+    const grids = new Map<string, string>();
+    const warnings: string[] = [];
+    for (const directory of new Set(directories)) {
+      try {
+        const entries = await readdir(directory, { withFileTypes: true });
+        for (const entry of entries) {
+          if (!entry.isFile() || !entry.name.endsWith('.dat')) continue;
+          const path = join(directory, entry.name);
+          try {
+            grids.set(entry.name.slice(0, -4), await readFile(path, 'utf8'));
+          } catch (error) {
+            warnings.push(`Cannot read grid ${path}: ${(error as Error).message}`);
+          }
+        }
+      } catch (error) {
+        if (directory === builtIn || (error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          warnings.push(`Cannot list ${directory}: ${(error as Error).message}`);
+        }
+      }
+    }
+    return { files: [...grids].map(([name, text]) => ({ name, text })), warnings };
+  });
+
+  ipcMain.handle('scripts:create-pointing-data', async ({ sender }, date: string, header: string, simulation: boolean) => {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d$/.test(date)) {
+      throw new Error('Invalid pointing data timestamp.');
+    }
+    const directory = join(app.getPath('documents'), 'ptdata');
+    await mkdir(directory, { recursive: true });
+    const stamp = process.platform === 'win32' ? date.replace(/:/g, '-') : date;
+    const prefix = simulation ? 'ptdata_debug' : 'ptdata';
+    const path = join(directory, `${prefix}_${stamp}.dat`);
+    await writeFile(path, header, { flag: 'wx' });
+    pointingFiles.set(sender, { path, simulation });
+    return path;
+  });
+
+  ipcMain.handle('scripts:append-pointing-data', async ({ sender }, row: string, entry: number, star: number) => {
+    const file = pointingFiles.get(sender);
+    if (!file) throw new Error('No active pointing data file.');
+    // Read the current object at write time, after the last correction.
+    const keyword = tron.trackedKeywords.get('tcc.ObjName');
+    const current = keyword?.isCurrent ? keyword.values[0] : undefined;
+    const name = file.simulation ? 'Simulation' : String(current ?? '?').replace(/[\r\n]/g, ' ');
+    const id = `entry ${entry} star ${star} ${name}`;
+    await appendFile(file.path, `${row}  ! ${id}\n`, 'utf8');
+    return id;
   });
 }
