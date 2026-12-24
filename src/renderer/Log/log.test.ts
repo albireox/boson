@@ -20,6 +20,7 @@ function makeReply(id: number, reply: Partial<Reply> = {}): Reply {
     code: 'i',
     internal: false,
     mine: false,
+    keywords: { n: [id] },
     text: `.hal hal i n=${id}`,
     ...reply,
   };

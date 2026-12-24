@@ -10,7 +10,7 @@
 use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItemBuilder, SubmenuBuilder};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
-use crate::amqp::Client;
+use crate::connection::Client;
 use crate::{CLEAR_REPLIES_EVENT, windows};
 
 const PREFERENCES: &str = "preferences";

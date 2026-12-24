@@ -5,7 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-// Types exchanged with the backend. See src-tauri/src/amqp/types.rs.
+// Types exchanged with the backend. See src-tauri/src/connection/types.rs.
 
 export type ConnectionState =
   | 'disconnected'
@@ -27,29 +27,40 @@ export interface ConnectionStatus {
   message: string | null;
 }
 
+export type ServerType = 'rabbitmq' | 'tron';
+
 export interface ConnectionSettings {
+  serverType: ServerType;
   observatory: string;
   user: string;
   host: string;
   port: number;
+  /** Only for RabbitMQ. */
   virtualHost: string;
+  /** Only for RabbitMQ. */
   exchange: string;
+  /** Account in the hub. Only for Tron. */
+  program: string;
 }
 
-/** CLU message codes, and `s` for the commands sent by boson. */
+/** CLU and Tron message codes, and `s` for the commands sent by boson. */
 export type ReplyCode = 's' | '>' | 'd' | 'i' | 'w' | 'e' | '!' | 'f' | ':';
 
+/** A reply from an actor. It does not depend on the type of server. */
 export interface Reply {
   /** Increases with each reply. */
   id: number;
   /** UNIX time, in milliseconds, at which boson received the reply. */
   date: number;
   sender: string;
+  /** Unique among the commands of all the users. */
   commandId: string | null;
   code: ReplyCode;
   internal: boolean;
   /** Whether it is about a command sent by this instance of boson. */
   mine: boolean;
+  /** The values of each keyword. Empty if the keyword does not have a value. */
+  keywords: Record<string, unknown[]>;
   text: string;
 }
 

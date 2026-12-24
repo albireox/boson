@@ -1,0 +1,118 @@
+/*
+ *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
+ *  @Date: 2026-12-23
+ *  @Filename: session.rs
+ *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
+ */
+
+//! A single connection to a server of any type.
+
+use anyhow::Result;
+
+use super::types::{ActorReply, ConnectionSettings, Server};
+use super::{amqp, tron};
+
+#[derive(Debug)]
+pub enum ConnectError {
+    /// The server rejected the login. Includes the reason, for the user.
+    Authentication(String),
+    Other(anyhow::Error),
+}
+
+impl<E: Into<anyhow::Error>> From<E> for ConnectError {
+    fn from(error: E) -> Self {
+        Self::Other(error.into())
+    }
+}
+
+/// An open connection, used to send commands. The connection is closed when this is
+/// dropped.
+pub enum Session {
+    Amqp(Box<amqp::Session>),
+    Tron(tron::Session),
+}
+
+/// The replies received by a [`Session`].
+pub enum Replies {
+    Amqp(amqp::Replies),
+    Tron(tron::Replies),
+}
+
+impl Session {
+    /// Connects and logs in.
+    pub async fn open(
+        settings: &ConnectionSettings,
+        password: &str,
+    ) -> Result<(Self, Replies), ConnectError> {
+        Ok(match &settings.server {
+            Server::RabbitMq {
+                virtual_host,
+                exchange,
+            } => {
+                let (session, replies) =
+                    amqp::Session::open(settings, virtual_host, exchange, password).await?;
+                (
+                    Self::Amqp(Box::new(session)),
+                    Replies::Amqp(replies),
+                )
+            }
+            Server::Tron { program } => {
+                let (session, replies) = tron::Session::open(settings, program, password).await?;
+                (Self::Tron(session), Replies::Tron(replies))
+            }
+        })
+    }
+
+    /// Unique name of this client in the server.
+    pub fn name(&self) -> &str {
+        match self {
+            Self::Amqp(session) => &session.name,
+            Self::Tron(session) => &session.name,
+        }
+    }
+
+    /// The user to show in the status. The hub can change the one that we asked for.
+    pub fn user<'a>(&'a self, settings: &'a ConnectionSettings) -> &'a str {
+        match self {
+            Self::Amqp(_) => &settings.user,
+            Self::Tron(session) => &session.name,
+        }
+    }
+
+    /// The identifiers of a new command: its commander, and the command itself.
+    pub fn new_command(&self, actor: &str) -> (String, String) {
+        match self {
+            Self::Amqp(session) => session.new_command(actor),
+            Self::Tron(session) => session.new_command(),
+        }
+    }
+
+    /// Sends a command. The error is a message for the user.
+    pub async fn send(
+        &self,
+        actor: &str,
+        command_string: &str,
+        command_id: &str,
+        commander_id: &str,
+    ) -> Result<(), String> {
+        match self {
+            Self::Amqp(session) => {
+                session
+                    .publish(actor, command_string, command_id, commander_id)
+                    .await
+            }
+            Self::Tron(session) => session.send(actor, command_string, command_id).await,
+        }
+    }
+}
+
+impl Replies {
+    /// Waits for the next valid reply. The error is the reason why the connection was
+    /// lost.
+    pub async fn next(&mut self) -> Result<ActorReply, String> {
+        match self {
+            Self::Amqp(replies) => replies.next().await,
+            Self::Tron(replies) => replies.next().await,
+        }
+    }
+}

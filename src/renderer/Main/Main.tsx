@@ -78,7 +78,9 @@ export default function Main() {
       </Box>
       <LoginDialog
         open={showLogin}
-        failed={state === 'authenticationFailed'}
+        failure={
+          status?.state === 'authenticationFailed' ? status.message : null
+        }
         onClose={() => setShowLogin(false)}
       />
       <WarningSnackbar

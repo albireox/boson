@@ -5,11 +5,14 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-//! Types shared between the AMQP client and the front-end.
+//! Types shared by all the types of servers and the front-end.
+
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
-/// Parameters used to connect to the broker.
+/// Parameters used to connect to the server.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConnectionSettings {
@@ -17,8 +20,26 @@ pub struct ConnectionSettings {
     pub user: String,
     pub host: String,
     pub port: u16,
-    pub virtual_host: String,
-    pub exchange: String,
+    #[serde(flatten)]
+    pub server: Server,
+}
+
+/// The type of server, with the parameters that only it uses.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(tag = "serverType", rename_all_fields = "camelCase")]
+pub enum Server {
+    /// The exchange used by the CLU actors.
+    #[serde(rename = "rabbitmq")]
+    RabbitMq {
+        virtual_host: String,
+        exchange: String,
+    },
+    #[serde(rename = "tron")]
+    Tron {
+        /// The account in the hub. The user is only a name to identify who sends the
+        /// commands.
+        program: String,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
@@ -32,7 +53,7 @@ pub enum ConnectionState {
     Reconnecting,
     /// There is no username or password for this connection.
     LoginRequired,
-    /// The broker rejected the username or password.
+    /// The server rejected the login.
     AuthenticationFailed,
 }
 
@@ -69,7 +90,7 @@ impl ConnectionStatus {
     }
 }
 
-/// Message codes. See `clu.base.MessageCode`.
+/// Message codes. See `clu.base.MessageCode`. Tron uses the same ones.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub enum ReplyCode {
     /// boson has sent a command. Only used by boson, never received from an actor.
@@ -120,7 +141,58 @@ impl ReplyCode {
     }
 }
 
-/// A message to be displayed in the log.
+/// The keywords in a reply. The values are always a list, which is empty if the keyword
+/// does not have a value.
+pub type Keywords = BTreeMap<String, Vec<Value>>;
+
+/// Converts the values of a keyword to the form that they must have in [`Keywords`].
+///
+/// This hides the differences between servers. Tron does not distinguish between a value
+/// and a list with one element, or between a keyword without value and a null one.
+pub fn keyword_values(values: Vec<Value>) -> Vec<Value> {
+    match values.as_slice() {
+        [Value::Null] => Vec::new(),
+        _ => values,
+    }
+}
+
+/// Whether `commander_id` is the client `name`, or something acting on its behalf.
+pub fn is_commander(name: &str, commander_id: &str) -> bool {
+    commander_id
+        .strip_prefix(name)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+}
+
+/// A reply from an actor, as received by a session.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ActorReply {
+    pub sender: String,
+    /// Who sent the command. Missing if this is not a reply to a command.
+    pub commander_id: Option<String>,
+    /// Unique among all the commands, regardless of who sent them.
+    pub command_id: Option<String>,
+    pub code: ReplyCode,
+    pub internal: bool,
+    pub keywords: Keywords,
+    /// The text to show.
+    pub text: String,
+}
+
+impl ActorReply {
+    /// Formats a reply as `<commander> <sender> <code> <body>`. The commander of the
+    /// messages that are not a reply to a command is `.<actor>`.
+    pub fn format_text(commander: &str, sender: &str, code: ReplyCode, body: &str) -> String {
+        let code = match serde_json::to_value(code) {
+            Ok(Value::String(code)) => code,
+            _ => String::new(),
+        };
+        format!("{commander} {sender} {code} {body}")
+            .trim_end()
+            .to_string()
+    }
+}
+
+/// A reply sent to the front-end.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Reply {
@@ -134,6 +206,7 @@ pub struct Reply {
     pub internal: bool,
     /// Whether this is a reply to a command sent by this instance of boson.
     pub mine: bool,
+    pub keywords: Keywords,
     /// The text to show.
     pub text: String,
 }
@@ -147,4 +220,39 @@ pub struct CommandResult {
     /// Why the command failed, if boson knows. Failures reported by the actor are
     /// in its replies.
     pub error: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn reads_settings_of_each_server() {
+        let settings = |server_type: &str| {
+            serde_json::from_value::<ConnectionSettings>(json!({
+                "name": "Profile", "observatory": "APO", "user": "me", "host": "localhost",
+                "port": 1, "serverType": server_type, "program": "apo", "virtualHost": "/",
+                "exchange": "sdss_exchange",
+            }))
+        };
+        assert!(matches!(
+            settings("tron").unwrap().server,
+            Server::Tron { program } if program == "apo"
+        ));
+        assert!(matches!(
+            settings("rabbitmq").unwrap().server,
+            Server::RabbitMq { virtual_host, .. } if virtual_host == "/"
+        ));
+        assert!(settings("other").is_err());
+    }
+
+    #[test]
+    fn recognises_commanders() {
+        assert!(is_commander("APO.Jose", "APO.Jose"));
+        assert!(is_commander("APO.Jose", "APO.Jose.hal"));
+        assert!(!is_commander("APO.Jose", "APO.Jose_2"));
+        assert!(!is_commander("APO.Jose", "APO"));
+    }
 }

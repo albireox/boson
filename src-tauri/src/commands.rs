@@ -12,7 +12,7 @@ use serde::{Serialize, Serializer};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, EventTarget, Manager, State, WebviewWindow};
 
-use crate::amqp::{Client, CommandResult, ConnectionSettings, ConnectionStatus, Reply};
+use crate::connection::{Client, CommandResult, ConnectionSettings, ConnectionStatus, Reply};
 use crate::secrets::Secrets;
 use crate::store::Store;
 use crate::{STORE_CHANGED_EVENT, windows};

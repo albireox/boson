@@ -12,17 +12,15 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
-use futures_util::StreamExt;
-use lapin::Consumer;
+use serde_json::Value;
 use tokio::runtime::Handle;
 use tokio::sync::oneshot;
 use tokio::task::AbortHandle;
-use uuid::Uuid;
 
-use super::message::ActorReply;
-use super::session::{ConnectError, ReplyDelivery, Session};
+use super::session::{ConnectError, Replies, Session};
 use super::types::{
-    CommandResult, ConnectionSettings, ConnectionState, ConnectionStatus, Reply, ReplyCode,
+    ActorReply, CommandResult, ConnectionSettings, ConnectionState, ConnectionStatus, Keywords,
+    Reply, ReplyCode, is_commander,
 };
 
 /// Replies are sent to the application in batches, at most this often.
@@ -39,7 +37,7 @@ pub enum Event {
 
 type EventHandler = Box<dyn Fn(Event) + Send + Sync>;
 
-/// A client for the SDSS exchange. Cheap to clone.
+/// A client for any type of server. Cheap to clone.
 #[derive(Clone)]
 pub struct Client(Arc<Inner>);
 
@@ -106,10 +104,10 @@ impl Client {
         log.unsent = 0;
     }
 
-    /// Connects to the broker, replacing the current connection. Returns immediately.
+    /// Connects to the server, replacing the current connection. Returns immediately.
     ///
     /// Keeps trying until it connects, and reconnects if the connection is lost, except
-    /// if the broker rejects the login. Without a user or password only sets the state
+    /// if the server rejects the login. Without a user or password only sets the state
     /// to [`ConnectionState::LoginRequired`].
     pub fn connect(&self, settings: ConnectionSettings, password: Option<String>) {
         let password = password.filter(|p| !p.is_empty() && !settings.user.is_empty());
@@ -150,8 +148,7 @@ impl Client {
             .clone()
             .context("boson is not connected")?;
 
-        let command_id = Uuid::new_v4().to_string();
-        let commander_id = format!("{}.{actor}", session.name);
+        let (commander_id, command_id) = session.new_command(actor);
 
         let (sender, receiver) = oneshot::channel();
         lock(&self.0.pending).insert(command_id.clone(), sender);
@@ -166,11 +163,12 @@ impl Client {
             &command_id,
             actor,
             ReplyCode::Sent,
+            Keywords::new(),
             format!("{commander_id} CmdSent {actor} {command_string}"),
         );
 
         if let Err(error) = session
-            .publish(actor, command_string, &command_id, &commander_id)
+            .send(actor, command_string, &command_id, &commander_id)
             .await
         {
             self.fail_command(&command_id, actor, &commander_id, error);
@@ -236,26 +234,26 @@ impl Client {
             log::info!("Connecting to {address} as {}.", settings.user);
 
             let message = match Session::open(&settings, &password).await {
-                Ok((session, consumer)) => {
-                    log::info!("Connected to {address} as {}.", session.name);
+                Ok((session, replies)) => {
+                    log::info!("Connected to {address} as {}.", session.name());
                     attempt = 0;
 
-                    let commander_prefix = format!("{}.", session.name);
+                    let name = session.name().to_string();
                     let mut connected = status(ConnectionState::Connected);
+                    connected.user = session.user(&settings).to_string();
                     connected.connected_at = Some(now());
                     if !self.set_status(generation, connected, Some(session)) {
                         return;
                     }
 
-                    self.process_replies(consumer, &commander_prefix).await
+                    self.process_replies(replies, &name).await
                 }
-                Err(ConnectError::Authentication) => {
+                Err(ConnectError::Authentication(reason)) => {
                     log::error!(
-                        "{address} rejected the login of {}.",
+                        "{address} rejected the login of {}: {reason}",
                         settings.user
                     );
-                    let failed = status(ConnectionState::AuthenticationFailed)
-                        .with_message("Invalid username or password");
+                    let failed = status(ConnectionState::AuthenticationFailed).with_message(reason);
                     self.set_status(generation, failed, None);
                     return;
                 }
@@ -275,29 +273,16 @@ impl Client {
     }
 
     /// Processes replies until the connection is lost. Returns the reason.
-    async fn process_replies(&self, mut consumer: Consumer, commander_prefix: &str) -> String {
-        while let Some(delivery) = consumer.next().await {
-            let delivery: ReplyDelivery = delivery;
-            match delivery {
-                Ok(delivery) => match ActorReply::parse(&delivery.properties, &delivery.data) {
-                    Ok(reply) => self.handle_reply(reply, commander_prefix),
-                    Err(error) => log::warn!(
-                        "Ignoring invalid message with routing key {}: {error:#}",
-                        delivery.routing_key
-                    ),
-                },
-                Err(error) => return format!("lost the connection: {error}"),
+    async fn process_replies(&self, mut replies: Replies, name: &str) -> String {
+        loop {
+            match replies.next().await {
+                Ok(reply) => self.handle_reply(reply, name),
+                Err(reason) => return reason,
             }
         }
-        "the broker stopped sending replies".into()
     }
 
-    fn handle_reply(&self, reply: ActorReply, commander_prefix: &str) {
-        let text = reply.text();
-        let mine = reply
-            .commander_id
-            .is_some_and(|id| id.starts_with(commander_prefix));
-
+    fn handle_reply(&self, reply: ActorReply, name: &str) {
         self.add_reply(Reply {
             id: 0,
             date: now(),
@@ -305,8 +290,11 @@ impl Client {
             command_id: reply.command_id.clone(),
             code: reply.code,
             internal: reply.internal,
-            mine,
-            text,
+            mine: reply
+                .commander_id
+                .is_some_and(|commander_id| is_commander(name, &commander_id)),
+            keywords: reply.keywords,
+            text: reply.text,
         });
 
         if reply.code.is_final()
@@ -326,11 +314,12 @@ impl Client {
         let Some(sender) = lock(&self.0.pending).remove(command_id) else {
             return;
         };
-        let message = serde_json::Value::from(error.as_str());
+        let message = Value::from(error.as_str());
         self.log_command(
             command_id,
             actor,
             ReplyCode::Failed,
+            Keywords::from([("error".into(), vec![message.clone()])]),
             format!("{commander_id} {actor} f error={message}"),
         );
         let _ = sender.send(CommandResult {
@@ -341,7 +330,14 @@ impl Client {
     }
 
     /// Adds to the log a message about one of our commands that comes from boson.
-    fn log_command(&self, command_id: &str, actor: &str, code: ReplyCode, text: String) {
+    fn log_command(
+        &self,
+        command_id: &str,
+        actor: &str,
+        code: ReplyCode,
+        keywords: Keywords,
+        text: String,
+    ) {
         self.add_reply(Reply {
             id: 0,
             date: now(),
@@ -350,6 +346,7 @@ impl Client {
             code,
             internal: false,
             mine: true,
+            keywords,
             text,
         });
     }
@@ -397,9 +394,14 @@ fn parse_command(command: &str) -> Result<(&str, &str)> {
         .split_once(char::is_whitespace)
         .context("expected an actor and a command")?;
 
-    // The name is part of the routing key, in which dots and wildcards have a meaning.
+    // In RabbitMQ the name is part of the routing key, in which dots and wildcards have a
+    // meaning.
     if actor.contains(['.', '*', '#']) {
         bail!("invalid actor name {actor:?}");
+    }
+    // In Tron it would be a different command.
+    if command_string.contains(['\r', '\n']) {
+        bail!("the command has more than one line");
     }
     Ok((actor, command_string.trim_start()))
 }
@@ -427,6 +429,7 @@ mod tests {
             code: ReplyCode::Info,
             internal: false,
             mine: false,
+            keywords: Keywords::new(),
             text: String::new(),
         }
     }
@@ -441,6 +444,7 @@ mod tests {
         assert!(parse_command("").is_err());
         assert!(parse_command("hal.read status").is_err());
         assert!(parse_command("# status").is_err());
+        assert!(parse_command("tcc status\r\ntcc init").is_err());
     }
 
     #[test]

@@ -20,7 +20,12 @@ import {
 } from '@mui/material';
 import Grid from '@mui/material/Grid';
 import React from 'react';
-import { type ConnectionSettings, connect, setPassword } from 'renderer/api';
+import {
+  type ConnectionSettings,
+  connect,
+  type ServerType,
+  setPassword,
+} from 'renderer/api';
 import { useStore } from 'renderer/hooks';
 import ConnectionProfileCard from '../Components/ConnectionProfileCard';
 import EditProfileDialog from '../Components/EditProfileDialog';
@@ -28,6 +33,11 @@ import Pane from '../Components/Pane';
 import PreferencesFormControlLabel from '../Components/PreferencesFormControlLabel';
 import PreferencesRadioGroup from '../Components/PreferencesRadioGroup';
 import type ProfileType from '../Components/ProfileType';
+import {
+  completeProfile,
+  getNewPort,
+  SERVER_NAMES,
+} from '../Components/profile';
 import TextInput, {
   BaseInputLabel,
   BaseTextInput,
@@ -108,11 +118,19 @@ function ConnectionDetails() {
               <PortInput fullWidth label='Port' param='connection.port' />
             </Grid>
             <Grid size={3}>
-              <TextInput
-                fullWidth
-                label='Virtual host'
-                param='connection.virtualHost'
-              />
+              {connection.serverType === 'tron' ? (
+                <TextInput
+                  fullWidth
+                  label='Program'
+                  param='connection.program'
+                />
+              ) : (
+                <TextInput
+                  fullWidth
+                  label='Virtual host'
+                  param='connection.virtualHost'
+                />
+              )}
             </Grid>
           </Grid>
           <Typography variant='body2' sx={{ color: 'text.secondary', pt: 2 }}>
@@ -138,7 +156,7 @@ function ConnectionDetails() {
 }
 
 function ConnectionProfiles() {
-  const [profiles] = useStore<Record<string, ProfileType>>('profiles');
+  const [profiles] = useStore<Record<string, Partial<ProfileType>>>('profiles');
   const [openNewProfile, setOpenNewProfile] = React.useState<boolean>(false);
 
   return (
@@ -147,7 +165,10 @@ function ConnectionProfiles() {
         <Grid container size={9} spacing={2}>
           {Object.entries(profiles).map(([name, profile]) => (
             <Grid key={name}>
-              <ConnectionProfileCard profile={profile} name={name} />
+              <ConnectionProfileCard
+                profile={completeProfile(profile)}
+                name={name}
+              />
             </Grid>
           ))}
         </Grid>
@@ -167,35 +188,33 @@ function ConnectionProfiles() {
   );
 }
 
-function Observatory() {
-  const [observatory, setObservatory] = useStore<string>(
-    'connection.observatory'
-  );
+interface RadioPaneProps {
+  title: string;
+  /** The values and their labels. */
+  options: Record<string, string>;
+  value: string;
+  onChange: (value: string) => void;
+}
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setObservatory(event.target.value);
-  };
-
+function RadioPane({ title, options, value, onChange }: RadioPaneProps) {
   return (
-    <Pane title='Observatory'>
+    <Pane title={title}>
       <Grid container direction='row'>
         <Grid size={{ xs: 12, sm: 9, md: 9 }}>
           <Stack direction='column'>
             <FormControl fullWidth>
               <PreferencesRadioGroup
-                value={observatory}
-                onChange={handleChange}
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
               >
-                <PreferencesFormControlLabel
-                  value='APO'
-                  control={<Radio />}
-                  label='APO'
-                />
-                <PreferencesFormControlLabel
-                  value='LCO'
-                  control={<Radio />}
-                  label='LCO'
-                />
+                {Object.entries(options).map(([option, label]) => (
+                  <PreferencesFormControlLabel
+                    key={option}
+                    value={option}
+                    control={<Radio />}
+                    label={label}
+                  />
+                ))}
               </PreferencesRadioGroup>
             </FormControl>
             <Divider sx={{ my: 4 }} />
@@ -206,10 +225,47 @@ function Observatory() {
   );
 }
 
+function Observatory() {
+  const [observatory, setObservatory] = useStore<string>(
+    'connection.observatory'
+  );
+
+  return (
+    <RadioPane
+      title='Observatory'
+      options={{ APO: 'APO', LCO: 'LCO' }}
+      value={observatory}
+      onChange={setObservatory}
+    />
+  );
+}
+
+function Server() {
+  const [serverType, setServerType] = useStore<ServerType>(
+    'connection.serverType'
+  );
+  const [port, setPort] = useStore<number>('connection.port');
+
+  const handleChange = (newType: string) => {
+    setPort(getNewPort(port, serverType, newType as ServerType));
+    setServerType(newType as ServerType);
+  };
+
+  return (
+    <RadioPane
+      title='Server'
+      options={SERVER_NAMES}
+      value={serverType}
+      onChange={handleChange}
+    />
+  );
+}
+
 export default function ConnectionPane() {
   return (
     <Stack>
       <Observatory />
+      <Server />
       <ConnectionDetails />
       <ConnectionProfiles />
     </Stack>

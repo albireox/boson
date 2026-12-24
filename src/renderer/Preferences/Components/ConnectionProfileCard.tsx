@@ -21,6 +21,7 @@ import { connect, store } from 'renderer/api';
 import { useStore } from 'renderer/hooks';
 import EditProfileDialog from './EditProfileDialog';
 import type ProfileType from './ProfileType';
+import { SERVER_NAMES } from './profile';
 
 export type ConnectionProfileCartProps = {
   name: string;
@@ -31,7 +32,8 @@ export default function ConnectionProfileCard(
   props: ConnectionProfileCartProps
 ) {
   const { name, profile } = props;
-  const { observatory, user, host, port, virtualHost } = profile;
+  const { serverType, observatory, user, host, port, virtualHost, program } =
+    profile;
 
   const [openEdit, setOpenEdit] = React.useState<boolean>(false);
 
@@ -61,13 +63,16 @@ export default function ConnectionProfileCard(
             )}
           </Stack>
           <Typography sx={{ mb: 1.5, color: 'text.secondary' }}>
-            {observatory}
+            {observatory} ({SERVER_NAMES[serverType]})
           </Typography>
           <Typography variant='body2' noWrap>
-            {user} @ {host}:{port}
+            {user && `${user} @ `}
+            {host}:{port}
           </Typography>
           <Typography variant='body2' noWrap>
-            Virtual host: {virtualHost}
+            {serverType === 'tron'
+              ? `Program: ${program}`
+              : `Virtual host: ${virtualHost}`}
           </Typography>
         </CardContent>
         <CardActions sx={{ justifyContent: 'right' }} disableSpacing>

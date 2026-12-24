@@ -7,14 +7,14 @@
 
 //! Backend of boson, the SDSS observer graphical user interface.
 //!
-//! - [`amqp`]: connection to the SDSS RabbitMQ exchange.
+//! - [`connection`]: connection to the SDSS RabbitMQ exchange or the Tron hub.
 //! - [`store`]: persistent configuration.
 //! - `secrets`: passwords, kept in the system keychain.
 //! - `windows` and `menu`: window management.
 //! - `commands`: functions that the front-end can call.
 
-pub mod amqp;
 mod commands;
+pub mod connection;
 mod menu;
 mod secrets;
 pub mod store;
@@ -24,7 +24,7 @@ use std::sync::atomic::Ordering;
 
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
-use crate::amqp::{Client, Event};
+use crate::connection::{Client, Event};
 use crate::secrets::Secrets;
 use crate::store::Store;
 use crate::windows::Quitting;

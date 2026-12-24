@@ -57,7 +57,7 @@ const STATES: Record<
   connecting: ['Connecting', 'warning'],
   reconnecting: ['Reconnecting', 'warning'],
   loginRequired: ['Login required', 'warning'],
-  authenticationFailed: ['Authentication failed (check password)', 'error'],
+  authenticationFailed: ['Authentication failed', 'error'],
   disconnected: ['Disconnected', 'error'],
 };
 
@@ -88,10 +88,6 @@ export default function MainStatus(props: MainStatusProps) {
     ? [STATES[status.state][0], palette[STATES[status.state][1]][palette.mode]]
     : ['Unknown', palette.text.disabled];
 
-  // The failed login is already explained by the state.
-  const message =
-    status?.state === 'authenticationFailed' ? null : status?.message;
-
   return (
     <Stack spacing={1} sx={{ alignItems: 'center' }}>
       <img width='30%' alt='' src={icon} draggable={false} />
@@ -113,9 +109,9 @@ export default function MainStatus(props: MainStatusProps) {
           <StatusText>
             Elapsed: <ElapsedTime since={status?.connectedAt ?? null} />
           </StatusText>
-          {message && (
+          {status?.message && (
             <StatusText color={palette.warning[palette.mode]}>
-              {message}
+              {status.message}
             </StatusText>
           )}
         </CardContent>

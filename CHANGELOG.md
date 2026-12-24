@@ -4,7 +4,7 @@
 
 ### 💥 Breaking changes
 
-- [#43](https://github.com/albireox/boson/pull/43): `boson` has been rewritten as a [Tauri](https://tauri.app) application and connects to the RabbitMQ exchange used by the CLU actors instead of Tron. This is a prototype:
+- [#43](https://github.com/albireox/boson/pull/43): `boson` has been rewritten as a [Tauri](https://tauri.app) application. This is a prototype:
   - It only includes the main, log, and preferences windows. The other windows, the list of users, and the sounds have been removed for now.
   - There are no automatic updates.
   - The configuration of previous versions is not migrated.
@@ -13,7 +13,8 @@
 ### 🚀 New
 
 - [#43](https://github.com/albireox/boson/pull/43):
-  - Log in with a RabbitMQ username and password, which are stored in the system keychain.
+  - Connect to the RabbitMQ exchange used by the CLU actors, or to Tron. The type of server is part of the connection profiles.
+  - The passwords are stored in the system keychain.
   - Packages for Linux.
 
 ### ✨ Improved

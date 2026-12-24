@@ -12,80 +12,64 @@ use lapin::BasicProperties;
 use lapin::types::{AMQPValue, FieldTable, ShortString};
 use serde_json::{Map, Value};
 
-use super::types::ReplyCode;
+use crate::connection::types::{ActorReply, Keywords, ReplyCode, keyword_values};
 
-/// A reply from an actor.
-#[derive(Debug, PartialEq)]
-pub struct ActorReply {
-    pub sender: String,
-    pub commander_id: Option<String>,
-    pub command_id: Option<String>,
-    pub code: ReplyCode,
-    pub internal: bool,
-    pub body: Map<String, Value>,
+/// Parses a message following the same rules as `clu.client.AMQPReply`.
+pub fn parse_reply(properties: &BasicProperties, data: &[u8]) -> Result<ActorReply> {
+    let empty = FieldTable::default();
+    let headers = properties.headers().as_ref().unwrap_or(&empty);
+
+    let code = header_string(headers, "message_code").context("missing message_code")?;
+    let code =
+        ReplyCode::from_clu(&code).with_context(|| format!("invalid message_code {code:?}"))?;
+
+    let command_id = properties
+        .correlation_id()
+        .as_ref()
+        .map(|id| id.as_str().to_string());
+    if let Some(header_id) = header_string(headers, "command_id")
+        && Some(&header_id) != command_id.as_ref()
+    {
+        bail!("mismatch between correlation_id={command_id:?} and command_id={header_id:?}");
+    }
+
+    let body = if data.is_empty() {
+        Map::new()
+    } else {
+        serde_json::from_slice(data).context("the body is not a JSON object")?
+    };
+
+    let sender = header_string(headers, "sender").unwrap_or_else(|| "unknown".into());
+    let commander_id = header_string(headers, "commander_id");
+
+    // Broadcasts do not have a commander.
+    let commander = commander_id.clone().unwrap_or_else(|| format!(".{sender}"));
+    let text = ActorReply::format_text(&commander, &sender, code, &format_body(&body));
+
+    Ok(ActorReply {
+        sender,
+        commander_id,
+        command_id,
+        code,
+        internal: matches!(
+            headers.inner().get("internal"),
+            Some(AMQPValue::Boolean(true))
+        ),
+        keywords: body_to_keywords(body),
+        text,
+    })
 }
 
-impl ActorReply {
-    /// Parses a message following the same rules as `clu.client.AMQPReply`.
-    pub fn parse(properties: &BasicProperties, data: &[u8]) -> Result<Self> {
-        let empty = FieldTable::default();
-        let headers = properties.headers().as_ref().unwrap_or(&empty);
-
-        let code = header_string(headers, "message_code").context("missing message_code")?;
-        let code =
-            ReplyCode::from_clu(&code).with_context(|| format!("invalid message_code {code:?}"))?;
-
-        let command_id = properties
-            .correlation_id()
-            .as_ref()
-            .map(|id| id.as_str().to_string());
-        if let Some(header_id) = header_string(headers, "command_id")
-            && Some(&header_id) != command_id.as_ref()
-        {
-            bail!("mismatch between correlation_id={command_id:?} and command_id={header_id:?}");
-        }
-
-        let body = if data.is_empty() {
-            Map::new()
-        } else {
-            serde_json::from_slice(data).context("the body is not a JSON object")?
-        };
-
-        Ok(Self {
-            sender: header_string(headers, "sender").unwrap_or_else(|| "unknown".into()),
-            commander_id: header_string(headers, "commander_id"),
-            command_id,
-            code,
-            internal: matches!(
-                headers.inner().get("internal"),
-                Some(AMQPValue::Boolean(true))
-            ),
-            body,
+fn body_to_keywords(body: Map<String, Value>) -> Keywords {
+    body.into_iter()
+        .map(|(name, value)| {
+            let values = match value {
+                Value::Array(values) => values,
+                value => vec![value],
+            };
+            (name, keyword_values(values))
         })
-    }
-
-    /// Formats the reply in a way similar to Tron, as
-    /// `<commander> <sender> <code> key=value1,value2; key=value`.
-    pub fn text(&self) -> String {
-        // Broadcasts do not have a commander. Tron shows them as coming from .<actor>.
-        let commander = match &self.commander_id {
-            Some(commander_id) => commander_id.clone(),
-            None => format!(".{}", self.sender),
-        };
-
-        let code = code_to_str(self.code);
-        let body = format_body(&self.body);
-        format!("{commander} {} {code} {body}", self.sender)
-            .trim_end()
-            .to_string()
-    }
-}
-
-fn code_to_str(code: ReplyCode) -> String {
-    match serde_json::to_value(code) {
-        Ok(Value::String(code)) => code,
-        _ => String::new(),
-    }
+        .collect()
 }
 
 fn header_string(headers: &FieldTable, key: &str) -> Option<String> {
@@ -169,13 +153,17 @@ mod tests {
         ])
         .with_correlation_id("abc".into());
 
-        let reply = ActorReply::parse(&props, br#"{"text": "hi", "n": [1, 2.5, "a"]}"#).unwrap();
+        let reply = parse_reply(&props, br#"{"text": "hi", "n": [1, 2.5, "a"]}"#).unwrap();
 
         assert_eq!(reply.command_id.as_deref(), Some("abc"));
         assert!(reply.internal);
         assert_eq!(
-            reply.text(),
+            reply.text,
             r#"me-1234.hal hal i text="hi"; n=1,2.5,"a""#
+        );
+        assert_eq!(
+            serde_json::to_value(reply.keywords).unwrap(),
+            json!({"text": ["hi"], "n": [1, 2.5, "a"]})
         );
     }
 
@@ -188,23 +176,35 @@ mod tests {
             ("command_id", AMQPValue::Void),
         ]);
 
-        let reply = ActorReply::parse(&props, b"{}").unwrap();
+        let reply = parse_reply(&props, b"{}").unwrap();
         assert_eq!(reply.command_id, None);
-        assert_eq!(reply.text(), ".hal hal >");
+        assert_eq!(reply.text, ".hal hal >");
     }
 
     #[test]
     fn rejects_invalid_messages() {
         let no_code = properties(&[("sender", string("hal"))]);
-        assert!(ActorReply::parse(&no_code, b"{}").is_err());
+        assert!(parse_reply(&no_code, b"{}").is_err());
 
         let valid = properties(&[("message_code", string("i"))]);
-        assert!(ActorReply::parse(&valid, b"{}").is_ok());
-        assert!(ActorReply::parse(&valid, b"not json").is_err());
+        assert!(parse_reply(&valid, b"{}").is_ok());
+        assert!(parse_reply(&valid, b"not json").is_err());
 
         let mismatch = properties(&[("message_code", string("i")), ("command_id", string("one"))])
             .with_correlation_id("two".into());
-        assert!(ActorReply::parse(&mismatch, b"{}").is_err());
+        assert!(parse_reply(&mismatch, b"{}").is_err());
+    }
+
+    #[test]
+    fn keyword_values_are_always_lists() {
+        let Value::Object(body) = json!({"a": 1, "b": [1], "c": null, "d": [], "e": {"f": 1}})
+        else {
+            unreachable!()
+        };
+        assert_eq!(
+            serde_json::to_value(body_to_keywords(body)).unwrap(),
+            json!({"a": [1], "b": [1], "c": [], "d": [], "e": [{"f": 1}]})
+        );
     }
 
     #[test]

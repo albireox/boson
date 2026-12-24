@@ -21,12 +21,12 @@ import { useStore } from 'renderer/hooks';
 
 interface LoginDialogProps {
   open: boolean;
-  /** Whether the last login was rejected. */
-  failed: boolean;
+  /** Why the last login was rejected. */
+  failure: string | null;
   onClose: () => void;
 }
 
-function LoginForm({ failed, onClose }: Omit<LoginDialogProps, 'open'>) {
+function LoginForm({ failure, onClose }: Omit<LoginDialogProps, 'open'>) {
   const [connection] = useStore<ConnectionSettings>('connection');
   const [, setStoredUser] = useStore<string>('connection.user');
 
@@ -57,6 +57,8 @@ function LoginForm({ failed, onClose }: Omit<LoginDialogProps, 'open'>) {
         <DialogContentText>
           Connect to {connection.host}:{connection.port} (
           {connection.observatory})
+          {connection.serverType === 'tron' &&
+            ` with the program ${connection.program}`}
         </DialogContentText>
         <TextField
           autoFocus={connection.user === ''}
@@ -82,9 +84,9 @@ function LoginForm({ failed, onClose }: Omit<LoginDialogProps, 'open'>) {
           value={password}
           onChange={(event) => setNewPassword(event.target.value)}
         />
-        {(error || failed) && (
+        {(error || failure) && (
           <Alert severity='error' sx={{ mt: 2 }}>
-            {error ?? 'Invalid username or password'}
+            {error ?? failure}
           </Alert>
         )}
       </DialogContent>

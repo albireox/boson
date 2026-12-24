@@ -1,15 +1,27 @@
 # boson
 
-`boson` is a graphical user interface for SDSS observers, meant to replace [STUI](https://github.com/ApachePointObservatory/stui). It connects to the RabbitMQ exchange used by the [CLU](https://github.com/sdss/clu) actors, and is available for macOS and Linux.
+`boson` is a graphical user interface for SDSS observers, meant to replace [STUI](https://github.com/ApachePointObservatory/stui). It connects to the RabbitMQ exchange used by the [CLU](https://github.com/sdss/clu) actors or to the [Tron](https://github.com/sdss/tron) hub, and is available for macOS and Linux.
 
-This is a prototype of the next version, which does not use Tron or Electron. For now it only includes the main, log, and preferences windows. The last version with all the windows is [0.7.0](https://github.com/albireox/boson/releases/tag/v0.7.0).
+This is a prototype of the next version, which does not use Electron. For now it only includes the main, log, and preferences windows. The last version with all the windows is [0.7.0](https://github.com/albireox/boson/releases/tag/v0.7.0).
 
 ## Usage
 
 When it starts, `boson` connects as `guest` to a RabbitMQ broker in `localhost:5672`. To use a different one open the preferences and change the connection, or add a profile and select _Use_. The passwords are stored in the system keychain.
 
+Each connection has a type of server, RabbitMQ or Tron, and `boson` works in the same way with both. There are profiles for the Tron hubs at APO and LCO, and to use them with a tunnel in `localhost:9877`.
+
+With RabbitMQ:
+
 - RabbitMQ only accepts the `guest` user from the same computer. Other connections need their own account.
 - `boson` does not create the exchange (`sdss_exchange`). It waits until it exists, which currently requires that at least one actor is running.
+
+With Tron:
+
+- The password is the one for the program (for example, `apo`). The user can be any name, and identifies who sends the commands. If it is already in use the hub adds a number to it.
+- The log shows when the commands of other users start and end. For the commands sent from `boson` enable the internal messages to see it.
+
+In both cases:
+
 - To send a command write the name of the actor and the command in a log window, for example `hal status`.
 - The times in the log are the UTC times at which `boson` received the messages.
 
@@ -19,7 +31,7 @@ If the connection is lost `boson` reconnects by itself, but it does not receive 
 
 The code has two parts:
 
-- `src-tauri`: the back-end, written in [Rust](https://rust-lang.org) with [Tauri](https://tauri.app). It manages the connection to RabbitMQ (`src/amqp`), the configuration, the passwords, and the windows.
+- `src-tauri`: the back-end, written in [Rust](https://rust-lang.org) with [Tauri](https://tauri.app). It manages the connection to RabbitMQ or Tron (`src/connection`), the configuration, the passwords, and the windows.
 - `src/renderer`: the front-end, written in [TypeScript](https://typescriptlang.org) with [React](https://react.dev) and [Material UI](https://mui.com). It only uses the back-end via the functions in `src/renderer/api`.
 
 To build it you need [Rust](https://rust-lang.org/tools/install), [Node.js](https://nodejs.org), [Vite+](https://viteplus.dev/guide/) and, depending on the system, the [Tauri prerequisites](https://tauri.app/start/prerequisites/). Then install the dependencies and run the application with
@@ -61,7 +73,7 @@ cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked --all-targets --all-features
 ```
 
-The tests in `src-tauri/tests` need a broker that accepts the user `guest`, and are skipped unless `BOSON_TEST_AMQP` is set to its address:
+The tests in `src-tauri/tests/broker.rs` need a broker that accepts the user `guest`, and are skipped unless `BOSON_TEST_AMQP` is set to its address:
 
 ```console
 BOSON_TEST_AMQP=localhost:5672 cargo test --test broker

@@ -10,7 +10,7 @@
 use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow};
-use lapin::message::Delivery;
+use futures_util::StreamExt;
 use lapin::options::{
     BasicConsumeOptions, BasicPublishOptions, ConfirmSelectOptions, ExchangeDeclareOptions,
     QueueBindOptions, QueueDeclareOptions,
@@ -27,8 +27,9 @@ use tokio::sync::Mutex;
 use tokio::time::timeout;
 use uuid::Uuid;
 
-use super::message::command_properties;
-use super::types::ConnectionSettings;
+use super::message::{command_properties, parse_reply};
+use crate::connection::session::ConnectError;
+use crate::connection::types::{ActorReply, ConnectionSettings};
 
 /// Time to wait for the TCP connection and login.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -36,19 +37,6 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const PUBLISH_TIMEOUT: Duration = Duration::from_secs(10);
 /// Heartbeat interval in seconds. A dead link is detected after missing two.
 const HEARTBEAT: u16 = 10;
-
-#[derive(Debug)]
-pub enum ConnectError {
-    /// The broker rejected the username or password.
-    Authentication,
-    Other(anyhow::Error),
-}
-
-impl<E: Into<anyhow::Error>> From<E> for ConnectError {
-    fn from(error: E) -> Self {
-        Self::Other(error.into())
-    }
-}
 
 /// An open connection. Replies and commands use different channels because RabbitMQ
 /// closes the channel when it refuses a command.
@@ -61,12 +49,16 @@ pub struct Session {
     pub name: String,
 }
 
+/// The replies of all the actors.
+pub struct Replies(Consumer);
+
 impl Session {
-    /// Connects to the broker. Returns the session and a consumer for the replies.
     pub async fn open(
         settings: &ConnectionSettings,
+        virtual_host: &str,
+        exchange: &str,
         password: &str,
-    ) -> Result<(Self, Consumer), ConnectError> {
+    ) -> Result<(Self, Replies), ConnectError> {
         // The unique part allows several connections with the same account. It changes
         // every time that we connect because after losing the connection the broker can
         // take a while to release the previous (exclusive) queue.
@@ -75,7 +67,7 @@ impl Session {
 
         let connection = timeout(
             CONNECT_TIMEOUT,
-            connect(settings, password, &name),
+            connect(settings, virtual_host, password, &name),
         )
         .await
         .map_err(|_| anyhow!("timed out connecting to the broker"))??;
@@ -86,7 +78,7 @@ impl Session {
         // The exchange belongs to the broker (or, for now, to the actors). Only check
         // that it exists, which works for any type of exchange and does not require
         // permission to create it.
-        let exchange = ShortString::try_new(settings.exchange.as_str())?;
+        let exchange = ShortString::try_new(exchange)?;
         replies
             .exchange_declare(
                 exchange.clone(),
@@ -153,8 +145,16 @@ impl Session {
                 replies_queue,
                 name,
             },
-            consumer,
+            Replies(consumer),
         ))
+    }
+
+    /// The identifiers of a new command. As in CLU, the commander includes the actor.
+    pub fn new_command(&self, actor: &str) -> (String, String) {
+        (
+            format!("{}.{actor}", self.name),
+            Uuid::new_v4().to_string(),
+        )
     }
 
     /// Sends a command and waits until the broker has delivered it to the actor. The
@@ -215,6 +215,22 @@ impl Session {
     }
 }
 
+impl Replies {
+    pub async fn next(&mut self) -> Result<ActorReply, String> {
+        while let Some(delivery) = self.0.next().await {
+            let delivery = delivery.map_err(|error| format!("lost the connection: {error}"))?;
+            match parse_reply(&delivery.properties, &delivery.data) {
+                Ok(reply) => return Ok(reply),
+                Err(error) => log::warn!(
+                    "Ignoring invalid message with routing key {}: {error:#}",
+                    delivery.routing_key
+                ),
+            }
+        }
+        Err("the broker stopped sending replies".into())
+    }
+}
+
 async fn publish_and_confirm(
     channel: &Channel,
     exchange: ShortString,
@@ -248,6 +264,7 @@ async fn open_commands_channel(connection: &Connection) -> lapin::Result<Channel
 
 async fn connect(
     settings: &ConnectionSettings,
+    virtual_host: &str,
     password: &str,
     name: &str,
 ) -> Result<Connection, ConnectError> {
@@ -261,7 +278,7 @@ async fn connect(
             host: settings.host.clone(),
             port: settings.port,
         },
-        vhost: settings.virtual_host.clone(),
+        vhost: virtual_host.to_string(),
         query: AMQPQueryString {
             heartbeat: Some(HEARTBEAT),
             ..Default::default()
@@ -279,7 +296,7 @@ async fn connect(
                     AMQPErrorKind::Soft(AMQPSoftError::ACCESSREFUSED)
                 ) =>
             {
-                ConnectError::Authentication
+                ConnectError::Authentication("Invalid username or password".into())
             }
             ErrorKind::ProtocolError(e)
                 if matches!(
@@ -287,11 +304,7 @@ async fn connect(
                     AMQPErrorKind::Hard(AMQPHardError::NOTALLOWED)
                 ) =>
             {
-                anyhow!(
-                    "not allowed to use the virtual host {:?}",
-                    settings.virtual_host
-                )
-                .into()
+                anyhow!("not allowed to use the virtual host {virtual_host:?}").into()
             }
             _ => error.into(),
         })
@@ -306,6 +319,3 @@ fn soft_error(error: &lapin::Error) -> Option<AMQPSoftError> {
         _ => None,
     }
 }
-
-/// Convenience alias for the items returned by the consumer.
-pub type ReplyDelivery = lapin::Result<Delivery>;

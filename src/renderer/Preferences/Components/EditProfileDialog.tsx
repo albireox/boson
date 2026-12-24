@@ -18,9 +18,14 @@ import {
   type TextFieldProps,
 } from '@mui/material';
 import React from 'react';
-import { setPassword as savePassword, store } from 'renderer/api';
+import {
+  setPassword as savePassword,
+  type ServerType,
+  store,
+} from 'renderer/api';
 import type ProfileType from './ProfileType';
 import { parsePort } from './port';
+import { getNewPort, NEW_PROFILE, SERVER_NAMES } from './profile';
 
 export type EditProfileDialogProps = {
   /** The profile to edit. If missing creates a new one. */
@@ -28,14 +33,6 @@ export type EditProfileDialogProps = {
   profile?: ProfileType;
   open: boolean;
   closer: () => void;
-};
-
-const NEW_PROFILE = {
-  observatory: 'APO',
-  user: '',
-  host: '',
-  port: 5672,
-  virtualHost: '/',
 };
 
 function Field(props: TextFieldProps) {
@@ -53,18 +50,28 @@ function ProfileForm(props: Omit<EditProfileDialogProps, 'open'>) {
   const { name, profile = NEW_PROFILE, closer } = props;
 
   const [newName, setNewName] = React.useState(name ?? '');
+  const [serverType, setServerType] = React.useState(profile.serverType);
   const [observatory, setObservatory] = React.useState(profile.observatory);
   const [user, setUser] = React.useState(profile.user);
   const [password, setPassword] = React.useState('');
   const [host, setHost] = React.useState(profile.host);
   const [port, setPort] = React.useState(profile.port.toString());
   const [virtualHost, setVirtualHost] = React.useState(profile.virtualHost);
+  const [program, setProgram] = React.useState(profile.program);
 
   const [verify, setVerify] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   const isDefault = name !== undefined && store.hasDefault(`profiles.${name}`);
   const portNumber = parsePort(port);
+  const isTron = serverType === 'tron';
+
+  const handleServerType = (newType: ServerType) => {
+    setServerType(newType);
+    if (portNumber) {
+      setPort(getNewPort(portNumber, serverType, newType).toString());
+    }
+  };
 
   let nameError = '';
   if (newName === '') {
@@ -79,14 +86,17 @@ function ProfileForm(props: Omit<EditProfileDialogProps, 'open'>) {
   const handleOK = async () => {
     setVerify(true);
 
-    if (nameError || !user || !host || !portNumber || !virtualHost) return;
+    if (nameError || !user || !host || !portNumber) return;
+    if (isTron ? !program : !virtualHost) return;
 
-    const newProfile = {
+    const newProfile: ProfileType = {
+      serverType,
       observatory,
       user,
       host,
       port: portNumber,
       virtualHost,
+      program,
     };
 
     if (password !== '') {
@@ -112,7 +122,7 @@ function ProfileForm(props: Omit<EditProfileDialogProps, 'open'>) {
       <DialogTitle>{name ? `Edit profile ${name}` : 'New profile'}</DialogTitle>
       <DialogContent>
         <Grid container spacing={2}>
-          <Grid size={9}>
+          <Grid size={6}>
             <Field
               autoFocus={!isDefault}
               disabled={isDefault}
@@ -122,6 +132,22 @@ function ProfileForm(props: Omit<EditProfileDialogProps, 'open'>) {
               error={verify && nameError !== ''}
               helperText={verify && nameError}
             />
+          </Grid>
+          <Grid size={3}>
+            <Field
+              select
+              label='Server'
+              value={serverType}
+              onChange={(event) =>
+                handleServerType(event.target.value as ServerType)
+              }
+            >
+              {Object.entries(SERVER_NAMES).map(([type, label]) => (
+                <MenuItem key={type} value={type}>
+                  {label}
+                </MenuItem>
+              ))}
+            </Field>
           </Grid>
           <Grid size={3}>
             <Field
@@ -168,12 +194,21 @@ function ProfileForm(props: Omit<EditProfileDialogProps, 'open'>) {
             />
           </Grid>
           <Grid size={3}>
-            <Field
-              label='Virtual host'
-              value={virtualHost}
-              onChange={(event) => setVirtualHost(event.target.value.trim())}
-              error={verify && virtualHost === ''}
-            />
+            {isTron ? (
+              <Field
+                label='Program'
+                value={program}
+                onChange={(event) => setProgram(event.target.value.trim())}
+                error={verify && program === ''}
+              />
+            ) : (
+              <Field
+                label='Virtual host'
+                value={virtualHost}
+                onChange={(event) => setVirtualHost(event.target.value.trim())}
+                error={verify && virtualHost === ''}
+              />
+            )}
           </Grid>
         </Grid>
         {error && (

@@ -1,20 +1,55 @@
 {
   "connection": {
     "name": "Local",
+    "serverType": "rabbitmq",
     "observatory": "APO",
     "user": "guest",
     "host": "localhost",
     "port": 5672,
     "virtualHost": "/",
-    "exchange": "sdss_exchange"
+    "exchange": "sdss_exchange",
+    "program": ""
   },
   "profiles": {
     "Local": {
+      "serverType": "rabbitmq",
       "observatory": "APO",
       "user": "guest",
       "host": "localhost",
       "port": 5672,
       "virtualHost": "/"
+    },
+    "APO": {
+      "serverType": "tron",
+      "observatory": "APO",
+      "program": "apo",
+      "user": "",
+      "host": "sdss5-hub.apo.nmsu.edu",
+      "port": 9877
+    },
+    "LCO": {
+      "serverType": "tron",
+      "observatory": "LCO",
+      "program": "lco",
+      "user": "",
+      "host": "sdss5-hub.lco.cl",
+      "port": 9877
+    },
+    "APO Tunnel": {
+      "serverType": "tron",
+      "observatory": "APO",
+      "program": "apo",
+      "user": "",
+      "host": "localhost",
+      "port": 9877
+    },
+    "LCO Tunnel": {
+      "serverType": "tron",
+      "observatory": "LCO",
+      "program": "lco",
+      "user": "",
+      "host": "localhost",
+      "port": 9877
     }
   },
   "windows": {

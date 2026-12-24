@@ -12,7 +12,7 @@ use std::sync::{Mutex, PoisonError};
 
 use keyring::{Entry, Error};
 
-use crate::amqp::ConnectionSettings;
+use crate::connection::{ConnectionSettings, Server};
 
 const SERVICE: &str = "org.sdss.boson";
 
@@ -43,7 +43,9 @@ impl Secrets {
                 if !matches!(error, Error::NoEntry) {
                     log::warn!("Failed reading the password from the keychain: {error}");
                 }
-                (settings.user == DEFAULT_USER).then(|| DEFAULT_USER.to_string())
+                let is_default = settings.user == DEFAULT_USER
+                    && matches!(settings.server, Server::RabbitMq { .. });
+                is_default.then(|| DEFAULT_USER.to_string())
             }
         }
     }
@@ -70,7 +72,54 @@ fn account(settings: &ConnectionSettings) -> String {
         user,
         host,
         port,
-        ..
+        server,
     } = settings;
-    format!("{observatory}/{user}@{host}:{port}")
+    match server {
+        Server::RabbitMq { .. } => format!("{observatory}/{user}@{host}:{port}"),
+        // The password is for the program and the user can be anything.
+        Server::Tron { program } => {
+            let program = program.to_lowercase();
+            format!("{observatory}/tron:{program}@{host}:{port}")
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn settings(user: &str, server: Server) -> ConnectionSettings {
+        ConnectionSettings {
+            observatory: "APO".into(),
+            user: user.into(),
+            host: "localhost".into(),
+            port: 1234,
+            server,
+        }
+    }
+
+    #[test]
+    fn accounts_depend_on_the_server() {
+        let rabbitmq = Server::RabbitMq {
+            virtual_host: "/".into(),
+            exchange: "sdss_exchange".into(),
+        };
+        // Changing this would make boson forget the passwords.
+        assert_eq!(
+            account(&settings("me", rabbitmq)),
+            "APO/me@localhost:1234"
+        );
+
+        let tron = |program: &str| Server::Tron {
+            program: program.into(),
+        };
+        assert_eq!(
+            account(&settings("me", tron("APO"))),
+            "APO/tron:apo@localhost:1234"
+        );
+        assert_eq!(
+            account(&settings("me", tron("apo"))),
+            account(&settings("other", tron("APO")))
+        );
+    }
 }

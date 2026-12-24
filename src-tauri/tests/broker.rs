@@ -5,15 +5,16 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-//! Tests of the AMQP client against a real broker.
+//! Tests of the client against a real broker.
 //!
 //! They only run if `BOSON_TEST_AMQP` is set to the `host:port` of a RabbitMQ broker
 //! that accepts the default `guest` user. Each test uses its own exchange.
 
 use std::time::Duration;
 
-use boson_lib::amqp::{
+use boson_lib::connection::{
     Client, CommandResult, ConnectionSettings, ConnectionState, ConnectionStatus, Reply, ReplyCode,
+    Server,
 };
 use futures_util::StreamExt;
 use lapin::options::{
@@ -173,8 +174,10 @@ impl Broker {
             user: "guest".into(),
             host: host.into(),
             port: port.parse().unwrap(),
-            virtual_host: "/".into(),
-            exchange: self.exchange.to_string(),
+            server: Server::RabbitMq {
+                virtual_host: "/".into(),
+                exchange: self.exchange.to_string(),
+            },
         }
     }
 }
