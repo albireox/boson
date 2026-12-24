@@ -6,7 +6,7 @@
  */
 
 import { Box, Stack, Typography } from '@mui/material';
-import { BosonHeader } from 'renderer/components';
+import { BosonHeader, WindowContent } from 'renderer/components';
 import { useTccKeywords } from 'renderer/hooks';
 import { NetPosition, Pointing, Slew } from './Position';
 import { STATUS_KEYWORDS } from './values';
@@ -25,7 +25,7 @@ export default function Status() {
           Telescope status
         </Typography>
       </BosonHeader>
-      <Box sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', pb: 1 }}>
+      <WindowContent sx={{ pb: 1 }}>
         <Stack
           direction={{ xs: 'column', md: 'row' }}
           sx={{ borderBottom: 1, borderColor: 'divider' }}
@@ -42,7 +42,7 @@ export default function Status() {
           <Offsets keywords={keywords} />
           <Axes keywords={keywords} />
         </Stack>
-      </Box>
+      </WindowContent>
     </Box>
   );
 }

@@ -8,7 +8,7 @@
 import { Box, Button, Typography } from '@mui/material';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import React from 'react';
-import { BosonHeader } from 'renderer/components';
+import { BosonHeader, WindowContent } from 'renderer/components';
 import { useIsCurrent, useKeywords } from 'renderer/hooks';
 import ExposureState from './ExposureState';
 import {
@@ -92,7 +92,7 @@ export default function Boss() {
         </Typography>
       </BosonHeader>
 
-      <Box sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', px: 2, py: 1.5 }}>
+      <WindowContent sx={{ px: 2, py: 1.5 }}>
         <Box sx={GRID}>
           <Row label='Exp status'>
             <ExposureState />
@@ -154,7 +154,7 @@ export default function Boss() {
             </Box>
           )}
         </Box>
-      </Box>
+      </WindowContent>
     </Box>
   );
 }

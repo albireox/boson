@@ -7,6 +7,7 @@
 
 import { Box, Stack } from '@mui/material';
 import React from 'react';
+import { WindowContent } from 'renderer/components';
 import { useKeyword, useStore } from 'renderer/hooks';
 import { type ImageOptions, type FitsFrameHandle } from 'renderer/FitsFrame';
 import ExposeRow from './ExposeRow';
@@ -37,20 +38,19 @@ export default function Guider() {
         onZoom={(direction) => forFrames((frame) => frame.zoom(direction))}
         onReset={() => forFrames((frame) => frame.reset())}
       />
-      <Stack
-        spacing={2}
-        sx={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', px: 3, py: 2 }}
-      >
-        <ImageGrid
-          bundle={bundle}
-          options={options}
-          selected={selected}
-          onSelect={setSelected}
-          frames={frames}
-        />
-        <ExposeRow />
-        <GuideTable />
-      </Stack>
+      <WindowContent sx={{ px: 3, py: 2 }}>
+        <Stack spacing={2}>
+          <ImageGrid
+            bundle={bundle}
+            options={options}
+            selected={selected}
+            onSelect={setSelected}
+            frames={frames}
+          />
+          <ExposeRow />
+          <GuideTable />
+        </Stack>
+      </WindowContent>
     </Box>
   );
 }

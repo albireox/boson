@@ -9,8 +9,6 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { LogicalSize } from '@tauri-apps/api/dpi';
-import { getCurrentWindow } from '@tauri-apps/api/window';
 import { KeywordStore } from './keywords';
 import { type Config, Store, type StoreChange } from './store';
 import type {
@@ -199,9 +197,12 @@ export async function notify(title: string, body: string) {
   await invoke('notify', { title, body });
 }
 
-/** Changes the size of the contents of this window. */
-export async function resizeWindow(width: number, height: number) {
-  await getCurrentWindow().setSize(new LogicalSize(width, height));
+/**
+ * Sets the height that this window needs to show all its contents. The window cannot be
+ * taller, and follows the changes unless the user has made it shorter.
+ */
+export async function setContentHeight(height: number) {
+  await invoke('set_content_height', { height });
 }
 
 /** Opens or focuses a window. `log` always opens a new log window. */

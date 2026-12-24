@@ -7,6 +7,7 @@
 
 import { Box, Chip, Stack } from '@mui/material';
 import React from 'react';
+import { WindowContent } from 'renderer/components';
 import { useObservatory, useTccKeywords } from 'renderer/hooks';
 import type { FitsFrameHandle } from 'renderer/FitsFrame';
 import { getAxes, getRotatorPosition } from './values';
@@ -66,60 +67,59 @@ export default function Collimate() {
         onZoom={(direction) => forSelected((frame) => frame.zoom(direction))}
         onReset={() => forSelected((frame) => frame.reset())}
       />
-      <Stack
-        spacing={2}
-        sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', px: 2, py: 1.5 }}
-      >
-        <Box sx={{ flexShrink: 0 }}>
-          <Images
-            bundle={bundle}
-            selected={selected}
-            onSelect={setSelected}
-            frames={frames}
-          />
-        </Box>
-        <Stack
-          direction='row'
-          useFlexGap
-          sx={{ flexWrap: 'wrap', flexShrink: 0, gap: 1 }}
-        >
-          {getAxes(axePos, axisCmdState).map((axis) => (
-            <Chip
-              key={axis.name}
-              color={STATE_COLORS[axis.state] ?? 'default'}
-              label={`${axis.name}: ${axis.position} [${axis.state}]`}
-            />
-          ))}
-        </Stack>
-        <Box sx={{ flexShrink: 0 }}>
-          <MirrorTable
-            primOrient={keywords['tcc.PrimOrient']}
-            secOrient={keywords['tcc.SecOrient']}
-            primState={keywords['tcc.PrimState']}
-            secState={keywords['tcc.SecState']}
-          />
-        </Box>
-        <Stack
-          direction='row'
-          useFlexGap
-          sx={{ flexWrap: 'wrap', flexShrink: 0, gap: 3 }}
-        >
-          <Box sx={{ flex: '1 1 340px', minWidth: 0 }}>
-            <Controls
-              axePos={axePos}
-              axisCmdState={axisCmdState}
-              expose={expose}
-              offset={offset}
+      <WindowContent sx={{ px: 2, py: 1.5 }}>
+        <Stack spacing={2}>
+          <Box sx={{ flexShrink: 0 }}>
+            <Images
+              bundle={bundle}
+              selected={selected}
+              onSelect={setSelected}
+              frames={frames}
             />
           </Box>
-          {/* The angles of the cameras are only valid for the telescope at APO. */}
-          <MirrorPlot
-            rotPos={
-              observatory === 'LCO' ? undefined : getRotatorPosition(axePos)
-            }
-          />
+          <Stack
+            direction='row'
+            useFlexGap
+            sx={{ flexWrap: 'wrap', flexShrink: 0, gap: 1 }}
+          >
+            {getAxes(axePos, axisCmdState).map((axis) => (
+              <Chip
+                key={axis.name}
+                color={STATE_COLORS[axis.state] ?? 'default'}
+                label={`${axis.name}: ${axis.position} [${axis.state}]`}
+              />
+            ))}
+          </Stack>
+          <Box sx={{ flexShrink: 0 }}>
+            <MirrorTable
+              primOrient={keywords['tcc.PrimOrient']}
+              secOrient={keywords['tcc.SecOrient']}
+              primState={keywords['tcc.PrimState']}
+              secState={keywords['tcc.SecState']}
+            />
+          </Box>
+          <Stack
+            direction='row'
+            useFlexGap
+            sx={{ flexWrap: 'wrap', flexShrink: 0, gap: 3 }}
+          >
+            <Box sx={{ flex: '1 1 340px', minWidth: 0 }}>
+              <Controls
+                axePos={axePos}
+                axisCmdState={axisCmdState}
+                expose={expose}
+                offset={offset}
+              />
+            </Box>
+            {/* The angles of the cameras are only valid for the telescope at APO. */}
+            <MirrorPlot
+              rotPos={
+                observatory === 'LCO' ? undefined : getRotatorPosition(axePos)
+              }
+            />
+          </Stack>
         </Stack>
-      </Stack>
+      </WindowContent>
     </Box>
   );
 }

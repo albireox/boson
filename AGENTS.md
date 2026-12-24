@@ -23,6 +23,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `src/files.rs` — Files created by the actors, which are in a web server.
   - `src/secrets.rs` — Passwords, stored in the system keychain.
   - `src/windows.rs`, `src/menu.rs` — Window management and the application menu.
+  - `src/fit.rs` — The height of the windows that follow the size of their contents.
   - `tests/broker.rs` — Tests of the client against a RabbitMQ broker.
   - `tests/tron.rs` — Tests of the client against a simulated Tron hub.
   - `tauri.conf.json`, `capabilities/` — Tauri configuration, including the content security policy, and the permissions of the windows.
@@ -80,6 +81,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Use `@mui/x-charts` for the plots, and `Table` from MUI for the tables. Do not use libraries that need a license.
 - The content security policy does not allow external resources, `eval`, or WebAssembly. Files in `public` or loaded in other ways must be part of the application.
 - To add a window, add its name in `windows.rs`, `menu.rs`, and `App.tsx`, and its size in `defaults.json`.
+- A window cannot have empty space around its contents. If they have a height of their own put them in `WindowContent`, which sets the maximum height of the window, and set `maxWidth` in `defaults.json`. This does not apply to those that can use all the space, such as the log and the plots.
 - In the text of the interface the acronyms are always in upper case (GFA2, HAL, DS9), even if the names used in the commands and files are not (`gfa2`).
 - The interface is grey, with thin borders instead of shadows. Colours are only for the state of something (for example, an error). Use the sans font to read, the monospaced one for labels, buttons, and values, and the serif one only for titles.
 - Prefer the existing components in `components/` to new ones. The icons are from `lucide-react`, and the buttons that only have an icon need a label (see `HeaderIconButton`).

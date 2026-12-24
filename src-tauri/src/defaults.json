@@ -70,7 +70,9 @@
       "width": 635,
       "height": 590,
       "minWidth": 420,
-      "minHeight": 400
+      "minHeight": 400,
+      "maxWidth": 760,
+      "maxHeight": 700
     },
     "log": {
       "width": 800,
@@ -82,31 +84,37 @@
       "width": 1018,
       "height": 884,
       "minWidth": 685,
-      "minHeight": 585
+      "minHeight": 585,
+      "maxWidth": 1020,
+      "maxHeight": 1120
     },
     "HAL": {
       "width": 600,
       "height": 800,
       "minWidth": 600,
-      "minHeight": 600
+      "minHeight": 600,
+      "maxWidth": 800
     },
     "alerts": {
       "width": 600,
       "height": 400,
       "minWidth": 400,
-      "minHeight": 300
+      "minHeight": 300,
+      "maxWidth": 900
     },
     "apogee": {
       "width": 480,
       "height": 800,
       "minWidth": 400,
-      "minHeight": 440
+      "minHeight": 440,
+      "maxWidth": 600
     },
     "boss": {
       "width": 450,
       "height": 400,
       "minWidth": 400,
-      "minHeight": 300
+      "minHeight": 300,
+      "maxWidth": 520
     },
     "bossmonitor": {
       "width": 800,
@@ -140,7 +148,8 @@
     },
     "mirrorstatus": {
       "width": 800,
-      "height": 600
+      "height": 600,
+      "maxWidth": 1000
     },
     "snapshots": {
       "width": 800,
@@ -150,7 +159,8 @@
     },
     "status": {
       "width": 950,
-      "height": 650
+      "height": 650,
+      "maxWidth": 1200
     }
   },
   "interface": {

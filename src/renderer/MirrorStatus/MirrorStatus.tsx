@@ -18,7 +18,7 @@ import {
   Typography,
 } from '@mui/material';
 import type { Keyword } from 'renderer/api';
-import { BosonHeader } from 'renderer/components';
+import { BosonHeader, WindowContent } from 'renderer/components';
 import { useTccKeywords } from 'renderer/hooks';
 import {
   formatValues,
@@ -146,7 +146,7 @@ export default function MirrorStatus() {
           Mirror status
         </Typography>
       </BosonHeader>
-      <Box sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', p: 1 }}>
+      <WindowContent sx={{ p: 1 }}>
         <Stack spacing={2}>
           <ValueTable
             title='Orientation'
@@ -169,7 +169,7 @@ export default function MirrorStatus() {
             }))}
           />
         </Stack>
-      </Box>
+      </WindowContent>
     </Box>
   );
 }

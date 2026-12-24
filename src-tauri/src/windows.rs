@@ -5,19 +5,24 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-//! Creation of windows, and saving and restoring their positions.
+//! Creation of windows, their sizes, and saving and restoring their positions.
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use anyhow::{Result, bail};
 use serde::Deserialize;
 use serde_json::json;
 use tauri::webview::PageLoadEvent;
+use tauri::window::Monitor;
 use tauri::{
-    AppHandle, LogicalPosition, LogicalSize, Manager, WebviewUrl, WebviewWindow,
-    WebviewWindowBuilder, WindowEvent,
+    AppHandle, LogicalPosition, LogicalSize, LogicalUnit, Manager, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder, WindowEvent, WindowSizeConstraints,
 };
 
+use crate::fit::Fit;
 use crate::store::Store;
 
 const MAIN: &str = "main";
@@ -40,11 +45,30 @@ const WINDOWS: [&str; 14] = [
     "status",
 ];
 const MAX_LOG_WINDOWS: usize = 100;
+/// Time without changes in a window after which the user is not resizing it any more.
+const SETTLE_TIME: Duration = Duration::from_millis(150);
 
 /// Set when the application is closing. The windows that are open at that moment are
 /// the ones that will be restored.
 #[derive(Default)]
 pub struct Quitting(pub AtomicBool);
+
+/// The state used to adjust the height of each window.
+#[derive(Default)]
+pub struct Fits(Mutex<HashMap<String, WindowFit>>);
+
+struct WindowFit {
+    fit: Fit,
+    /// Number of changes. Only the last one adjusts the height.
+    changes: u64,
+}
+
+impl Fits {
+    // Do not keep it while changing a window, since that can send an event that needs it.
+    fn lock(&self) -> MutexGuard<'_, HashMap<String, WindowFit>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
 
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -53,8 +77,39 @@ struct WindowParams {
     height: Option<f64>,
     min_width: Option<f64>,
     min_height: Option<f64>,
+    max_width: Option<f64>,
+    max_height: Option<f64>,
     x: Option<f64>,
     y: Option<f64>,
+}
+
+impl WindowParams {
+    fn get(store: &Store, key: &str) -> Self {
+        store.get_as(&format!("windows.{key}")).unwrap_or_default()
+    }
+
+    /// The limits for the size of the window. `content` is the height of its contents, if
+    /// it is known, which has preference over the minimum height.
+    fn constraints(&self, content: Option<f64>) -> WindowSizeConstraints {
+        let max_height = min_option(self.max_height, content);
+        let min_height = self.min_height.unwrap_or(400.0);
+        let unit = |value: f64| LogicalUnit::new(value).into();
+        WindowSizeConstraints {
+            min_width: Some(unit(self.min_width.unwrap_or(400.0))),
+            min_height: Some(unit(
+                max_height.map_or(min_height, |max| min_height.min(max)),
+            )),
+            max_width: self.max_width.map(unit),
+            max_height: max_height.map(unit),
+        }
+    }
+}
+
+fn min_option(a: Option<f64>, b: Option<f64>) -> Option<f64> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        _ => a.or(b),
+    }
 }
 
 /// Opens the windows that were open the last time. There is always a main window.
@@ -73,6 +128,14 @@ pub fn exists(name: &str) -> bool {
     WINDOWS.contains(&name)
 }
 
+/// The key of the default parameters of a window. The log windows share the same ones.
+fn kind(label: &str) -> Option<&str> {
+    match label.strip_prefix("log") {
+        Some(id) if id.parse::<usize>().is_ok() => Some("log"),
+        _ => exists(label).then_some(label),
+    }
+}
+
 /// Opens a window, or focuses it if it is already open. The name can be `log` to open a
 /// new log window, or `log<N>` for a specific one.
 pub fn open(app: &AppHandle, name: &str) -> Result<()> {
@@ -82,11 +145,8 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
         name.to_string()
     };
 
-    // Log windows share the same defaults.
-    let kind = match label.strip_prefix("log") {
-        Some(id) if id.parse::<usize>().is_ok() => "log",
-        _ if exists(name) => name,
-        _ => bail!("unknown window {name:?}"),
+    let Some(kind) = kind(&label) else {
+        bail!("unknown window {name:?}");
     };
 
     if let Some(window) = app.get_webview_window(&label) {
@@ -97,13 +157,19 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
     }
 
     let store = app.state::<Store>();
-    let params = |key: &str| {
-        store
-            .get_as::<WindowParams>(&format!("windows.{key}"))
-            .unwrap_or_default()
-    };
-    let defaults = params(kind);
-    let saved = params(&label);
+    let defaults = WindowParams::get(&store, kind);
+    let saved = WindowParams::get(&store, &label);
+    // A size saved by a previous version can be larger than the maximum.
+    let width = saved
+        .width
+        .or(defaults.width)
+        .unwrap_or(800.0)
+        .min(defaults.max_width.unwrap_or(f64::MAX));
+    let height = saved
+        .height
+        .or(defaults.height)
+        .unwrap_or(600.0)
+        .min(defaults.max_height.unwrap_or(f64::MAX));
 
     let builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::default())
         .title(&label)
@@ -115,14 +181,8 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
                 let _ = window.set_focus();
             }
         })
-        .inner_size(
-            saved.width.or(defaults.width).unwrap_or(800.0),
-            saved.height.or(defaults.height).unwrap_or(600.0),
-        )
-        .min_inner_size(
-            defaults.min_width.unwrap_or(400.0),
-            defaults.min_height.unwrap_or(400.0),
-        );
+        .inner_size(width, height)
+        .inner_size_constraints(defaults.constraints(None));
 
     #[cfg(target_os = "macos")]
     let builder = builder
@@ -134,6 +194,15 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
         (Some(x), Some(y)) if is_on_screen(app, x, y) => builder.position(x, y),
         _ => builder.center(),
     };
+
+    app.state::<Fits>().lock().insert(
+        label.clone(),
+        WindowFit {
+            // The defaults do not have a position.
+            fit: Fit::new(height, saved.y.is_some()),
+            changes: 0,
+        },
+    );
 
     let window = builder.build()?;
     if saves_windows(&store) {
@@ -164,7 +233,130 @@ pub fn save_all(app: &AppHandle) {
     store.set("windows.openWindows", json!(labels));
 }
 
+/// Sets the height needed to show all the contents of a window, which cannot be taller.
+pub fn set_content_height(window: &WebviewWindow, height: f64) -> Result<()> {
+    if !height.is_finite() || height <= 0.0 {
+        bail!("invalid height {height}");
+    }
+
+    let is_new = window
+        .state::<Fits>()
+        .lock()
+        .get_mut(window.label())
+        .is_some_and(|state| state.fit.set_content(height));
+    if is_new {
+        apply_constraints(window)?;
+        settle_later(window);
+    }
+    Ok(())
+}
+
+fn apply_constraints(window: &WebviewWindow) -> Result<()> {
+    let content = window
+        .state::<Fits>()
+        .lock()
+        .get(window.label())
+        .and_then(|state| state.fit.max());
+    // They are applied when leaving the full screen.
+    if let (Some(_), Some(kind)) = (content, kind(window.label()))
+        && !fills_screen(window)
+    {
+        let defaults = WindowParams::get(&window.state::<Store>(), kind);
+        window.set_size_constraints(defaults.constraints(content))?;
+    }
+    Ok(())
+}
+
+/// Adjusts the height of the window once it stops changing.
+fn settle_later(window: &WebviewWindow) {
+    let change = {
+        let fits = window.state::<Fits>();
+        let mut fits = fits.lock();
+        let Some(state) = fits.get_mut(window.label()) else {
+            return;
+        };
+        if state.fit.max().is_none() {
+            return;
+        }
+        state.changes += 1;
+        state.changes
+    };
+
+    let window = window.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(SETTLE_TIME).await;
+        let handle = window.clone();
+        // The size cannot change in the main thread between reading and setting it.
+        let result = handle.run_on_main_thread(move || {
+            if let Err(error) = settle(&window, change) {
+                log::warn!("Failed resizing {}: {error:#}", window.label());
+            }
+        });
+        if let Err(error) = result {
+            log::warn!("Failed resizing a window: {error}");
+        }
+    });
+}
+
+fn settle(window: &WebviewWindow, change: u64) -> Result<()> {
+    if fills_screen(window) || window.is_minimized()? {
+        return Ok(());
+    }
+
+    let size: LogicalSize<f64> = window.inner_size()?.to_logical(window.scale_factor()?);
+    let limit = available_height(window)?;
+    let height = {
+        let fits = window.state::<Fits>();
+        let mut fits = fits.lock();
+        match fits.get_mut(window.label()) {
+            Some(state) if state.changes == change => state.fit.settle(size.height, limit),
+            _ => return Ok(()),
+        }
+    };
+
+    apply_constraints(window)?;
+    if let Some(height) = height {
+        window.set_size(LogicalSize::new(size.width, height))?;
+    }
+    // The height selected by the user may have changed.
+    let store = window.state::<Store>();
+    if saves_windows(&store) {
+        save_geometry(window, &store);
+    }
+    Ok(())
+}
+
+/// Whether the system decides the size of the window.
+fn fills_screen(window: &WebviewWindow) -> bool {
+    // In macOS a window with its maximum size is also considered maximised.
+    let is_maximized = !cfg!(target_os = "macos") && window.is_maximized().unwrap_or(false);
+    is_maximized || window.is_fullscreen().unwrap_or(false)
+}
+
+/// The height of the contents with which the window reaches the bottom of the screen.
+fn available_height(window: &WebviewWindow) -> Result<f64> {
+    let Some(monitor) = window.current_monitor()? else {
+        return Ok(f64::MAX);
+    };
+    let frame = window.outer_size()?.height as f64 - window.inner_size()?.height as f64;
+    let top = f64::from(window.outer_position()?.y);
+    Ok((work_area_bottom(&monitor) - top - frame) / window.scale_factor()?)
+}
+
+fn work_area_bottom(monitor: &Monitor) -> f64 {
+    let area = monitor.work_area();
+    f64::from(area.position.y) + f64::from(area.size.height)
+}
+
 fn handle_event(window: &WebviewWindow, event: &WindowEvent) {
+    match event {
+        WindowEvent::Resized(_) => settle_later(window),
+        WindowEvent::Destroyed => {
+            window.state::<Fits>().lock().remove(window.label());
+        }
+        _ => {}
+    }
+
     let store = window.state::<Store>();
     if !saves_windows(&store) {
         return;
@@ -196,12 +388,19 @@ fn save_geometry(window: &WebviewWindow, store: &Store) {
     };
     let size: LogicalSize<f64> = size.to_logical(scale);
     let position: LogicalPosition<f64> = position.to_logical(scale);
+    let height = window
+        .state::<Fits>()
+        .lock()
+        .get(window.label())
+        .map_or(size.height, |state| {
+            state.fit.height_to_save(size.height)
+        });
 
     store.set(
         &format!("windows.{}", window.label()),
         json!({
             "width": size.width,
-            "height": size.height,
+            "height": height,
             "x": position.x,
             "y": position.y,
         }),

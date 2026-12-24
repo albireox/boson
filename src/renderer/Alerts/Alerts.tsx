@@ -6,7 +6,7 @@
  */
 
 import { Box, Stack, Typography } from '@mui/material';
-import { BosonHeader } from 'renderer/components';
+import { BosonHeader, WindowContent } from 'renderer/components';
 import ActiveAlerts from './ActiveAlerts';
 import DisabledRules from './DisabledRules';
 import { useServerChanges } from 'renderer/hooks';
@@ -30,20 +30,12 @@ export default function Alerts() {
         </Typography>
       </BosonHeader>
       {/* The alerts of other server are not valid. */}
-      <Stack
-        key={server}
-        spacing={2.5}
-        sx={{
-          flexGrow: 1,
-          minHeight: 0,
-          overflowY: 'auto',
-          p: 2,
-          '& > *': { flexShrink: 0 },
-        }}
-      >
-        <ActiveAlerts />
-        <DisabledRules />
-      </Stack>
+      <WindowContent sx={{ p: 2 }}>
+        <Stack key={server} spacing={2.5}>
+          <ActiveAlerts />
+          <DisabledRules />
+        </Stack>
+      </WindowContent>
     </Box>
   );
 }

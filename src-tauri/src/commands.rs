@@ -204,3 +204,9 @@ pub fn notify(app: AppHandle, title: &str, body: &str) -> Result<()> {
 pub async fn open_window(app: AppHandle, name: String) -> Result<()> {
     Ok(windows::open(&app, &name)?)
 }
+
+/// Sets the height that the window needs to show all its contents. See `windows`.
+#[tauri::command]
+pub fn set_content_height(window: WebviewWindow, height: f64) -> Result<()> {
+    Ok(windows::set_content_height(&window, height)?)
+}

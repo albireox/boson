@@ -16,6 +16,7 @@ import {
 import { X } from 'lucide-react';
 import React from 'react';
 import { sendCommand } from 'renderer/api';
+import { WindowContent } from 'renderer/components';
 import { useIsCurrent, useKeywordListener, useKeywords } from 'renderer/hooks';
 import { STOP_EXPOSURE } from '../commands';
 import {
@@ -148,7 +149,7 @@ export default function Exposure(props: ExposureProps) {
 
   return (
     <>
-      <Box sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', px: 2, py: 1 }}>
+      <WindowContent sx={{ px: 2, py: 1 }}>
         {children}
 
         <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
@@ -231,7 +232,7 @@ export default function Exposure(props: ExposureProps) {
             />
           </Row>
         </Box>
-      </Box>
+      </WindowContent>
 
       <Box
         sx={{
