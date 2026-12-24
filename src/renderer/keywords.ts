@@ -44,7 +44,7 @@ export function getStrings(keyword: Keyword | undefined) {
  * is `lcotcc`, and its keywords start with a lower case letter (see `getTCCKWDict` and
  * `getStatusDict` in lcoTCC). It does not have all of them.
  */
-export function getTCCKeyword(name: string, observatory: string) {
+export function getTccKeyword(name: string, observatory: string) {
   if (observatory !== 'LCO' || !name.startsWith('tcc.')) return name;
   const keyword = name.slice('tcc.'.length);
   if (keyword === 'TCCPos') return 'lcotcc.tccPos';

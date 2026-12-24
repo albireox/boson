@@ -6,11 +6,11 @@
  */
 
 import type { Reply, ReplyCode } from 'renderer/api';
-import type { ConfigIface } from './Context';
+import type { LogConfig } from './LogConfigContext';
 
 /** The part of the configuration that affects which replies are shown. */
 export type FilterConfig = Pick<
-  ConfigIface,
+  LogConfig,
   'codes' | 'actors' | 'searchText' | 'searchShowMatched' | 'searchUseRegEx'
 >;
 

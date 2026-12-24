@@ -16,7 +16,7 @@ import { ChartsYAxis } from '@mui/x-charts/ChartsYAxis';
 import { LinePlot } from '@mui/x-charts/LineChart';
 import { ScatterPlot } from '@mui/x-charts/ScatterChart';
 import React from 'react';
-import { BosonHeader } from 'renderer/Components';
+import { BosonHeader } from 'renderer/components';
 import { useKeywords, useObservatory } from 'renderer/hooks';
 import { getNumber } from 'renderer/keywords';
 import {
@@ -24,13 +24,13 @@ import {
   getLimits,
   parseFocusData,
   parseFocusFit,
-  secFocusKeyword,
+  getSecFocusKeyword,
 } from './focus';
 
 export default function FocusPlot() {
   const theme = useTheme();
   const clipId = React.useId();
-  const secFocusName = secFocusKeyword(useObservatory());
+  const secFocusName = getSecFocusKeyword(useObservatory());
   const keywords = useKeywords([
     'cherno.focus_data',
     'cherno.focus_fit',

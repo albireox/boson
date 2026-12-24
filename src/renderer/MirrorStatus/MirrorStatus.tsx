@@ -18,8 +18,8 @@ import {
   Typography,
 } from '@mui/material';
 import type { Keyword } from 'renderer/api';
-import { BosonHeader } from 'renderer/Components';
-import { useTCCKeywords } from 'renderer/hooks';
+import { BosonHeader } from 'renderer/components';
+import { useTccKeywords } from 'renderer/hooks';
 import {
   formatValues,
   MIRROR_KEYWORDS,
@@ -134,7 +134,7 @@ function MirrorState({ title, keyword }: { title: string; keyword?: Keyword }) {
 }
 
 export default function MirrorStatus() {
-  const keywords: Keywords = useTCCKeywords(MIRROR_KEYWORDS);
+  const keywords: Keywords = useTccKeywords(MIRROR_KEYWORDS);
 
   return (
     <Box

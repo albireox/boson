@@ -8,12 +8,12 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 import type { CommandResult } from 'renderer/api';
 import {
-  comaFreeCommands,
-  exposeCommands,
+  getComaFreeCommands,
+  getExposeCommands,
   getDeltaRotation,
   mayBeOffset,
   runSequence,
-  slewCommand,
+  getSlewCommand,
 } from './commands';
 
 const result = (succeeded: boolean, error: string | null = null) =>
@@ -21,7 +21,7 @@ const result = (succeeded: boolean, error: string | null = null) =>
 
 describe('commands', () => {
   it('slews', () => {
-    expect(slewCommand('180', '70', '7', '11')).toBe(
+    expect(getSlewCommand('180', '70', '7', '11')).toBe(
       'tcc track 180, 70 obs/pterr/rottype=object/rotang=0/magRange=(7, 11) '
     );
   });
@@ -34,7 +34,7 @@ describe('commands', () => {
   });
 
   it('rotates and exposes', () => {
-    expect(exposeCommands(12.5, '30', '10')).toEqual([
+    expect(getExposeCommands(12.5, '30', '10')).toEqual([
       'tcc offset rotator -72.5 /computed',
       'tcc offset inst 0, -1.47 /pabsolute/computed',
       'fliswarm talk -n gfa5 expose 10',
@@ -45,30 +45,30 @@ describe('commands', () => {
   });
 
   it('offsets y and then x for positive translations', () => {
-    expect(comaFreeCommands('M1', '30', '30')).toEqual([
+    expect(getComaFreeCommands('M1', '30', '30')).toEqual([
       'tcc talk sec "offset 0.0, -0.66, 0.0, 0.0, 15"',
       'tcc talk sec "offset 0.0, 0.0, 1.14, 25.98, 0.0"',
     ]);
   });
 
   it('offsets x and then y for negative translations', () => {
-    expect(comaFreeCommands('M2', '30', '-30')).toEqual([
+    expect(getComaFreeCommands('M2', '30', '-30')).toEqual([
       'tcc talk sec "offset 0.0, 0.0, -4.97, -25.98, 0.0"',
       'tcc talk sec "offset 0.0, 2.87, 0.0, 0.0, -15"',
     ]);
   });
 
   it('skips the axes that do not move', () => {
-    expect(comaFreeCommands('M1', '0', '30')).toEqual([
+    expect(getComaFreeCommands('M1', '0', '30')).toEqual([
       'tcc talk sec "offset 0.0, 0.0, 1.32, 30, 0.0"',
     ]);
-    expect(comaFreeCommands('M1', '0', '0')).toEqual([]);
-    expect(comaFreeCommands('M1', '0', '-')).toEqual([]);
+    expect(getComaFreeCommands('M1', '0', '0')).toEqual([]);
+    expect(getComaFreeCommands('M1', '0', '-')).toEqual([]);
   });
 });
 
 describe('sequences', () => {
-  const commands = exposeCommands(0, '0', '10');
+  const commands = getExposeCommands(0, '0', '10');
 
   it('sends each command when the previous one is done', async () => {
     const sent: string[] = [];

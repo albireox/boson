@@ -14,8 +14,8 @@ import {
   APO_LATITUDE,
   hourAngle,
   rotate,
-  toDMS,
-  toHMS,
+  toDms,
+  toHms,
 } from './convert';
 
 export const NA = 'N/A';
@@ -84,15 +84,15 @@ function getSystem(keywords: Keywords) {
 export function getNetPosition(keywords: Keywords) {
   const system = getSystem(keywords);
   const position = keywords['tcc.ObjNetPos'];
-  const isRA = system.labels[0] === 'RA';
+  const isRa = system.labels[0] === 'RA';
 
   return {
     name: getString(keywords['tcc.ObjName']) ?? NA,
     system: system.name,
     labels: system.labels,
-    pos1: format(getNumber(position, 0), isRA ? toHMS : toDMS),
-    pos1Unit: isRA ? 'hms' : `°'"`,
-    pos2: format(getNumber(position, 3), toDMS),
+    pos1: format(getNumber(position, 0), isRa ? toHms : toDms),
+    pos1Unit: isRa ? 'hms' : `°'"`,
+    pos2: format(getNumber(position, 3), toDms),
     rotator: getString(keywords['tcc.RotPos']) ?? NA,
     rotatorType: getString(keywords['tcc.RotType']) ?? '',
   };
@@ -111,24 +111,24 @@ export function getOffsets(keywords: Keywords) {
       rotated = { x: '??:??:??', y: '??:??:??' };
     } else {
       const result = rotate(x, y, angle);
-      rotated = { x: toDMS(result.x), y: toDMS(result.y) };
+      rotated = { x: toDms(result.x), y: toDms(result.y) };
     }
   }
 
   return {
     labels: getSystem(keywords).labels,
-    object: { x: format(x, toDMS), y: format(y, toDMS) },
+    object: { x: format(x, toDms), y: format(y, toDms) },
     rotated,
     boresight: {
-      x: format(getNumber(boresight, 0), toDMS),
-      y: format(getNumber(boresight, 1), toDMS),
+      x: format(getNumber(boresight, 0), toDms),
+      y: format(getNumber(boresight, 1), toDms),
     },
   };
 }
 
 /** The offsets in azimuth, altitude, and rotator. */
 export function getAxisOffsets(keyword: Keyword | undefined) {
-  return [0, 3, 6].map((index) => format(getNumber(keyword, index), toDMS));
+  return [0, 3, 6].map((index) => format(getNumber(keyword, index), toDms));
 }
 
 /** The meaning of the bits of the status of an axis, and if they are errors. */
@@ -217,12 +217,12 @@ export function getAxes(keywords: Keywords) {
 /** The hour angle. The telescope reports it at LCO, but not at APO. */
 function getHourAngle(keywords: Keywords, observatory: string) {
   if (observatory === 'LCO') {
-    return format(getNumber(keywords['lcotcc.tccHA']), toHMS);
+    return format(getNumber(keywords['lcotcc.tccHA']), toHms);
   }
   const az = getNumber(keywords['tcc.AxePos'], 0);
   const alt = getNumber(keywords['tcc.AxePos'], 1);
   if (az === undefined || alt === undefined) return NA;
-  return format(hourAngle(az, alt, APO_LATITUDE), toHMS);
+  return format(hourAngle(az, alt, APO_LATITUDE), toHms);
 }
 
 export function getPointing(keywords: Keywords, observatory: string) {

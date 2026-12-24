@@ -8,13 +8,13 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
 import {
-  ackCommand,
-  addRuleCommand,
+  getAckCommand,
+  getAddRuleCommand,
   type Alerts,
-  clearRuleCommand,
-  downInstrumentCommand,
-  enableCommand,
-  instrumentNames,
+  getClearRuleCommand,
+  getDownInstrumentCommand,
+  getEnableCommand,
+  getInstrumentNames,
   parseRules,
   sortAlerts,
   updateAlerts,
@@ -67,7 +67,7 @@ describe('updateAlerts', () => {
     alerts = updateAlerts(alerts, alert(['b.b', 'critical', ...rest], 3));
     alerts = updateAlerts(alerts, alert(['c.c', 'critical', ...rest], 2));
     alerts = updateAlerts(alerts, alert(['a.a', 'info', ...rest], 1));
-    expect(sortAlerts(alerts).map((a) => a.alertID)).toEqual([
+    expect(sortAlerts(alerts).map((a) => a.alertId)).toEqual([
       'c.c',
       'b.b',
       'a.a',
@@ -83,18 +83,18 @@ describe('commands', () => {
   )['a.b'];
 
   it('acknowledges and disables alerts', () => {
-    expect(ackCommand(base).command).toBe(
+    expect(getAckCommand(base).command).toBe(
       'alerts Acknowledge id=a.b severity=serious'
     );
-    expect(ackCommand({ ...base, isAcknowledged: true }).command).toBe(
+    expect(getAckCommand({ ...base, isAcknowledged: true }).command).toBe(
       'alerts UnAcknowledge id=a.b severity=serious'
     );
-    expect(enableCommand(base)).toEqual({
+    expect(getEnableCommand(base)).toEqual({
       command: 'alerts Disable id=a.b severity=serious',
       label: 'Disable a.b',
       needsConfirm: true,
     });
-    expect(enableCommand({ ...base, isEnabled: false })).toEqual({
+    expect(getEnableCommand({ ...base, isEnabled: false })).toEqual({
       command: 'alerts Enable id=a.b severity=serious',
       label: 'Enable a.b',
       needsConfirm: false,
@@ -109,7 +109,7 @@ describe('commands', () => {
       ]),
       keyword('alerts.downInstruments', ['boss', '', null])
     );
-    expect(rules.map((r) => clearRuleCommand(r).command)).toEqual([
+    expect(rules.map((r) => getClearRuleCommand(r).command)).toEqual([
       'alerts instrumentState instrument=boss up',
       'alerts enable id=a.b severity=warn',
       'alerts enable id=c.d severity=critical',
@@ -122,19 +122,19 @@ describe('commands', () => {
       keyword('alerts.disabledAlertRules', ['(a.b', 'warn', 'APO.Jose)']),
       undefined
     );
-    expect(rules).toMatchObject([{ alertID: 'a.b', severity: 'warn' }]);
+    expect(rules).toMatchObject([{ alertId: 'a.b', severity: 'warn' }]);
     expect(parseRules(undefined, undefined)).toEqual([]);
   });
 
   it('adds rules and marks instruments down', () => {
-    expect(addRuleCommand(' boss ', ' temp ', 'warn')).toBe(
+    expect(getAddRuleCommand(' boss ', ' temp ', 'warn')).toBe(
       'alerts disable id=boss.temp severity=warn'
     );
-    expect(downInstrumentCommand('apogee')).toBe(
+    expect(getDownInstrumentCommand('apogee')).toBe(
       'alerts instrumentState instrument=apogee down'
     );
     expect(
-      instrumentNames(keyword('alerts.instrumentNames', ['b', '', 'a']))
+      getInstrumentNames(keyword('alerts.instrumentNames', ['b', '', 'a']))
     ).toEqual(['a', 'b']);
   });
 });

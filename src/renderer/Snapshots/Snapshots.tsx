@@ -18,7 +18,7 @@ import {
 import { ChevronDown, ExternalLink, X } from 'lucide-react';
 import React from 'react';
 import { openInBrowser } from 'renderer/api';
-import { BosonHeader, HeaderIconButton, SearchBox } from 'renderer/Components';
+import { BosonHeader, HeaderIconButton, SearchBox } from 'renderer/components';
 import {
   useConnectionStatus,
   useFeedback,
@@ -27,7 +27,7 @@ import {
 } from 'renderer/hooks';
 import FpsStatus from './FpsStatus';
 import PdfViewer from './PdfViewer';
-import { fileName, fpsState, lockingPositioner } from './model';
+import { getFileName, getFpsState, getLockingPositioner } from './model';
 import useSnapshots from './useSnapshots';
 
 function SnapshotsView({ connected }: { connected: boolean }) {
@@ -55,11 +55,11 @@ function SnapshotsView({ connected }: { connected: boolean }) {
   const [lockState, setLockState] = React.useState<unknown[]>([]);
   if (lockState[0] !== locked || lockState[1] !== lockedBy) {
     setLockState([locked, lockedBy]);
-    const positioner = lockingPositioner(locked, lockedBy);
+    const positioner = getLockingPositioner(locked, lockedBy);
     if (positioner !== undefined) setSearchText(positioner);
   }
 
-  const state = fpsState(
+  const state = getFpsState(
     keywords['jaeger.fps_status'],
     keywords['jaeger.folded'],
     locked
@@ -77,7 +77,7 @@ function SnapshotsView({ connected }: { connected: boolean }) {
             sx={{ minWidth: 0 }}
           >
             <Typography component='span' variant='h6' noWrap>
-              {path ? fileName(path) : 'Snapshots'}
+              {path ? getFileName(path) : 'Snapshots'}
             </Typography>
           </Button>
         </Box>
@@ -140,7 +140,7 @@ function SnapshotsView({ connected }: { connected: boolean }) {
               setMenuAnchor(null);
             }}
           >
-            {fileName(item)}
+            {getFileName(item)}
           </MenuItem>
         ))}
       </Menu>

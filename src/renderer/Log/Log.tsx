@@ -1,7 +1,7 @@
 /*
  *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
  *  @Date: 2022-11-11
- *  @Filename: Log.ts
+ *  @Filename: Log.tsx
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
@@ -9,24 +9,25 @@ import { Box, Stack } from '@mui/material';
 import * as React from 'react';
 import { useStore } from 'renderer/hooks';
 import { store } from 'renderer/api';
-import type { ViewportRefType } from '.';
 
 import CommandInput from './CommandInput';
 import LogConfigContext, {
-  type ConfigIface,
+  type LogConfig,
   createLogConfig,
   defaultLogConfig,
-} from './Context';
-import LogHeader from './Header/LogHeader';
+} from './LogConfigContext';
+import LogHeader from './header/LogHeader';
 import { useReceiveReplies } from './replies';
-import MessageViewport from './Viewports/MessageViewport';
+import MessageViewport, {
+  type MessageViewportHandle,
+} from './viewports/MessageViewport';
 
-interface StoredConfigIface {
+interface StoredLogConfig {
   actors: string[];
   codes: string[];
 }
 
-function parseStoredConfig(sConfig?: StoredConfigIface) {
+function parseStoredConfig(sConfig?: StoredLogConfig) {
   if (!sConfig) return {};
 
   return {
@@ -45,7 +46,7 @@ export default function Log(props: LogProps) {
   useReceiveReplies();
 
   const [saveState] = useStore<boolean>('log.saveState');
-  const [storedConfig] = useStore<StoredConfigIface | undefined>(
+  const [storedConfig] = useStore<StoredLogConfig | undefined>(
     `log.config.${logId}`
   );
 
@@ -58,11 +59,11 @@ export default function Log(props: LogProps) {
     wrap,
   };
 
-  const [config, setConfig] = React.useState<ConfigIface>(initialConfig);
+  const [config, setConfig] = React.useState<LogConfig>(initialConfig);
 
   const logConfig = createLogConfig(config, setConfig);
 
-  const viewportRef = React.useRef<ViewportRefType>(null);
+  const viewportRef = React.useRef<MessageViewportHandle>(null);
 
   React.useEffect(() => {
     // We want the active windows to change their highlighting if

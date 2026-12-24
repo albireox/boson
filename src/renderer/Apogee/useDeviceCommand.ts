@@ -49,7 +49,7 @@ export default function useDeviceCommand(onMessage: (message: string) => void) {
 }
 
 /** The messages of a command that is described with a verb. */
-export function verbMessages(verb: string): CommandMessages {
+export function getVerbMessages(verb: string): CommandMessages {
   return {
     running: `${verb} running`,
     success: `${verb} finished`,

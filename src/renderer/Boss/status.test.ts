@@ -7,16 +7,16 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 import {
-  exposureProgress,
-  hartmannState,
-  motorPosition,
-  motorStatus,
-  shutterState,
+  getExposureProgress,
+  getHartmannState,
+  getMotorPosition,
+  getMotorStatus,
+  getShutterState,
 } from './status';
 
 describe('BOSS status', () => {
   it('describes the shutter', () => {
-    expect([1, 2, 3, 0, null].map((v) => shutterState(v).label)).toEqual([
+    expect([1, 2, 3, 0, null].map((v) => getShutterState(v).label)).toEqual([
       'Open',
       'Closed',
       'Error',
@@ -26,45 +26,45 @@ describe('BOSS status', () => {
   });
 
   it('describes the Hartmann doors', () => {
-    expect([5, 6, 9, 10].map((v) => hartmannState(v).label)).toEqual([
+    expect([5, 6, 9, 10].map((v) => getHartmannState(v).label)).toEqual([
       'Out',
       'Left In',
       'Right In',
       'Both In',
     ]);
-    expect(hartmannState(13)).toEqual({
+    expect(getHartmannState(13)).toEqual({
       label: 'Error | Out',
       severity: 'error',
     });
-    expect(hartmannState(1).severity).toBe('warning');
-    expect(hartmannState('x').label).toBe('?');
+    expect(getHartmannState(1).severity).toBe('warning');
+    expect(getHartmannState('x').label).toBe('?');
   });
 
   it('describes the motors', () => {
-    expect(motorStatus(0).label).toBe('OK');
-    expect(motorStatus(0b10001000).label).toBe('Moving');
-    expect(motorStatus(2).severity).toBe('error');
-    expect(motorStatus(null).severity).toBe('warning');
-    expect([10, null].map(motorPosition)).toEqual(['10', '?']);
+    expect(getMotorStatus(0).label).toBe('OK');
+    expect(getMotorStatus(0b10001000).label).toBe('Moving');
+    expect(getMotorStatus(2).severity).toBe('error');
+    expect(getMotorStatus(null).severity).toBe('warning');
+    expect([10, null].map(getMotorPosition)).toEqual(['10', '?']);
   });
 
   it('follows the exposure', () => {
     const integrating = ['INTEGRATING', 900, 100];
-    expect(exposureProgress(integrating, 50)).toMatchObject({
+    expect(getExposureProgress(integrating, 50)).toMatchObject({
       label: 'Integrating',
       remaining: 750,
       counting: true,
     });
-    expect(exposureProgress(['PAUSED', 900, 100], 50)).toMatchObject({
+    expect(getExposureProgress(['PAUSED', 900, 100], 50)).toMatchObject({
       remaining: 800,
       counting: false,
     });
-    expect(exposureProgress(integrating, 1000)).toMatchObject({
+    expect(getExposureProgress(integrating, 1000)).toMatchObject({
       percent: 100,
       remaining: 0,
       counting: false,
     });
-    expect(exposureProgress(['IDLE', 0, 0], 0).timed).toBe(false);
-    expect(exposureProgress(undefined, 0).label).toBe('?');
+    expect(getExposureProgress(['IDLE', 0, 0], 0).timed).toBe(false);
+    expect(getExposureProgress(undefined, 0).label).toBe('?');
   });
 });

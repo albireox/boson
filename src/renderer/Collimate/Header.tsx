@@ -23,7 +23,7 @@ import {
   BosonIconMenu,
   BosonMenuItem,
   HeaderIconButton,
-} from 'renderer/Components';
+} from 'renderer/components';
 import { useKeywordListener, useStore } from 'renderer/hooks';
 import { getExposureNumber, NO_EXPOSURE, updateExposure } from './values';
 
@@ -89,7 +89,7 @@ interface HeaderProps {
   bundle: Keyword | undefined;
   onZoom: (direction: 'in' | 'out' | 'toFit') => void;
   onReset: () => void;
-  onOpenInDS9: () => void;
+  onOpenInDs9: () => void;
 }
 
 export default function Header(props: HeaderProps) {
@@ -166,7 +166,7 @@ export default function Header(props: HeaderProps) {
         <HeaderIconButton
           Icon={Aperture}
           label='Open in DS9'
-          onClick={props.onOpenInDS9}
+          onClick={props.onOpenInDs9}
         />
       </Stack>
     </BosonHeader>

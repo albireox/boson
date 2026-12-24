@@ -9,7 +9,7 @@
 
 import type { CommandResult } from 'renderer/api';
 
-export function slewCommand(
+export function getSlewCommand(
   az: string,
   alt: string,
   minMag: string,
@@ -29,7 +29,7 @@ export function getDeltaRotation(rotPos: number, gfaAng: number) {
 }
 
 /** Rotates, and takes an image with each camera at the position of the field. */
-export function exposeCommands(
+export function getExposeCommands(
   rotPos: number,
   gfaAng: string,
   expTime: string
@@ -48,7 +48,7 @@ export function exposeCommands(
 export type Mirror = 'M1' | 'M2';
 
 /** Moves the secondary mirror without introducing coma in the direction `gfaAng`. */
-export function comaFreeCommands(
+export function getComaFreeCommands(
   mirror: Mirror,
   gfaAng: string,
   translation: string

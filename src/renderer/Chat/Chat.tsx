@@ -7,7 +7,7 @@
 
 import { Box, Typography } from '@mui/material';
 import { Bell, BellOff } from 'lucide-react';
-import { BosonHeader, HeaderIconButton } from 'renderer/Components';
+import { BosonHeader, HeaderIconButton } from 'renderer/components';
 import { useStore } from 'renderer/hooks';
 import MessageInput from './MessageInput';
 import MessageList from './MessageList';

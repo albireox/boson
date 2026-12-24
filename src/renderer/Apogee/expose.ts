@@ -12,7 +12,7 @@ import { toNumber, toText } from './values';
 
 export type DitherChoice = 'A' | 'B' | 'Any';
 
-export interface Options {
+export interface ExposeOptions {
   dither: DitherChoice;
   /** As typed by the user. */
   position: string;
@@ -21,16 +21,16 @@ export interface Options {
 }
 
 export interface ExposeState {
-  defaults: Options;
+  defaults: ExposeOptions;
   /** Only the options that the user has changed. */
-  user: Partial<Options>;
+  user: Partial<ExposeOptions>;
   types: string[];
   /** The last `apogee.exposureState`. */
   exposure: readonly unknown[];
 }
 
 export type ExposeAction =
-  | { name: 'user'; field: keyof Options; value: string }
+  | { name: 'user'; field: keyof ExposeOptions; value: string }
   | {
       name:
         | 'apogee.ditherPosition'
@@ -48,10 +48,10 @@ export const initialExposeState: ExposeState = {
 
 function setDefaults(
   state: ExposeState,
-  values: Partial<Options>
+  values: Partial<ExposeOptions>
 ): ExposeState {
   const user = { ...state.user };
-  for (const field of Object.keys(values) as (keyof Options)[]) {
+  for (const field of Object.keys(values) as (keyof ExposeOptions)[]) {
     if (user[field] === values[field]) delete user[field];
   }
   return { ...state, user, defaults: { ...state.defaults, ...values } };
@@ -62,7 +62,7 @@ function followExposure(state: ExposeState): ExposeState {
   const [exposureState, type, reads] = state.exposure;
   if (exposureState == null) return state;
 
-  const values: Partial<Options> = {};
+  const values: Partial<ExposeOptions> = {};
   if (type != null) {
     const match = state.types.find(
       (item) => item.toLowerCase() === toText(type).toLowerCase()
@@ -107,7 +107,7 @@ export function exposeReducer(
   }
 }
 
-export function getOptions({ defaults, user }: ExposeState): Options {
+export function getOptions({ defaults, user }: ExposeState): ExposeOptions {
   return { ...defaults, ...user };
 }
 
@@ -134,7 +134,7 @@ export function isValidReads(reads: string) {
  * The command to move the dither before exposing, if it needs to be moved. Fails if the
  * position chosen by the user is not valid.
  */
-export function ditherCommand(state: ExposeState, range: Range) {
+export function getDitherCommand(state: ExposeState, range: Range) {
   const { dither, position } = getOptions(state);
 
   if (dither !== 'Any') {
@@ -159,7 +159,7 @@ export function ditherCommand(state: ExposeState, range: Range) {
   return `apogee dither pixelpos=${pixels.toFixed(2)}`;
 }
 
-export function exposeCommand(state: ExposeState, comment: string) {
+export function getExposeCommand(state: ExposeState, comment: string) {
   const { type, reads } = getOptions(state);
   if (!isValidReads(reads)) throw new Error('Must specify number of reads');
 

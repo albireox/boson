@@ -6,14 +6,14 @@
  */
 
 import { Box, Stack, Typography } from '@mui/material';
-import { BosonHeader } from 'renderer/Components';
-import { useTCCKeywords } from 'renderer/hooks';
+import { BosonHeader } from 'renderer/components';
+import { useTccKeywords } from 'renderer/hooks';
 import { NetPosition, Pointing, Slew } from './Position';
 import { STATUS_KEYWORDS } from './values';
 import { Axes, Offsets } from './Tables';
 
 export default function Status() {
-  const keywords = useTCCKeywords(STATUS_KEYWORDS);
+  const keywords = useTccKeywords(STATUS_KEYWORDS);
 
   return (
     <Box

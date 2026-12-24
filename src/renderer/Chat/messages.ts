@@ -24,12 +24,12 @@ export interface GroupedMessage extends Message {
 }
 
 /** The command that sends a message. The actor takes all the text literally. */
-export function messageCommand(text: string) {
+export function getMessageCommand(text: string) {
   return `msg ${text}`;
 }
 
 /** A command cannot have more than one line. */
-export function singleLine(text: string) {
+export function toSingleLine(text: string) {
   return text.replace(/[\r\n]+/g, ' ');
 }
 

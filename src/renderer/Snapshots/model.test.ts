@@ -8,10 +8,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
 import {
-  fileName,
-  fpsState,
+  getFileName,
+  getFpsState,
   getSnapshots,
-  lockingPositioner,
+  getLockingPositioner,
   matchesPositioner,
 } from './model';
 
@@ -30,7 +30,7 @@ describe('snapshots', () => {
         keyword([null], 5),
       ])
     ).toEqual(['/a/1.pdf', '/a/2.pdf']);
-    expect(fileName('/a/b/1.pdf')).toBe('1.pdf');
+    expect(getFileName('/a/b/1.pdf')).toBe('1.pdf');
   });
 
   it('finds positioners', () => {
@@ -43,20 +43,22 @@ describe('snapshots', () => {
   });
 
   it('gets the positioner that locks the FPS', () => {
-    expect(lockingPositioner(keyword([true]), keyword([12, 13]))).toBe('12');
-    expect(lockingPositioner(keyword([false]), keyword([12]))).toBeUndefined();
-    expect(lockingPositioner(keyword([true]), keyword([]))).toBeUndefined();
-    expect(lockingPositioner(undefined, undefined)).toBeUndefined();
+    expect(getLockingPositioner(keyword([true]), keyword([12, 13]))).toBe('12');
+    expect(
+      getLockingPositioner(keyword([false]), keyword([12]))
+    ).toBeUndefined();
+    expect(getLockingPositioner(keyword([true]), keyword([]))).toBeUndefined();
+    expect(getLockingPositioner(undefined, undefined)).toBeUndefined();
   });
 
   it('gets the state of the FPS', () => {
     const yes = keyword([true]);
     const no = keyword([false]);
-    expect(fpsState(undefined, undefined, undefined)).toBeUndefined();
-    expect(fpsState(keyword(['0x2']), yes, yes)).toBe('locked');
-    expect(fpsState(keyword(['0x1f']), yes, no)).toBe('moving');
-    expect(fpsState(keyword(['0x1']), yes, no)).toBe('folded');
-    expect(fpsState(keyword([2]), no, no)).toBe('moving');
-    expect(fpsState(undefined, no, no)).toBe('configured');
+    expect(getFpsState(undefined, undefined, undefined)).toBeUndefined();
+    expect(getFpsState(keyword(['0x2']), yes, yes)).toBe('locked');
+    expect(getFpsState(keyword(['0x1f']), yes, no)).toBe('moving');
+    expect(getFpsState(keyword(['0x1']), yes, no)).toBe('folded');
+    expect(getFpsState(keyword([2]), no, no)).toBe('moving');
+    expect(getFpsState(undefined, no, no)).toBe('configured');
   });
 });

@@ -12,7 +12,7 @@ import {
   getLimits,
   parseFocusData,
   parseFocusFit,
-  secFocusKeyword,
+  getSecFocusKeyword,
 } from './focus';
 
 function keyword(values: unknown[]): Keyword {
@@ -54,7 +54,7 @@ describe('focus plot', () => {
   });
 
   it('uses the keyword of each observatory', () => {
-    expect(secFocusKeyword('APO')).toBe('tcc.SecFocus');
-    expect(secFocusKeyword('LCO')).toBe('lcotcc.secFocus');
+    expect(getSecFocusKeyword('APO')).toBe('tcc.SecFocus');
+    expect(getSecFocusKeyword('LCO')).toBe('lcotcc.secFocus');
   });
 });

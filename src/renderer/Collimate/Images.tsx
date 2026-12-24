@@ -9,7 +9,7 @@ import { Stack } from '@mui/material';
 import React from 'react';
 import type { Keyword } from 'renderer/api';
 import { useStore, useWindowSize } from 'renderer/hooks';
-import { getImagePath, JS9Frame, type JS9FrameRef } from 'renderer/JS9';
+import { getImagePath, Js9Frame, type Js9FrameHandle } from 'renderer/Js9';
 import { getImageLabel } from './values';
 
 export const CAMERAS = ['gfa2', 'gfa5'] as const;
@@ -20,7 +20,7 @@ interface ImagesProps {
   bundle: Keyword | undefined;
   selected: Camera | null;
   onSelect: (camera: Camera | null) => void;
-  frames: React.RefObject<Partial<Record<Camera, JS9FrameRef | null>>>;
+  frames: React.RefObject<Partial<Record<Camera, Js9FrameHandle | null>>>;
 }
 
 /** The last images of the cameras. Click to select one, double click to expand it. */
@@ -38,7 +38,7 @@ export default function Images(props: ImagesProps) {
       {CAMERAS.map((camera) => {
         const path = getImagePath(bundle, camera);
         return (
-          <JS9Frame
+          <Js9Frame
             key={camera}
             ref={(frame) => {
               frames.current[camera] = frame;

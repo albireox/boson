@@ -15,10 +15,10 @@ import {
 } from '@mui/material';
 import * as React from 'react';
 import { isMac } from 'renderer/platform';
-import { AdvancedPane, ConnectionPane, InterfacePane } from './Panes';
-import GuiderPane from './Panes/Tools/GuiderPane';
-import HALPane from './Panes/Tools/HALPane';
-import LogWindowPane from './Panes/Tools/LogWindowPane';
+import { AdvancedPane, ConnectionPane, InterfacePane } from './panes';
+import GuiderPane from './panes/tools/GuiderPane';
+import HalPane from './panes/tools/HalPane';
+import LogWindowPane from './panes/tools/LogWindowPane';
 
 const PANES = {
   'User settings': {
@@ -29,7 +29,7 @@ const PANES = {
   Tools: {
     'Log window': LogWindowPane,
     Guider: GuiderPane,
-    HAL: HALPane,
+    HAL: HalPane,
   },
 };
 

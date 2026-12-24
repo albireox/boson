@@ -24,7 +24,7 @@ export function getSnapshots(keywords: readonly Keyword[]) {
     .reduce(addSnapshot, [] as readonly string[]);
 }
 
-export function fileName(path: string) {
+export function getFileName(path: string) {
   return path.slice(path.lastIndexOf('/') + 1);
 }
 
@@ -36,7 +36,7 @@ export function matchesPositioner(label: string, search: string) {
 }
 
 /** The positioner that has locked the FPS. */
-export function lockingPositioner(
+export function getLockingPositioner(
   locked: Keyword | undefined,
   lockedBy: Keyword | undefined
 ) {
@@ -45,7 +45,7 @@ export function lockingPositioner(
 
 export type FpsState = 'locked' | 'moving' | 'folded' | 'configured';
 
-export function fpsState(
+export function getFpsState(
   status: Keyword | undefined,
   folded: Keyword | undefined,
   locked: Keyword | undefined

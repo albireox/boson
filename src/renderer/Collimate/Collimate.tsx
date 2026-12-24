@@ -7,14 +7,14 @@
 
 import { Box, Chip, Stack } from '@mui/material';
 import React from 'react';
-import { openInDS9 } from 'renderer/api';
+import { openInDs9 } from 'renderer/api';
 import {
   useFeedback,
   useObservatory,
   useStore,
-  useTCCKeywords,
+  useTccKeywords,
 } from 'renderer/hooks';
-import { getImagePath, type JS9FrameRef } from 'renderer/JS9';
+import { getImagePath, type Js9FrameHandle } from 'renderer/Js9';
 import { getAxes, getRotatorPosition } from './values';
 import Controls from './Controls';
 import Header from './Header';
@@ -51,7 +51,7 @@ const STATE_COLORS: Record<string, 'warning' | 'error' | undefined> = {
 
 export default function Collimate() {
   const observatory = useObservatory();
-  const keywords = useTCCKeywords([
+  const keywords = useTccKeywords([
     'fliswarm.filename_bundle',
     'tcc.AxisCmdState',
     'tcc.AxePos',
@@ -66,7 +66,9 @@ export default function Collimate() {
 
   const { showError } = useFeedback();
   const [selected, setSelected] = React.useState<Camera | null>(null);
-  const frames = React.useRef<Partial<Record<Camera, JS9FrameRef | null>>>({});
+  const frames = React.useRef<Partial<Record<Camera, Js9FrameHandle | null>>>(
+    {}
+  );
 
   const expose = useSequence();
   const offset = useSequence();
@@ -77,7 +79,7 @@ export default function Collimate() {
       offset.failure !== null
   );
 
-  const forSelected = (action: (frame: JS9FrameRef) => void) => {
+  const forSelected = (action: (frame: Js9FrameHandle) => void) => {
     CAMERAS.filter((camera) => !selected || camera === selected).forEach(
       (camera) => {
         const frame = frames.current[camera];
@@ -86,13 +88,13 @@ export default function Collimate() {
     );
   };
 
-  const handleOpenInDS9 = () => {
+  const handleOpenInDs9 = () => {
     if (!selected) {
       showError('Select a frame to open in DS9.');
       return;
     }
     const path = getImagePath(bundle, selected);
-    if (path) openInDS9(path).catch(showError);
+    if (path) openInDs9(path).catch(showError);
   };
 
   return (
@@ -104,7 +106,7 @@ export default function Collimate() {
         bundle={bundle}
         onZoom={(direction) => forSelected((frame) => frame.zoom(direction))}
         onReset={() => forSelected((frame) => frame.reset())}
-        onOpenInDS9={handleOpenInDS9}
+        onOpenInDs9={handleOpenInDs9}
       />
       <Stack
         spacing={2}

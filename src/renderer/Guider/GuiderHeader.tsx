@@ -17,21 +17,21 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import React from 'react';
-import { openInDS9 } from 'renderer/api';
+import { openInDs9 } from 'renderer/api';
 import {
   BosonHeader,
   BosonIconMenu,
   type BosonIconMenuProps,
   BosonMenuItem,
   HeaderIconButton,
-} from 'renderer/Components';
+} from 'renderer/components';
 import {
   useFeedback,
   useKeyword,
   useKeywordListener,
   useStore,
 } from 'renderer/hooks';
-import type { JS9FrameRef } from 'renderer/JS9';
+import type { Js9FrameHandle } from 'renderer/Js9';
 import { type Exposure, getExposureNumber, updateExposure } from './logic';
 
 // These are the names used by JS9.
@@ -124,7 +124,7 @@ function ExposureProgress() {
 }
 
 export interface GuiderHeaderProps {
-  onZoom: (direction: Parameters<JS9FrameRef['zoom']>[0]) => void;
+  onZoom: (direction: Parameters<Js9FrameHandle['zoom']>[0]) => void;
   onReset: () => void;
   /** The image of the selected camera, if there is one. */
   selectedPath: string | null;
@@ -134,8 +134,8 @@ export default function GuiderHeader(props: GuiderHeaderProps) {
   const { onZoom, onReset, selectedPath } = props;
   const { showError } = useFeedback();
 
-  const handleDS9 = () => {
-    if (selectedPath) openInDS9(selectedPath).catch(showError);
+  const handleDs9 = () => {
+    if (selectedPath) openInDs9(selectedPath).catch(showError);
     else showError('Select an image to open it in DS9');
   };
 
@@ -191,7 +191,7 @@ export default function GuiderHeader(props: GuiderHeaderProps) {
       <HeaderIconButton
         Icon={ExternalLink}
         label='Open in DS9'
-        onClick={handleDS9}
+        onClick={handleDs9}
       />
     </BosonHeader>
   );

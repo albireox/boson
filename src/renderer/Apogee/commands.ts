@@ -7,7 +7,7 @@
 
 export const STOP_EXPOSURE = 'apogee expose stop';
 
-export function collimatorMove(
+export function getCollimatorMoveCommand(
   axis: 'piston' | 'pitch' | 'yaw',
   sign: -1 | 1,
   increment: string
@@ -16,23 +16,23 @@ export function collimatorMove(
 }
 
 /** Opens the cold shutter unless we know that it is open. */
-export function coldShutter(isOpen: boolean | null) {
+export function getColdShutterCommand(isOpen: boolean | null) {
   return `apogee shutter ${isOpen !== true ? 'open' : 'close'}`;
 }
 
-export function ledControl(mask: number) {
+export function getLedCommand(mask: number) {
   return `apogee shutter ledControl=${mask}`;
 }
 
-export function calShutter(isOpen: boolean | null) {
+export function getCalShutterCommand(isOpen: boolean | null) {
   return `apogeecal ${isOpen !== true ? 'shutterOpen' : 'shutterClose'}`;
 }
 
-export function calSource(name: string, isOn: boolean | null) {
+export function getCalSourceCommand(name: string, isOn: boolean | null) {
   const quoted = name.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
   return `apogeecal ${isOn !== true ? 'sourceOn' : 'sourceOff'} source="${quoted}"`;
 }
 
-export function fpiShutter(isOpen: boolean | null) {
+export function getFpiShutterCommand(isOpen: boolean | null) {
   return `apogeefpi ${isOpen !== true ? 'open' : 'close'}`;
 }

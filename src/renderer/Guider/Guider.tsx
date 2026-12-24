@@ -11,8 +11,8 @@ import { useKeyword, useStore } from 'renderer/hooks';
 import {
   getImagePath,
   type ImageOptions,
-  type JS9FrameRef,
-} from 'renderer/JS9';
+  type Js9FrameHandle,
+} from 'renderer/Js9';
 import ExposeRow from './ExposeRow';
 import GuiderHeader from './GuiderHeader';
 import GuideTable from './GuideTable';
@@ -24,7 +24,7 @@ export default function Guider() {
   const bundle = useKeyword('fliswarm.filename_bundle');
 
   const [selected, setSelected] = React.useState<string | null>(null);
-  const frames = React.useRef(new Map<string, JS9FrameRef>());
+  const frames = React.useRef(new Map<string, Js9FrameHandle>());
 
   React.useEffect(() => {
     if (!refreshInterval) return undefined;
@@ -41,7 +41,7 @@ export default function Guider() {
   }, [refreshInterval]);
 
   /** The zoom buttons affect the selected image, or all of them. */
-  const forFrames = (action: (frame: JS9FrameRef) => void) => {
+  const forFrames = (action: (frame: Js9FrameHandle) => void) => {
     for (const [camera, frame] of frames.current) {
       if (!selected || camera === selected) action(frame);
     }

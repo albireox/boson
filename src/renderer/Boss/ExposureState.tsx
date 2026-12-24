@@ -7,15 +7,15 @@
 
 import { Box, LinearProgress, Typography } from '@mui/material';
 import { useIsCurrent, useKeyword, useNow } from 'renderer/hooks';
-import { exposureProgress } from './status';
+import { getExposureProgress } from './status';
 
 export default function ExposureState() {
   const keyword = useKeyword('boss.exposureState');
   const current = useIsCurrent()(keyword);
 
-  const counting = exposureProgress(keyword?.values, 0).counting;
+  const counting = getExposureProgress(keyword?.values, 0).counting;
   const now = useNow(counting ? 100 : null);
-  const { label, paused, timed, percent, remaining } = exposureProgress(
+  const { label, paused, timed, percent, remaining } = getExposureProgress(
     keyword?.values,
     keyword ? (now - keyword.date) / 1000 : 0
   );

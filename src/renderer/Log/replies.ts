@@ -9,7 +9,7 @@ import React from 'react';
 import { type Reply, store, watchReplies } from 'renderer/api';
 import { useStore } from 'renderer/hooks';
 import { createFilter } from './filter';
-import { useLogConfig } from './hooks';
+import { useLogConfig } from './useLogConfig';
 import ReplyStore from './ReplyStore';
 
 // Shared by all the components in the window. Created when the log is first shown.

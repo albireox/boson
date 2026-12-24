@@ -17,18 +17,18 @@ import {
 } from '@mui/material';
 import { EllipsisVertical } from 'lucide-react';
 import React from 'react';
-import { HeaderIconButton } from 'renderer/Components';
+import { HeaderIconButton } from 'renderer/components';
 import { useFeedback, useKeywords } from 'renderer/hooks';
 import {
-  clearRuleCommand,
-  instrumentNames,
+  getClearRuleCommand,
+  getInstrumentNames,
   parseRules,
   type Rule,
 } from './model';
-import { AddRuleDialog, DownInstrumentDialog } from './dialogs';
+import { AddRuleDialog, DownInstrumentDialog } from './AlertDialogs';
 import RowMenu, { useRowMenu } from './RowMenu';
 import Section from './Section';
-import { severityColor } from './severity';
+import { getSeverityColor } from './severity';
 
 export default function DisabledRules() {
   const { send } = useFeedback();
@@ -75,7 +75,7 @@ export default function DisabledRules() {
           {rules.map((rule) => {
             const isRule = rule.kind === 'rule';
             const severity = isRule ? rule.severity : 'critical';
-            const name = isRule ? rule.alertID : rule.instrument;
+            const name = isRule ? rule.alertId : rule.instrument;
             return (
               <TableRow
                 key={rule.id}
@@ -91,7 +91,7 @@ export default function DisabledRules() {
                   />
                 </TableCell>
                 <TableCell>{isRule ? 'Rule' : 'Down'}</TableCell>
-                <TableCell sx={{ color: severityColor(severity) }}>
+                <TableCell sx={{ color: getSeverityColor(severity) }}>
                   {severity}
                 </TableCell>
                 <TableCell sx={{ overflowWrap: 'anywhere' }}>{name}</TableCell>
@@ -118,10 +118,10 @@ export default function DisabledRules() {
           <MenuItem
             onClick={() => {
               close();
-              void send(clearRuleCommand(menu.item).command);
+              void send(getClearRuleCommand(menu.item).command);
             }}
           >
-            {clearRuleCommand(menu.item).label}
+            {getClearRuleCommand(menu.item).label}
           </MenuItem>
         )}
       </RowMenu>
@@ -129,7 +129,7 @@ export default function DisabledRules() {
       <DownInstrumentDialog
         open={dialog === 'instrument'}
         onClose={() => setDialog(null)}
-        instruments={instrumentNames(keywords['alerts.instrumentNames'])}
+        instruments={getInstrumentNames(keywords['alerts.instrumentNames'])}
       />
     </Section>
   );

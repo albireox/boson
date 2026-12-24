@@ -10,9 +10,9 @@ import type { Keyword } from 'renderer/api';
 import {
   getUserName,
   groupMessages,
-  messageCommand,
+  getMessageCommand,
   parseMessages,
-  singleLine,
+  toSingleLine,
 } from './messages';
 
 function keyword(
@@ -25,10 +25,10 @@ function keyword(
 
 describe('messages', () => {
   it('builds the command without changing the text', () => {
-    expect(messageCommand(`it's "a" \\ test; ok=1`)).toBe(
+    expect(getMessageCommand(`it's "a" \\ test; ok=1`)).toBe(
       `msg it's "a" \\ test; ok=1`
     );
-    expect(singleLine('a\r\nb\nc')).toBe('a b c');
+    expect(toSingleLine('a\r\nb\nc')).toBe('a b c');
   });
 
   it('gets the name of the user', () => {
