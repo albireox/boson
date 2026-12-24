@@ -39,18 +39,34 @@ jobs:
             exit 1
           fi
 
+      # The action would delete a release that already exists, even if it is published, so
+      # running the workflow again must not get to it.
+      - name: Check if the release exists
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          releases=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          if grep -Fxq "$GITHUB_REF_NAME" <<< "$releases"; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # Create it here so that the builds, which run at the same time, do not create one
-      # each. Running the workflow again uses the existing one.
+      # each. The notes are the section for this version in the changelog, and it fails if
+      # there is not one.
       - name: Create release
+        if: steps.existing.outputs.exists != 'true'
+        uses: taiki-e/create-gh-release-action@v1
+        with:
+          changelog: CHANGELOG.md
+          draft: true
+          token: ${{ github.token }}
+
+      - name: Get the release ID
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            args=(--draft --verify-tag --title "$GITHUB_REF_NAME" --generate-notes)
-            if [[ "$GITHUB_REF_NAME" == *-* ]]; then args+=(--prerelease); fi
-            gh release create "$GITHUB_REF_NAME" "${args[@]}"
-          fi
           id=$(gh release view "$GITHUB_REF_NAME" --json databaseId --jq .databaseId)
           echo "id=$id" >> "$GITHUB_OUTPUT"
 

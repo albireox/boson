@@ -77,6 +77,6 @@ To make a release:
 1. In `CHANGELOG.md`, replace the `Next release` header with the version and date.
 2. Change the version in `package.json` and `src-tauri/Cargo.toml`, and run `cargo check` in `src-tauri` to update `Cargo.lock`.
 3. Push a tag with the same version, for example `v0.8.0`. Versions with a suffix, such as `v0.8.0-alpha.1`, are marked as pre-releases.
-4. When the workflow finishes, copy the changes from `CHANGELOG.md` to the notes of the draft release and publish it.
+4. When the workflow finishes, review the draft release and publish it. Its notes are the section for that version in `CHANGELOG.md`.
 
 The macOS application is signed and notarised using the repository secrets `CSC_LINK` and `CSC_KEY_PASSWORD` (the certificate, as a base64-encoded `.p12` file, and its password), `APPLE_IDENTITY`, `APPLE_ID`, `APPLE_ID_PASSWORD` (an app-specific password), and `APPLE_TEAM_ID`. There are no automatic updates yet.
