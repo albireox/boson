@@ -7,14 +7,8 @@
 
 import { Box, Chip, Stack } from '@mui/material';
 import React from 'react';
-import { openInDs9 } from 'renderer/api';
-import {
-  useFeedback,
-  useObservatory,
-  useStore,
-  useTccKeywords,
-} from 'renderer/hooks';
-import { getImagePath, type Js9FrameHandle } from 'renderer/Js9';
+import { useObservatory, useTccKeywords } from 'renderer/hooks';
+import type { FitsFrameHandle } from 'renderer/FitsFrame';
 import { getAxes, getRotatorPosition } from './values';
 import Controls from './Controls';
 import Header from './Header';
@@ -22,25 +16,6 @@ import Images, { type Camera, CAMERAS } from './Images';
 import MirrorPlot from './MirrorPlot';
 import MirrorTable from './MirrorTable';
 import useSequence from './useSequence';
-
-/**
- * Reloads the window every few minutes, since JS9 does not free all the memory. It waits
- * while `busy`, so that a sequence of commands is not interrupted.
- */
-function useReload(busy: boolean) {
-  const [minutes] = useStore<number>('guider.refreshInterval');
-  const [due, setDue] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!minutes) return undefined;
-    const timer = window.setInterval(() => setDue(true), minutes * 60 * 1000);
-    return () => window.clearInterval(timer);
-  }, [minutes]);
-
-  React.useEffect(() => {
-    if (due && !busy) window.location.reload();
-  }, [due, busy]);
-}
 
 const STATE_COLORS: Record<string, 'warning' | 'error' | undefined> = {
   Slewing: 'warning',
@@ -64,37 +39,21 @@ export default function Collimate() {
   const axePos = keywords['tcc.AxePos'];
   const axisCmdState = keywords['tcc.AxisCmdState'];
 
-  const { showError } = useFeedback();
   const [selected, setSelected] = React.useState<Camera | null>(null);
-  const frames = React.useRef<Partial<Record<Camera, Js9FrameHandle | null>>>(
+  const frames = React.useRef<Partial<Record<Camera, FitsFrameHandle | null>>>(
     {}
   );
 
   const expose = useSequence();
   const offset = useSequence();
-  useReload(
-    expose.running ||
-      offset.running ||
-      expose.failure !== null ||
-      offset.failure !== null
-  );
 
-  const forSelected = (action: (frame: Js9FrameHandle) => void) => {
+  const forSelected = (action: (frame: FitsFrameHandle) => void) => {
     CAMERAS.filter((camera) => !selected || camera === selected).forEach(
       (camera) => {
         const frame = frames.current[camera];
         if (frame) action(frame);
       }
     );
-  };
-
-  const handleOpenInDs9 = () => {
-    if (!selected) {
-      showError('Select a frame to open in DS9.');
-      return;
-    }
-    const path = getImagePath(bundle, selected);
-    if (path) openInDs9(path).catch(showError);
   };
 
   return (
@@ -106,7 +65,6 @@ export default function Collimate() {
         bundle={bundle}
         onZoom={(direction) => forSelected((frame) => frame.zoom(direction))}
         onReset={() => forSelected((frame) => frame.reset())}
-        onOpenInDs9={handleOpenInDs9}
       />
       <Stack
         spacing={2}

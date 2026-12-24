@@ -16,5 +16,5 @@
       "renderer/*": ["./src/renderer/*"]
     }
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "packages", "vite.config.ts"]
 }

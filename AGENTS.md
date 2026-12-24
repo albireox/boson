@@ -31,10 +31,11 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
     - `keywords.ts` — The keywords used in the window.
   - `App.tsx` — The theme, and which component is shown in each window. The window label (`main`, `preferences`, `log1`, etc.) selects it.
   - `Main/`, `Log/`, `Hal/`, `Guider/`, etc. — One directory per window.
-  - `Js9/` — A component to show FITS images, used by the guider and collimate windows.
+  - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
   - `keywords.ts` — Functions to read the values of the keywords.
   - `theme/` — The style of the application. `colors.ts` has the colours for each mode, and `theme.ts` the MUI theme.
   - `components/`, `hooks/` — Shared components and hooks.
+- `packages/fits-viewer/` — Library to read and show FITS images. See its `README.md`.
 - `CHANGELOG.md` — Changes in each version.
 - `vite.config.ts` — Configuration of the build, tests, linter, and formatter.
 - `.github/workflows/` — `test.yml` (checks and tests) and `release.yml` (packages and draft releases).
@@ -79,18 +80,20 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Use `@mui/x-charts` for the plots, and `Table` from MUI for the tables. Do not use libraries that need a license.
 - The content security policy does not allow external resources, `eval`, or WebAssembly. Files in `public` or loaded in other ways must be part of the application.
 - To add a window, add its name in `windows.rs`, `menu.rs`, and `App.tsx`, and its size in `defaults.json`.
+- In the text of the interface the acronyms are always in upper case (GFA2, HAL, DS9), even if the names used in the commands and files are not (`gfa2`).
 - The interface is grey, with thin borders instead of shadows. Colours are only for the state of something (for example, an error). Use the sans font to read, the monospaced one for labels, buttons, and values, and the serif one only for titles.
 - Prefer the existing components in `components/` to new ones. The icons are from `lucide-react`, and the buttons that only have an icon need a label (see `HeaderIconButton`).
 - Check the changes in the interface in both modes, and with the minimum size of the window.
 - Put the logic that does not depend on React in its own module so that it can be tested, as in `Log/filter.ts`.
+- `packages/fits-viewer` must work outside boson: it cannot import anything from `src`, or depend on React, MUI, or Tauri. It must also be small, so discuss it with the user before adding dependencies.
 - The log can receive many messages per second. Avoid work proportional to the number of replies each time that one arrives.
 
 ### Names in the front-end
 
-- Directories: `PascalCase` for a window or a feature, with the name of its main component (`Guider/`, `Js9/`), and `camelCase` for those that only group files (`components/`, `hooks/`, `Log/viewports/`).
+- Directories: `PascalCase` for a window or a feature, with the name of its main component (`Guider/`, `FitsFrame/`), and `camelCase` for those that only group files (`components/`, `hooks/`, `Log/viewports/`).
 - Files: the same name, and capitalisation, as what they export by default. `PascalCase` for components and classes (`MirrorPlot.tsx`, `ReplyStore.ts`), and `camelCase` for hooks and functions (`useStore.ts`, `isExposing.ts`). A module with several functions has a `camelCase` name for its subject (`commands.ts`, `status.ts`). The tests have the name of the module that they test (`status.test.ts`). The linter checks the case of the file names, but not the rest.
 - Each directory of a window has an `index.ts` that only exports what is used outside it.
-- Acronyms are written as words: `Hal`, `Js9Frame`, `useTccKeywords`, `alertId`. This does not apply to names defined elsewhere, such as the keywords, the labels of the windows (`HAL`), the keys of the configuration, or the functions of JS9, or to the text in the interface.
+- Acronyms are written as words: `Hal`, `openInDs9`, `useTccKeywords`, `alertId`. This does not apply to names defined elsewhere, such as the keywords, the labels of the windows (`HAL`), or the keys of the configuration, or to the text in the interface.
 - Functions start with a verb: `getX` to calculate or read a value, `isX` for booleans, `parseX`, `formatX`, or `toX` to convert it, and `useX` only for hooks. Those that create a command, without sending it, are `getXCommand`. The exceptions are the reducers (`utrReducer`) and the mathematical functions with a well-known name (`airmass`, `lmst`).
 - Types and interfaces: `PascalCase` without prefixes or suffixes such as `I`, `Iface`, or `Type`. The properties of a component are `<Component>Props`, and what it exposes via its `ref` is `<Component>Handle`.
 - Properties that receive a function to call after an event are `onX`. The functions that handle them are `handleX`, or a verb if they do only one thing (`clearActors`).

@@ -5,7 +5,6 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import MenuOption from 'renderer/Preferences/components/MenuOption';
 import Pane from 'renderer/Preferences/components/Pane';
 import {
   Section,
@@ -25,13 +24,6 @@ export default function GuiderPane() {
           >
             <TextInput ariaLabel='Path to xpaset' param='guider.xpaset' />
           </SettingRow>
-          <MenuOption
-            title='Refresh time'
-            description='Reload the guider window periodically to free memory.'
-            option='guider.refreshInterval'
-            values={[10, 20, 30, 60]}
-            labels={['10 minutes', '20 minutes', '30 minutes', '60 minutes']}
-          />
         </SettingList>
       </Section>
     </Pane>

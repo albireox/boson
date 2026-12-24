@@ -35,6 +35,7 @@ If the connection is lost `boson` reconnects by itself, but it does not receive 
 The code has two parts:
 
 - `src-tauri`: the back-end, written in [Rust](https://rust-lang.org) with [Tauri](https://tauri.app). It manages the connection to RabbitMQ or Tron (`src/connection`), the configuration, the passwords, the files created by the actors, and the windows.
+- `packages/fits-viewer`: the [library](packages/fits-viewer/README.md) that shows the FITS images.
 - `src/renderer`: the front-end, written in [TypeScript](https://typescriptlang.org) with [React](https://react.dev) and [Material UI](https://mui.com). It only uses the back-end via the functions in `src/renderer/api`.
 
 To build it you need [Rust](https://rust-lang.org/tools/install), [Node.js](https://nodejs.org), [Vite+](https://viteplus.dev/guide/) and, depending on the system, the [Tauri prerequisites](https://tauri.app/start/prerequisites/). Then install the dependencies and run the application with

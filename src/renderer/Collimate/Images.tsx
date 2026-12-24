@@ -9,7 +9,11 @@ import { Stack } from '@mui/material';
 import React from 'react';
 import type { Keyword } from 'renderer/api';
 import { useStore, useWindowSize } from 'renderer/hooks';
-import { getImagePath, Js9Frame, type Js9FrameHandle } from 'renderer/Js9';
+import {
+  getImagePath,
+  FitsFrame,
+  type FitsFrameHandle,
+} from 'renderer/FitsFrame';
 import { getImageLabel } from './values';
 
 export const CAMERAS = ['gfa2', 'gfa5'] as const;
@@ -20,7 +24,7 @@ interface ImagesProps {
   bundle: Keyword | undefined;
   selected: Camera | null;
   onSelect: (camera: Camera | null) => void;
-  frames: React.RefObject<Partial<Record<Camera, Js9FrameHandle | null>>>;
+  frames: React.RefObject<Partial<Record<Camera, FitsFrameHandle | null>>>;
 }
 
 /** The last images of the cameras. Click to select one, double click to expand it. */
@@ -38,7 +42,7 @@ export default function Images(props: ImagesProps) {
       {CAMERAS.map((camera) => {
         const path = getImagePath(bundle, camera);
         return (
-          <Js9Frame
+          <FitsFrame
             key={camera}
             ref={(frame) => {
               frames.current[camera] = frame;
@@ -51,7 +55,8 @@ export default function Images(props: ImagesProps) {
             selected={selected === camera && expanded !== camera}
             hidden={expanded !== null && expanded !== camera}
             onClick={() => onSelect(selected === camera ? null : camera)}
-            onDoubleClick={() => {
+            expanded={expanded === camera}
+            onExpand={() => {
               const next = expanded === null ? camera : null;
               setExpanded(next);
               onSelect(next);

@@ -8,6 +8,7 @@
 // What the collimation window shows, from the values of the keywords.
 
 import type { Keyword } from 'renderer/api';
+import { getCameraLabel } from 'renderer/FitsFrame/files';
 import { getNumber, getString } from 'renderer/keywords';
 
 export function isSlewing(axisCmdState: Keyword | undefined) {
@@ -63,7 +64,7 @@ export function getRotatorPosition(axePos: Keyword | undefined) {
 export function getImageLabel(path: string | null) {
   const parts = path?.split('/').at(-1)?.split('-');
   if (!parts || parts.length < 2) return undefined;
-  return `${parts[1]}: ${parts.at(-1)?.split('.')[0]}`;
+  return `${getCameraLabel(parts[1])}: ${parts.at(-1)?.split('.')[0]}`;
 }
 
 export function getExposureNumber(bundle: Keyword | undefined) {

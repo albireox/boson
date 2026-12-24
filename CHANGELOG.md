@@ -23,6 +23,10 @@
   - New style for all the windows, in light and dark modes.
   - Report immediately when an actor is not connected or the user is not allowed to command it.
 - [#45](https://github.com/albireox/boson/pull/45): The log shows the messages as they arrive, instead of in groups, and is faster when many arrive.
+- The images in the guider and collimate windows:
+  - Drag to move them, and use the wheel or pinch to zoom. The contrast now changes when dragging with the right button instead of the left one.
+  - Each image has buttons to reset it, expand it, and open it in DS9.
+  - The window is not reloaded periodically any more, so the preference for the refresh time has been removed.
 
 ### 🔧 Fixed
 
@@ -46,6 +50,7 @@
   - Migrated to Vite+ and updated MUI to version 9, with all the style defined in the theme.
   - Added workflows to test, and to build the application for macOS and Linux when a tag is pushed.
 - [#46](https://github.com/albireox/boson/pull/46): Use the same naming conventions in all the front-end, and describe them in `AGENTS.md`. The linter checks the names of the files.
+- Replaced JS9 with a new library to show FITS images, `fits-viewer`, which is part of the repository.
 
 ## 0.7.0 - 2026-08-20
 
