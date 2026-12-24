@@ -7,14 +7,14 @@
 
 import { Box, Typography } from '@mui/material';
 import React from 'react';
-import { BosonHeader } from 'renderer/Components';
-import CalBox from './Components/CalBox';
-import Collimator from './Components/Collimator';
-import Exposure from './Components/Exposure';
-import ExposureStatus from './Components/ExposureStatus';
-import FPIShutter from './Components/FPIShutter';
-import Shutter from './Components/Shutter';
-import Telemetry from './Components/Telemetry';
+import { BosonHeader } from 'renderer/components';
+import CalBox from './components/CalBox';
+import Collimator from './components/Collimator';
+import Exposure from './components/Exposure';
+import ExposureStatus from './components/ExposureStatus';
+import FpiShutter from './components/FpiShutter';
+import Shutter from './components/Shutter';
+import Telemetry from './components/Telemetry';
 
 export default function Apogee() {
   // The outcome of the last command.
@@ -41,7 +41,7 @@ export default function Apogee() {
         <Shutter onMessage={setMessage} />
         <CalBox onMessage={setMessage} />
         <Collimator onMessage={setMessage} />
-        <FPIShutter onMessage={setMessage} />
+        <FpiShutter onMessage={setMessage} />
       </Exposure>
     </Box>
   );

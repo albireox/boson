@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import React from 'react';
 import { openWindow } from 'renderer/api';
-import { DrawerListItem, PersistentDrawer } from 'renderer/Components';
+import { DrawerListItem, PersistentDrawer } from 'renderer/components';
 
 const WINDOWS: { name: string; text: string; Icon: LucideIcon }[] = [
   { name: 'log', text: 'New log window', Icon: ScrollText },

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite-plus';
 
-// JS9 is not a module. It is loaded from /js9 by src/renderer/JS9/load.ts, and these are
+// JS9 is not a module. It is loaded from /js9 by src/renderer/Js9/loadJs9.ts, and these are
 // the only files that boson needs.
 const JS9_FILES: Record<string, string> = {
   'astroem.js': 'text/javascript',
@@ -84,6 +84,18 @@ export default defineConfig({
   lint: {
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
     rules: { 'vite-plus/prefer-vite-plus-imports': 'error' },
+    // The names of the files are described in AGENTS.md.
+    overrides: [
+      {
+        files: ['src/**/*.{ts,tsx}'],
+        rules: {
+          'unicorn/filename-case': [
+            'error',
+            { cases: { camelCase: true, pascalCase: true } },
+          ],
+        },
+      },
+    ],
     options: { typeAware: true, typeCheck: true },
     ignorePatterns: ['src-tauri/**', 'dist/**'],
   },

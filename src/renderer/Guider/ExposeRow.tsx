@@ -12,7 +12,7 @@ import {
   CommandButton,
   CommandIconButton,
   StatusBadge,
-} from 'renderer/Components';
+} from 'renderer/components';
 import { useKeywords } from 'renderer/hooks';
 import AxesSelector from './AxesSelector';
 import {
@@ -41,7 +41,7 @@ export default function ExposeRow() {
   const {
     'cherno.guider_status': status,
     'cherno.acquisition_valid': acquisitionValid,
-    'cherno.guide_rms': guideRMS,
+    'cherno.guide_rms': guideRms,
     'cherno.astrometry_fit': astrometryFit,
     'fliswarm.exposure_state': exposureState,
   } = useKeywords([
@@ -60,7 +60,7 @@ export default function ExposeRow() {
 
   const { solved, rms, fwhm } = describeFit(
     acquisitionValid,
-    guideRMS,
+    guideRms,
     astrometryFit
   );
   const guiding = isGuiding(status);

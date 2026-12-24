@@ -8,14 +8,14 @@
 import { Box, Button, Typography } from '@mui/material';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import React from 'react';
-import { BosonHeader } from 'renderer/Components';
+import { BosonHeader } from 'renderer/components';
 import { useIsCurrent, useKeywords } from 'renderer/hooks';
 import ExposureState from './ExposureState';
 import {
-  hartmannState,
-  motorPosition,
-  motorStatus,
-  shutterState,
+  getHartmannState,
+  getMotorPosition,
+  getMotorStatus,
+  getShutterState,
   type State,
 } from './status';
 
@@ -106,13 +106,13 @@ export default function Boss() {
           <Box sx={GRID}>
             <Row label='Shutter'>
               <Value
-                state={shutterState(shutter?.values[0])}
+                state={getShutterState(shutter?.values[0])}
                 current={isCurrent(shutter)}
               />
             </Row>
             <Row label='Hartmann'>
               <Value
-                state={hartmannState(screen?.values[0])}
+                state={getHartmannState(screen?.values[0])}
                 current={isCurrent(screen)}
               />
             </Row>
@@ -138,14 +138,14 @@ export default function Boss() {
                     <Box sx={{ minWidth: 110 }}>
                       <Value
                         state={{
-                          label: `${motorPosition(positions?.values[index])} steps`,
+                          label: `${getMotorPosition(positions?.values[index])} steps`,
                           severity: 'normal',
                         }}
                         current={isCurrent(positions)}
                       />
                     </Box>
                     <Value
-                      state={motorStatus(statuses?.values[index])}
+                      state={getMotorStatus(statuses?.values[index])}
                       current={isCurrent(statuses)}
                     />
                   </Box>

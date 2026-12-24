@@ -82,7 +82,7 @@ export function Offsets({ keywords }: Props) {
   );
 }
 
-const color = (severity: 'error' | 'warning' | undefined) =>
+const getColor = (severity: 'error' | 'warning' | undefined) =>
   severity ? `${severity}.main` : undefined;
 
 export function Axes({ keywords }: Props) {
@@ -105,11 +105,11 @@ export function Axes({ keywords }: Props) {
               <TableCell>{axis.name}</TableCell>
               <TableCell align='right'>{axis.position}</TableCell>
               <TableCell align='right'>{axis.target}</TableCell>
-              <TableCell sx={{ color: color(axis.stateSeverity) }}>
+              <TableCell sx={{ color: getColor(axis.stateSeverity) }}>
                 {axis.state}
               </TableCell>
               <TableCell>{axis.errorCode}</TableCell>
-              <TableCell sx={{ color: color(axis.status.severity) }}>
+              <TableCell sx={{ color: getColor(axis.status.severity) }}>
                 {axis.status.text}
               </TableCell>
             </TableRow>

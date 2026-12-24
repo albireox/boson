@@ -9,7 +9,7 @@ import { Box, LinearProgress, Typography } from '@mui/material';
 import React from 'react';
 import type { Keyword } from 'renderer/api';
 import { useNow, useObservatory } from 'renderer/hooks';
-import { LONGITUDES, lmst, toShortHMS, toSJD, toTAI } from './convert';
+import { LONGITUDES, lmst, toShortHms, toSjd, toTai } from './convert';
 import {
   getNetPosition,
   getPointing,
@@ -55,13 +55,13 @@ export function Pointing({ keywords }: Props) {
       <Field label='HA' value={pointing.hourAngle} unit='hms' />
       <Field
         label='LMST'
-        value={toShortHMS(lmst(seconds, longitude))}
+        value={toShortHms(lmst(seconds, longitude))}
         unit='hms'
       />
       <Field label='Airmass' value={pointing.airmass} />
-      <Field label='TAI' value={toTAI(seconds)} />
+      <Field label='TAI' value={toTai(seconds)} />
       <Field label='ZD' value={pointing.zenithDistance} unit='°' />
-      <Field label='SJD' value={toSJD(seconds)} unit='days' />
+      <Field label='SJD' value={toSjd(seconds)} unit='days' />
       <Field label='Focus' value={pointing.focus} unit='μm' />
       <Field label='Scale' value={pointing.scale} unit='1e6' />
     </Section>

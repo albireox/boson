@@ -6,7 +6,7 @@
  */
 
 import type { Keyword } from 'renderer/api';
-import type { StatusColor } from 'renderer/Components';
+import type { StatusColor } from 'renderer/components';
 import {
   getBoolean,
   getNumber,
@@ -70,7 +70,7 @@ function round(value: number) {
 /** Describes the last fit. The values that are not known are not included. */
 export function describeFit(
   acquisitionValid: Keyword | undefined,
-  guideRMS: Keyword | undefined,
+  guideRms: Keyword | undefined,
   astrometryFit: Keyword | undefined
 ) {
   const solved = getBoolean(acquisitionValid) ?? false;
@@ -96,7 +96,7 @@ export function describeFit(
 
   return {
     solved,
-    rms: describe('RMS', getNumber(guideRMS, 3), [0.07, 0.1]),
+    rms: describe('RMS', getNumber(guideRms, 3), [0.07, 0.1]),
     fwhm: describe('FWHM', getNumber(astrometryFit, 4), [1.5, 2.5]),
   };
 }

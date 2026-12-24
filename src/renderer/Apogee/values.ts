@@ -30,7 +30,7 @@ export function toNumber(value: unknown): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
-export function worst(...severities: Severity[]): Severity {
+export function getWorstSeverity(...severities: Severity[]): Severity {
   if (severities.includes('error')) return 'error';
   return severities.includes('warning') ? 'warning' : 'normal';
 }

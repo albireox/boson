@@ -42,13 +42,13 @@ function sexagesimal(value: number, decimals: number) {
 }
 
 /** `dd:mm:ss.ss` */
-export const toDMS = (degrees: number) => sexagesimal(degrees, 2);
+export const toDms = (degrees: number) => sexagesimal(degrees, 2);
 
 /** `hh:mm:ss.ss` */
-export const toHMS = (degrees: number) => sexagesimal(degrees / 15, 2);
+export const toHms = (degrees: number) => sexagesimal(degrees / 15, 2);
 
 /** `hh:mm:ss` */
-export const toShortHMS = (degrees: number) => sexagesimal(degrees / 15, 0);
+export const toShortHms = (degrees: number) => sexagesimal(degrees / 15, 0);
 
 export function airmass(altitude: number) {
   const secM1 = 1 / sind(Math.max(3, altitude)) - 1;
@@ -87,12 +87,12 @@ const taiSeconds = (unixSeconds: number) =>
   (julianDay(unixSeconds) - 2400000.5) * 86400 + TAI_MINUS_UTC;
 
 /** `YYYY-MM-DD HH:MM:SS` in TAI. */
-export function toTAI(unixSeconds: number) {
+export function toTai(unixSeconds: number) {
   const date = new Date((taiSeconds(unixSeconds) - 40587 * 86400) * 1000);
   return date.toISOString().slice(0, 19).replace('T', ' ');
 }
 
-export const toSJD = (unixSeconds: number) =>
+export const toSjd = (unixSeconds: number) =>
   Math.trunc(taiSeconds(unixSeconds) / 86400 + 0.3);
 
 /** Local mean sidereal time, in degrees. */

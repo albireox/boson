@@ -19,15 +19,18 @@ import {
 import { CornerDownLeft, History } from 'lucide-react';
 import React from 'react';
 import { sendCommand as send } from 'renderer/api';
-import type { ViewportRefType } from '.';
+import type { MessageViewportHandle } from './viewports/MessageViewport';
+
+/** The number of commands in the history menu. */
+const MAX_MENU_COMMANDS = 10;
 
 interface HistoryMenuProps extends MenuProps {
   commands: string[];
-  itemOnClick?: (event: React.MouseEvent<HTMLLIElement, MouseEvent>) => void;
+  onItemClick?: (event: React.MouseEvent<HTMLLIElement, MouseEvent>) => void;
 }
 
 function HistoryMenu(props: HistoryMenuProps) {
-  const { commands, itemOnClick, ...rest } = props;
+  const { commands, onItemClick, ...rest } = props;
   return (
     <Menu {...rest}>
       {commands.length > 0 ? (
@@ -35,7 +38,7 @@ function HistoryMenu(props: HistoryMenuProps) {
           <MenuItem
             data-command={command}
             key={`history-menu-item-${index}`}
-            onClick={itemOnClick}
+            onClick={onItemClick}
           >
             {command}
           </MenuItem>
@@ -48,7 +51,7 @@ function HistoryMenu(props: HistoryMenuProps) {
 }
 
 interface CommandInputProps {
-  viewportRef?: React.RefObject<ViewportRefType | null>;
+  viewportRef?: React.RefObject<MessageViewportHandle | null>;
 }
 
 export default function CommandInput(props: CommandInputProps) {
@@ -60,8 +63,6 @@ export default function CommandInput(props: CommandInputProps) {
 
   const [historyIndex, setHistoryIndex] = React.useState(0);
   const [history, setHistory] = React.useState<string[]>(['']);
-
-  const HISTORY_MENU_N = 10;
 
   const textRef = React.useRef<HTMLInputElement>(null);
 
@@ -196,8 +197,8 @@ export default function CommandInput(props: CommandInputProps) {
         open={open}
         anchorEl={historyMenuAnchor}
         onClose={closeHistoryMenu}
-        itemOnClick={handleMenuClick}
-        commands={history.slice(1, HISTORY_MENU_N + 1).reverse()}
+        onItemClick={handleMenuClick}
+        commands={history.slice(1, MAX_MENU_COMMANDS + 1).reverse()}
       />
       <Snackbar
         open={error !== null}

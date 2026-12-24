@@ -13,7 +13,7 @@ import {
   toBoolean,
   toNumber,
   toText,
-  worst,
+  getWorstSeverity,
 } from './values';
 
 type Values = readonly unknown[] | undefined;
@@ -26,7 +26,7 @@ export interface Summary {
 export const NUMBER_OF_LEDS = 4;
 export const ALL_LEDS_ON = (1 << NUMBER_OF_LEDS) - 1;
 
-export function exposureText(state: Values) {
+export function getExposureText(state: Values) {
   if (state?.[0] == null) return '?';
   return `${toText(state[0])} ${toText(state[1])} ${toText(state[3])}`.trim();
 }
@@ -44,7 +44,7 @@ export function isApogeeExposing(state: Values) {
   return EXPOSING_STATES.includes(toText(state?.[0]).toLowerCase());
 }
 
-export function ditherPosition(position: Values, indexer: Values): Summary {
+export function getDitherPosition(position: Values, indexer: Values): Summary {
   if (toBoolean(indexer?.[0]) === false) {
     return { text: '', severity: 'normal' };
   }
@@ -60,7 +60,7 @@ export function ditherPosition(position: Values, indexer: Values): Summary {
   };
 }
 
-export function ditherState(indexer: Values, limits: Values): Summary {
+export function getDitherState(indexer: Values, limits: Values): Summary {
   if (toBoolean(indexer?.[0]) === false) {
     return { text: 'Off', severity: 'error' };
   }
@@ -75,7 +75,7 @@ export function ditherState(indexer: Values, limits: Values): Summary {
   };
 }
 
-export function collimatorState(indexer: Values, limits: Values): Summary {
+export function getCollimatorState(indexer: Values, limits: Values): Summary {
   if (toBoolean(indexer?.[0]) === false) {
     return { text: 'Off', severity: 'error' };
   }
@@ -92,14 +92,14 @@ export function collimatorState(indexer: Values, limits: Values): Summary {
 }
 
 /** Whether the cold shutter is open, from its open and closed limit switches. */
-export function coldShutterOpen(limits: Values): boolean | null {
+export function isColdShutterOpen(limits: Values): boolean | null {
   const open = toBoolean(limits?.[0]);
   const closed = toBoolean(limits?.[1]);
   if (open === null || closed === null || open === closed) return null;
   return open;
 }
 
-function coldShutterSummary(limits: Values): Summary {
+function getColdShutterSummary(limits: Values): Summary {
   const open = toBoolean(limits?.[0]);
   const closed = toBoolean(limits?.[1]);
 
@@ -118,14 +118,14 @@ function coldShutterSummary(limits: Values): Summary {
   return { text: '?', severity: 'error' };
 }
 
-export function ledMask(values: Values): number | null {
+export function getLedMask(values: Values): number | null {
   const value = values?.[0];
   if (value == null || value === '') return null;
   const mask = Number(value);
   return Number.isInteger(mask) && mask >= 0 ? mask : null;
 }
 
-function ledSummary(mask: number | null): Summary {
+function getLedSummary(mask: number | null): Summary {
   if (mask === null) return { text: 'LEDs ?', severity: 'warning' };
   if (mask === 0) return { text: 'LEDs all off', severity: 'normal' };
   if (mask === ALL_LEDS_ON) {
@@ -142,7 +142,7 @@ function ledSummary(mask: number | null): Summary {
 }
 
 /** `limits` is ignored if there is no cold shutter, which is then always open. */
-export function shutterSummary(
+export function getShutterSummary(
   indexer: Values,
   limits: Values,
   leds: Values,
@@ -153,23 +153,23 @@ export function shutterSummary(
   }
 
   const shutter: Summary = hasColdShutter
-    ? coldShutterSummary(limits)
+    ? getColdShutterSummary(limits)
     : { text: 'Open', severity: 'normal' };
-  const led = ledSummary(ledMask(leds));
+  const led = getLedSummary(getLedMask(leds));
   return {
     text: `${shutter.text}; ${led.text}`,
-    severity: worst(shutter.severity, led.severity),
+    severity: getWorstSeverity(shutter.severity, led.severity),
   };
 }
 
 /** The names of the calibration sources, or `null` if the list is incomplete. */
-export function sourceNames(values: Values): string[] | null {
+export function getSourceNames(values: Values): string[] | null {
   if (!values || values.some((value) => value == null)) return null;
   return values.map((value) => toText(value));
 }
 
 /** The state of each source. Unknown if they do not match the names. */
-export function sourceStates(
+export function getSourceStates(
   names: readonly string[],
   status: Values
 ): (boolean | null)[] {
@@ -177,12 +177,12 @@ export function sourceStates(
   return states.length === names.length ? states : names.map(() => null);
 }
 
-function sourcesSummary(names: readonly string[], status: Values): Summary {
+function getSourcesSummary(names: readonly string[], status: Values): Summary {
   if (names.length !== (status?.length ?? 0)) {
     return { text: 'Sources ???', severity: 'warning' };
   }
 
-  const states = sourceStates(names, status);
+  const states = getSourceStates(names, status);
   const on = names.filter((_, index) => states[index] === true);
   const unknown = names.filter((_, index) => states[index] === null);
   const parts = [
@@ -195,7 +195,7 @@ function sourcesSummary(names: readonly string[], status: Values): Summary {
     : { text: parts.join('; '), severity: 'warning' };
 }
 
-export function calBoxSummary(
+export function getCalBoxSummary(
   controller: Values,
   shutter: Values,
   names: readonly string[],
@@ -210,14 +210,17 @@ export function calBoxSummary(
   }
 
   const open = toBoolean(shutter?.[0]);
-  const sources = sourcesSummary(names, status);
+  const sources = getSourcesSummary(names, status);
   return {
     text: `${open === null ? '?' : open ? 'Open' : 'Closed'}; ${sources.text}`,
-    severity: worst(open === null ? 'warning' : 'normal', sources.severity),
+    severity: getWorstSeverity(
+      open === null ? 'warning' : 'normal',
+      sources.severity
+    ),
   };
 }
 
-export function fpiShutterOpen(values: Values): boolean | null {
+export function isFpiShutterOpen(values: Values): boolean | null {
   const position = toText(values?.[0], '?').toLowerCase();
   if (position === 'open') return true;
   return position === 'closed' ? false : null;

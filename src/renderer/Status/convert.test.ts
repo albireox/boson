@@ -13,11 +13,11 @@ import {
   lmst,
   LONGITUDES,
   rotate,
-  toDMS,
-  toHMS,
-  toShortHMS,
-  toSJD,
-  toTAI,
+  toDms,
+  toHms,
+  toShortHms,
+  toSjd,
+  toTai,
 } from './convert';
 
 describe('sexagesimal', () => {
@@ -28,9 +28,9 @@ describe('sexagesimal', () => {
     [359.99999, '23:59:60.00', '23:59:60', '359:59:59.96'],
     [15.0208333, '01:00:5.00', '01:00:05', '15:01:15.00'],
   ])('formats %d', (value, hms, short, dms) => {
-    expect(toHMS(value)).toBe(hms);
-    expect(toShortHMS(value)).toBe(short);
-    expect(toDMS(value)).toBe(dms);
+    expect(toHms(value)).toBe(hms);
+    expect(toShortHms(value)).toBe(short);
+    expect(toDms(value)).toBe(dms);
   });
 });
 
@@ -58,8 +58,8 @@ describe('astronomy', () => {
   });
 
   it('computes the times', () => {
-    expect(toTAI(1798131600)).toBe('2026-12-24 17:00:37');
-    expect(toSJD(1798131600)).toBe(61399);
+    expect(toTai(1798131600)).toBe('2026-12-24 17:00:37');
+    expect(toSjd(1798131600)).toBe(61399);
     expect(lmst(1798131600, LONGITUDES.APO)).toBeCloseTo(242.41485939888764, 8);
     expect(lmst(1798131600, LONGITUDES.LCO)).toBeCloseTo(277.54305739888764, 8);
   });

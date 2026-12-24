@@ -5,7 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import isExposing, { type IsExposingOptions } from './exposing';
+import isExposing, { type IsExposingOptions } from './isExposing';
 import { useKeywords } from './useKeywords';
 import useObservatory from './useObservatory';
 

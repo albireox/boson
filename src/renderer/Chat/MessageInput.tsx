@@ -14,9 +14,9 @@ import {
 } from '@mui/material';
 import { SendHorizontal, Smile } from 'lucide-react';
 import React from 'react';
-import { HeaderIconButton } from 'renderer/Components';
+import { HeaderIconButton } from 'renderer/components';
 import { useFeedback } from 'renderer/hooks';
-import { messageCommand, singleLine } from './messages';
+import { getMessageCommand, toSingleLine } from './messages';
 
 const EmojiPicker = React.lazy(() => import('./EmojiPicker'));
 
@@ -31,7 +31,7 @@ export default function MessageInput() {
     if (value.trim() === '') return;
 
     setValue('');
-    const sent = await send(messageCommand(value));
+    const sent = await send(getMessageCommand(value));
     // Do not lose the message, unless the user has started another one.
     if (!sent) setValue((current) => current || value);
   };
@@ -56,7 +56,7 @@ export default function MessageInput() {
     <Box sx={{ px: 2, pt: 1, pb: 2 }}>
       <OutlinedInput
         value={value}
-        onChange={(event) => setValue(singleLine(event.target.value))}
+        onChange={(event) => setValue(toSingleLine(event.target.value))}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
           event.preventDefault();

@@ -5,7 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { type Severity, toNumber, toText, worst } from './values';
+import { type Severity, toNumber, toText, getWorstSeverity } from './values';
 
 export const TELEMETRY_KEYWORDS = [
   'apogee.arrayPower',
@@ -125,7 +125,7 @@ export function getTelemetry(
     });
   }
 
-  const severity = worst(
+  const severity = getWorstSeverity(
     ...rows.map((row) => row.severity),
     consistent ? 'normal' : 'warning'
   );

@@ -8,15 +8,15 @@
 import { Alert, Box, Button, MenuItem, Stack, TextField } from '@mui/material';
 import React from 'react';
 import type { Keyword } from 'renderer/api';
-import { CommandButton } from 'renderer/Components';
+import { CommandButton } from 'renderer/components';
 import { useFeedback, useObservatory } from 'renderer/hooks';
 import { getRotatorPosition, isSlewing } from './values';
 import {
-  comaFreeCommands,
-  exposeCommands,
+  getComaFreeCommands,
+  getExposeCommands,
   mayBeOffset,
   type Mirror,
-  slewCommand,
+  getSlewCommand,
 } from './commands';
 import type { Sequence } from './useSequence';
 
@@ -98,11 +98,11 @@ export default function Controls(props: ControlsProps) {
       showError('The rotator position is not known. No command was sent.');
       return;
     }
-    expose.run(exposeCommands(rotPos, gfaAng, expTime));
+    expose.run(getExposeCommands(rotPos, gfaAng, expTime));
   };
 
   const handleOffset = () => {
-    const commands = comaFreeCommands(mirror, gfaAng, translation);
+    const commands = getComaFreeCommands(mirror, gfaAng, translation);
     if (commands.length > 0) offset.run(commands);
   };
 
@@ -114,7 +114,7 @@ export default function Controls(props: ControlsProps) {
         <Field label='Min (mag)' value={minMag} onChange={setMinMag} />
         <Field label='Max (mag)' value={maxMag} onChange={setMaxMag} />
         <CommandButton
-          command={slewCommand(az, alt, minMag, maxMag)}
+          command={getSlewCommand(az, alt, minMag, maxMag)}
           isRunning={isSlewing(axisCmdState)}
         >
           Slew

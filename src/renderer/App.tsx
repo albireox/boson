@@ -2,19 +2,19 @@ import { Box, CssBaseline, useMediaQuery } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import React from 'react';
-import { ErrorBoundary, FeedbackProvider } from './Components';
+import { ErrorBoundary, FeedbackProvider } from './components';
 import { useStore } from './hooks';
 import Log from './Log';
 import Main from './Main';
 import { Preferences } from './Preferences';
 import { createBosonTheme } from './theme';
 
-export type ColorModeValues = 'light' | 'dark' | 'system';
+export type ColorMode = 'light' | 'dark' | 'system';
 
 // Loaded only in the windows that need them. The names are those of the windows in
 // src-tauri/src/windows.rs.
 const WINDOWS: Record<string, React.ComponentType> = {
-  HAL: React.lazy(() => import('./HAL')),
+  HAL: React.lazy(() => import('./Hal')),
   alerts: React.lazy(() => import('./Alerts')),
   apogee: React.lazy(() => import('./Apogee')),
   boss: React.lazy(() => import('./Boss')),
@@ -48,7 +48,7 @@ function View() {
 }
 
 export default function App() {
-  const [mode] = useStore<ColorModeValues>('interface.mode');
+  const [mode] = useStore<ColorMode>('interface.mode');
   const mediaMode = useMediaQuery('(prefers-color-scheme: dark)');
 
   const systemMode = mediaMode ? 'dark' : 'light';

@@ -19,7 +19,7 @@ export const SEVERITIES = [
 ];
 
 export interface Alert {
-  alertID: string;
+  alertId: string;
   /** `?` if only its name is known. */
   severity: string;
   value: string;
@@ -38,7 +38,7 @@ export type Rule =
   | {
       kind: 'rule';
       id: string;
-      alertID: string;
+      alertId: string;
       severity: string;
       issuer: string;
     };
@@ -55,9 +55,9 @@ function getNames(keyword: Keyword | undefined) {
     .filter((value) => value !== '' && value !== 'None');
 }
 
-function unknownAlert(alertID: string): Alert {
+function createUnknownAlert(alertId: string): Alert {
   return {
-    alertID,
+    alertId,
     severity: '?',
     value: '?',
     isEnabled: true,
@@ -69,13 +69,13 @@ function unknownAlert(alertID: string): Alert {
 
 function parseAlert(keyword: Keyword): Alert | null {
   // alert=alertID, severity, value, enabled|disabled, ack|noack, acknowledger
-  const [alertID, severity, value, enabled, ack] = [0, 1, 2, 3, 4].map((ii) =>
+  const [alertId, severity, value, enabled, ack] = [0, 1, 2, 3, 4].map((ii) =>
     getString(keyword, ii)
   );
-  if (keyword.values.length < 6 || !alertID || !severity) return null;
+  if (keyword.values.length < 6 || !alertId || !severity) return null;
 
   return {
-    alertID,
+    alertId,
     severity: severity.toLowerCase(),
     value: value ?? '?',
     isEnabled: enabled?.toLowerCase() === 'enabled',
@@ -99,19 +99,19 @@ function isSame(a: Alert, b: Alert) {
 export function updateAlerts(alerts: Alerts, keyword: Keyword): Alerts {
   if (keyword.name === 'alerts.activeAlerts') {
     return Object.fromEntries(
-      getNames(keyword).map((id) => [id, alerts[id] ?? unknownAlert(id)])
+      getNames(keyword).map((id) => [id, alerts[id] ?? createUnknownAlert(id)])
     );
   }
 
   const alert = parseAlert(keyword);
   if (!alert) return alerts;
 
-  const previous = alerts[alert.alertID];
+  const previous = alerts[alert.alertId];
   if (previous && isSame(previous, alert)) return alerts;
 
-  const next = { ...alerts, [alert.alertID]: alert };
+  const next = { ...alerts, [alert.alertId]: alert };
   // The alert is over.
-  if (alert.severity === 'ok') delete next[alert.alertID];
+  if (alert.severity === 'ok') delete next[alert.alertId];
   return next;
 }
 
@@ -125,27 +125,27 @@ export function sortAlerts(alerts: Alerts) {
     (a, b) =>
       order(a) - order(b) ||
       a.timestamp - b.timestamp ||
-      a.alertID.localeCompare(b.alertID)
+      a.alertId.localeCompare(b.alertId)
   );
 }
 
-export function ackCommand(alert: Alert): AlertCommand {
+export function getAckCommand(alert: Alert): AlertCommand {
   const [verb, label] = alert.isAcknowledged
     ? ['UnAcknowledge', 'Unacknowledge']
     : ['Acknowledge', 'Acknowledge'];
   return {
-    command: `alerts ${verb} id=${alert.alertID} severity=${alert.severity}`,
-    label: `${label} ${alert.alertID}`,
+    command: `alerts ${verb} id=${alert.alertId} severity=${alert.severity}`,
+    label: `${label} ${alert.alertId}`,
   };
 }
 
-export function enableCommand(
+export function getEnableCommand(
   alert: Alert
 ): AlertCommand & { needsConfirm: boolean } {
   const verb = alert.isEnabled ? 'Disable' : 'Enable';
   return {
-    command: `alerts ${verb} id=${alert.alertID} severity=${alert.severity}`,
-    label: `${verb} ${alert.alertID}`,
+    command: `alerts ${verb} id=${alert.alertId} severity=${alert.severity}`,
+    label: `${verb} ${alert.alertId}`,
     needsConfirm: alert.isEnabled,
   };
 }
@@ -170,13 +170,13 @@ export function parseRules(
   const text = getStrings(disabledRules).join(', ');
   const rules = new Map<string, Rule & { kind: 'rule' }>();
   for (const match of text.matchAll(/\(([^(),]+),([^(),]+),([^()]*)\)/g)) {
-    const [alertID, severity, issuer] = match.slice(1).map((v) => v.trim());
-    if (!alertID || !severity) continue;
-    const id = `(${alertID},${severity.toLowerCase()})`;
+    const [alertId, severity, issuer] = match.slice(1).map((v) => v.trim());
+    if (!alertId || !severity) continue;
+    const id = `(${alertId},${severity.toLowerCase()})`;
     rules.set(id, {
       kind: 'rule',
       id,
-      alertID,
+      alertId,
       severity: severity.toLowerCase(),
       issuer,
     });
@@ -187,12 +187,12 @@ export function parseRules(
     ...[...rules.values()].sort(
       (a, b) =>
         b.severity.localeCompare(a.severity) ||
-        a.alertID.localeCompare(b.alertID)
+        a.alertId.localeCompare(b.alertId)
     ),
   ];
 }
 
-export function clearRuleCommand(rule: Rule): AlertCommand {
+export function getClearRuleCommand(rule: Rule): AlertCommand {
   if (rule.kind === 'instrument') {
     return {
       command: `alerts instrumentState instrument=${rule.instrument} up`,
@@ -200,12 +200,12 @@ export function clearRuleCommand(rule: Rule): AlertCommand {
     };
   }
   return {
-    command: `alerts enable id=${rule.alertID} severity=${rule.severity}`,
-    label: `Enable ${rule.alertID} ${rule.severity}`,
+    command: `alerts enable id=${rule.alertId} severity=${rule.severity}`,
+    label: `Enable ${rule.alertId} ${rule.severity}`,
   };
 }
 
-export function addRuleCommand(
+export function getAddRuleCommand(
   actor: string,
   keyword: string,
   severity: string
@@ -213,10 +213,10 @@ export function addRuleCommand(
   return `alerts disable id=${actor.trim()}.${keyword.trim()} severity=${severity}`;
 }
 
-export function downInstrumentCommand(instrument: string) {
+export function getDownInstrumentCommand(instrument: string) {
   return `alerts instrumentState instrument=${instrument} down`;
 }
 
-export function instrumentNames(keyword: Keyword | undefined) {
+export function getInstrumentNames(keyword: Keyword | undefined) {
   return getNames(keyword).sort((a, b) => a.localeCompare(b));
 }

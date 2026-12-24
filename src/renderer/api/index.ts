@@ -190,7 +190,7 @@ export async function openInBrowser(path: string) {
 }
 
 /** Opens an image created by an actor in a new frame of a running DS9. */
-export async function openInDS9(path: string) {
+export async function openInDs9(path: string) {
   await invoke('open_in_ds9', { path });
 }
 

@@ -17,18 +17,18 @@ import {
 } from '@mui/material';
 import { EllipsisVertical } from 'lucide-react';
 import React from 'react';
-import { HeaderIconButton } from 'renderer/Components';
+import { HeaderIconButton } from 'renderer/components';
 import { useFeedback, useKeywordListener } from 'renderer/hooks';
 import {
-  ackCommand,
+  getAckCommand,
   type Alert,
-  enableCommand,
+  getEnableCommand,
   sortAlerts,
   updateAlerts,
 } from './model';
 import RowMenu, { useRowMenu } from './RowMenu';
 import Section from './Section';
-import { severityColor } from './severity';
+import { getSeverityColor } from './severity';
 
 function formatTime(timestamp: number) {
   if (!timestamp) return '?';
@@ -56,12 +56,12 @@ export default function ActiveAlerts() {
 
   const handleAck = (item: Alert) => {
     close();
-    void send(ackCommand(item).command);
+    void send(getAckCommand(item).command);
   };
 
   const handleEnable = async (item: Alert) => {
     close();
-    const { command, needsConfirm } = enableCommand(item);
+    const { command, needsConfirm } = getEnableCommand(item);
     if (
       needsConfirm &&
       !(await confirm({
@@ -106,7 +106,7 @@ export default function ActiveAlerts() {
         <TableBody>
           {shown.map((item) => (
             <TableRow
-              key={item.alertID}
+              key={item.alertId}
               hover
               onContextMenu={(event) => open(event, item)}
               sx={{
@@ -121,16 +121,16 @@ export default function ActiveAlerts() {
               <TableCell padding='checkbox'>
                 <HeaderIconButton
                   Icon={EllipsisVertical}
-                  label={`Actions for ${item.alertID}`}
+                  label={`Actions for ${item.alertId}`}
                   tooltip={false}
                   onClick={(event) => open(event, item)}
                 />
               </TableCell>
-              <TableCell sx={{ color: severityColor(item.severity) }}>
+              <TableCell sx={{ color: getSeverityColor(item.severity) }}>
                 {item.severity}
               </TableCell>
               <TableCell sx={{ overflowWrap: 'anywhere', minWidth: 110 }}>
-                {item.alertID}
+                {item.alertId}
               </TableCell>
               <TableCell>{item.isAcknowledged ? 'Yes' : 'No'}</TableCell>
               <TableCell>{item.isEnabled ? 'Yes' : 'No'}</TableCell>
@@ -156,14 +156,14 @@ export default function ActiveAlerts() {
 
       <RowMenu position={menu} onClose={close}>
         {alert?.severity === '?' ? (
-          <MenuItem disabled>{`Unknown ${alert.alertID}`}</MenuItem>
+          <MenuItem disabled>{`Unknown ${alert.alertId}`}</MenuItem>
         ) : (
           alert && [
             <MenuItem key='ack' onClick={() => handleAck(alert)}>
-              {ackCommand(alert).label}
+              {getAckCommand(alert).label}
             </MenuItem>,
             <MenuItem key='enable' onClick={() => void handleEnable(alert)}>
-              {enableCommand(alert).label}
+              {getEnableCommand(alert).label}
             </MenuItem>,
           ]
         )}

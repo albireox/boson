@@ -6,7 +6,7 @@
  */
 
 import { Paper } from '@mui/material';
-import { StatusBadge, type StatusColor } from 'renderer/Components';
+import { StatusBadge, type StatusColor } from 'renderer/components';
 import type { FpsState } from './model';
 
 const STATES: Record<FpsState, { text: string; color?: StatusColor }> = {

@@ -22,13 +22,13 @@ const SHUTTER: Record<string, State> = {
   '3': { label: 'Error', severity: 'error' },
 };
 
-export function shutterState(value: unknown): State {
+export function getShutterState(value: unknown): State {
   if (value == null) return { label: '?', severity: 'normal' };
   return SHUTTER[String(Number(value))] ?? UNKNOWN;
 }
 
 /** The state of one of the Hartmann doors. */
-function door(value: number): State {
+function getDoorState(value: number): State {
   if (value === 1) return { label: 'Out', severity: 'normal' };
   if (value === 2) return { label: 'In', severity: 'normal' };
   return value === 3 ? { label: 'Error', severity: 'error' } : UNKNOWN;
@@ -42,7 +42,7 @@ const BOTH_DOORS: Record<string, string> = {
 };
 
 /** `boss.screenStatus` has two bits for each door. */
-export function hartmannState(value: unknown): State {
+export function getHartmannState(value: unknown): State {
   if (value == null) return { label: '?', severity: 'normal' };
   const number = Number(value);
   if (!Number.isFinite(number)) return UNKNOWN;
@@ -52,7 +52,7 @@ export function hartmannState(value: unknown): State {
   const both = BOTH_DOORS[`${left},${right}`];
   if (both) return { label: both, severity: 'normal' };
 
-  const states = [door(left), door(right)];
+  const states = [getDoorState(left), getDoorState(right)];
   const severity = states.some((state) => state.severity === 'error')
     ? 'error'
     : states.some((state) => state.severity === 'warning')
@@ -70,7 +70,7 @@ const MOTOR_BITS: [bit: number, label: string, severity: Severity][] = [
   [2, 'Motor off', 'normal'],
 ];
 
-export function motorStatus(value: unknown): State {
+export function getMotorStatus(value: unknown): State {
   if (value == null) return UNKNOWN;
   const number = Number(value);
   if (!Number.isFinite(number)) return UNKNOWN;
@@ -81,7 +81,7 @@ export function motorStatus(value: unknown): State {
     : { label: 'OK', severity: 'normal' };
 }
 
-export function motorPosition(value: unknown) {
+export function getMotorPosition(value: unknown) {
   if (value == null) return '?';
   const number = Number(value);
   return Number.isFinite(number) ? String(number) : '?';
@@ -91,7 +91,7 @@ export function motorPosition(value: unknown) {
  * The progress of the exposure, from `boss.exposureState`, `<state>,<total>,<elapsed>`.
  * The time keeps running after the keyword was received unless it is paused.
  */
-export function exposureProgress(
+export function getExposureProgress(
   values: readonly unknown[] | undefined,
   secondsSinceReceived: number
 ) {

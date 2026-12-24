@@ -9,7 +9,7 @@ import { Box, Button, Card, Stack, Typography } from '@mui/material';
 import { getVersion } from '@tauri-apps/api/app';
 import * as React from 'react';
 import type { ConnectionState, ConnectionStatus } from 'renderer/api';
-import { StatusBadge, type StatusColor } from 'renderer/Components';
+import { StatusBadge, type StatusColor } from 'renderer/components';
 import icon from '/icon.png';
 import { formatElapsedTime } from './elapsed';
 

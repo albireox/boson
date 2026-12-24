@@ -6,7 +6,7 @@
  */
 
 import { Box, Stack, Typography } from '@mui/material';
-import { BosonHeader } from 'renderer/Components';
+import { BosonHeader } from 'renderer/components';
 import ActiveAlerts from './ActiveAlerts';
 import DisabledRules from './DisabledRules';
 import { useServerChanges } from 'renderer/hooks';

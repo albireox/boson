@@ -85,6 +85,6 @@ export function fitCurve({ a, b, c }: FocusFit, [min, max]: [number, number]) {
   return { x, y: x.map((v) => a * v * v + b * v + c) };
 }
 
-export function secFocusKeyword(observatory: string) {
+export function getSecFocusKeyword(observatory: string) {
   return observatory === 'APO' ? 'tcc.SecFocus' : 'lcotcc.secFocus';
 }
