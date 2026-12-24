@@ -35,7 +35,7 @@
   - With the option to sync the stages in the HAL window, the commands did not use the stages shown.
   - The APOGEE window exposed without moving the dither if the position was not valid. Now it does not expose.
   - The status window did not show the hour angle at LCO.
-- The status, mirror status, and collimate windows did not show the values of the telescope at LCO.
+- [#44](https://github.com/albireox/boson/pull/44): The status, mirror status, and collimate windows did not show the values of the telescope at LCO.
 
 ### ⚙️ Engineering
 
