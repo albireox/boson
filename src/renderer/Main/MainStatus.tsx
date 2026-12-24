@@ -163,7 +163,8 @@ export default function MainStatus(props: MainStatusProps) {
             borderColor: 'divider',
           }}
         >
-          <Button onClick={onLogin}>Login</Button>
+          {/* A new login replaces the connection, so disconnect first. */}
+          {!isActive && <Button onClick={onLogin}>Login</Button>}
           <Button
             variant={isActive ? 'outlined' : 'contained'}
             onClick={isActive ? onDisconnect : onConnect}

@@ -60,6 +60,12 @@ export default function Main() {
     }
   }, [state]);
 
+  // These states show a notice over the bottom of the window.
+  const hasNotice =
+    state === 'disconnected' ||
+    state === 'reconnecting' ||
+    (!showLogin && state === 'authenticationFailed');
+
   const handleConnect = () => connect().catch(console.error);
   const handleDisconnect = () => disconnect().catch(console.error);
 
@@ -87,7 +93,14 @@ export default function Main() {
           </Tabs>
           <Box
             role='tabpanel'
-            sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', p: 3 }}
+            sx={{
+              flexGrow: 1,
+              minHeight: 0,
+              overflow: 'auto',
+              p: 3,
+              // Leave space to scroll the buttons above the notice.
+              pb: hasNotice ? 10 : 3,
+            }}
           >
             {tab === 'connection' ? (
               <MainStatus
