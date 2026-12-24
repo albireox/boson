@@ -1,0 +1,758 @@
+# Changelog
+
+## Next release
+
+### 💥 Breaking changes
+
+- [#43](https://github.com/albireox/boson/pull/43): `boson` has been rewritten as a [Tauri](https://tauri.app) application and connects to the RabbitMQ exchange used by the CLU actors instead of Tron. This is a prototype:
+  - It only includes the main, log, and preferences windows. The other windows, the list of users, and the sounds have been removed for now.
+  - There are no automatic updates.
+  - The configuration of previous versions is not migrated.
+  - The times in the log are now the UTC times at which the messages are received, instead of TAI.
+
+### 🚀 New
+
+- [#43](https://github.com/albireox/boson/pull/43):
+  - Log in with a RabbitMQ username and password, which are stored in the system keychain.
+  - Packages for Linux.
+
+### ✨ Improved
+
+- [#43](https://github.com/albireox/boson/pull/43): Report immediately when an actor is not connected or the user is not allowed to command it.
+
+### ⚙️ Engineering
+
+- [#43](https://github.com/albireox/boson/pull/43):
+  - Rewrote the back-end in Rust.
+  - Migrated to Vite+ and updated MUI to version 9.
+  - Added workflows to test, and to build the application for macOS and Linux when a tag is pushed.
+
+## 0.7.0 - 2026-08-20
+
+### 🚀 New
+
+- [#40](https://github.com/albireox/boson/pull/40), [#41](https://github.com/albireox/boson/pull/41): Added APOGEE and BOSS windows.
+
+## 0.6.1 - 2026-05-11
+
+### 🚀 New
+
+- [#38](https://github.com/albireox/boson/pull/38): Added Alerts window and functionality.
+
+## 0.6.0 - 2026-03-18
+
+### 🚀 New
+
+- [#37](https://github.com/albireox/boson/pull/37): Added Status and MirrorStatus windows and their functionalities.
+
+## 0.5.1 - 2025-09-01
+
+### 🔧 Fixed
+
+- Fix an issue with `electron-squirrel-startup`.
+
+### ⚙️ Engineering
+
+- Remove `keytar` and use Electron's `safeStorage` instead.
+
+## 0.5.0 - 2025-08-31
+
+### 🚀 New
+
+- Collimation widget by [@csayres](https://github.com/csayres).
+
+## 0.4.9 - 2024-05-30
+
+### ✨ Improved
+
+- Added a `Hartmann` checkbox to the Auto Pilot feature that allows to request a Hartmann to be taken with the next goto-field.
+
+## 0.4.8 - 2024-05-29
+
+### 🚀 New
+
+- Added a button to the Expose macro to cancel ongoing exposures.
+
+### ✨ Improved
+
+- Added option to not disable other macros in HAL when the auto-pilot is running.
+
+## 0.4.7 - 2024-05-29
+
+### ✨ Improved
+
+- Add option to use different background colours for the various macros in HAL.
+
+### 🔧 Fixed
+
+- Fix theme mode in preferences.
+
+## 0.4.6 - 2024-05-26
+
+### ✨ Improved
+
+- Support HAL 1.2.0.
+
+## 0.4.5 - 2024-05-26
+
+### ✨ Improved
+
+- [#34](https://github.com/albireox/boson/pull/34): Added a new `Custom` sound mode that allows for assignment of a sound to all implemented sound triggers. After selecting the `Custom` sound mode you can also upload your own .wav or .mp3 files for use.
+- Added a drop down and play button to test available sounds. If sounds are listed but not playing use the `Remove Missing Sounds` button to update the list.
+- Added the sound files from STUI to the default sounds list.
+
+### 🔧 Fixed
+
+- An error sound should no longer play when boson first starts.
+
+## 0.4.4 - 2024-05-26
+
+### ✨ Improved
+
+- The `Guider Exp. Time` box in Go To Field is now empty by default, which will not issue the command with the `--guider-time` flag. If the box is populated with an exposure time, the flag is issued.
+- Renamed `Auto Mode` to `Auto Pilot`.
+
+### 🔧 Fixed
+
+- Sounds should now play in both the packaged and development versions.
+
+### ⚙️ Engineering
+
+- Reverted to using the internal `electron` auto-updater, but now with some hooks that will show a dialog when a new version has been downloaded. This auto-updater does not allow to reject the update before it's downloaded.
+- Fixed an issue that often caused the GitHub `publish` workflow to hand during code-signing.
+- In macOS, package for `arm64`, `x64`, and `universal` architectures.
+
+## 0.4.3 - 2024-04-05
+
+### ⚙️ Engineering
+
+- Reverted to using `electron-updater`.
+
+## 0.4.1 - 2024-04-05
+
+### ✨ Improved
+
+- Add preload ahead time box to auto mode.
+- Set the `CommandButton` colour to `error` when the command fails.
+
+### 🔧 Fixed
+
+- Fix the `LOAD` button in the preload banner not being clickable.
+- Fix `CommandButton` not being clickable/cancellable while the command is running.
+
+## 0.4.0 - 2024-04-03
+
+### 🚀 New
+
+- Initial implementation of sounds. In this versions sounds will play when an error message is received, and at the beginning and end of slews and exposures. Sounds can be configured in Preferences to play only on error or be completely silenced. Sounds can be temporarily muted from the `boson` menu.
+- Added an `Auto` option to the expose macro in HAL which will select the exposure time automatically.
+
+### 🔧 Fixed
+
+- Fixed the behaviour of the `Auto` and `All stages` menu options in HAL macros.
+
+### ⚙️ Engineering
+
+- [#33](https://github.com/albireox/boson/pull/33): The entire project has been migrated to use the `electron-forge` boilerplate with the `vite-typescript` template.
+
+**Warning:** this version is unlikely to trigger the autoupdate for version 0.3.1 and below. Please update manually by downloading the DMG file.
+
+## 0.3.2 - 2023-02-06
+
+### ✨ Improved
+
+- [APO-33](https://jira.sdss.org/browse/APO-33) Ask for confirmation before loading a preloaded design or running goto-field while an exposure is ongoing.
+- Modifying the count of exposures in `Auto` or `Expose` takes effect immediately without having to press Enter. A snackbar shows the updated count.
+
+### ⚙️ Engineering
+
+- HAL hooks have been moved to `src/renderer/hooks`
+- Added a `useIsExposing` hook that track whether BOSS and/or APOGEE are exposing.
+- Added a `SnackAlert` component.
+
+## 0.3.1 - 2023-01-15
+
+### ✨ Improved
+
+- [#23](https://github.com/albireox/boson/issues/23): The scripts section in HAL now tracks running scripts started outside the HAL window. The current step of the script is displayed.
+
+### ⚙️ Engineering
+
+- Keywords without value (those not followed by an equal sign) now produce an empty `Keyword.values` list.
+
+## 0.3.0 - 2023-01-14
+
+### 🚀 New
+
+- Added an option to show/hide internal messages in log window.
+- [#21](https://github.com/albireox/boson/issues/21): Added an option to highlight the `CmdStarted` and `CmdDone` lines only for the connected user commands, for every user, or for none.
+- [#22](https://github.com/albireox/boson/issues/22): Added an option (disabled by default) to synchronise the stage select menu in a HAL macro with the stages running.
+
+### ✨ Improved
+
+- Extracted the `Virtuoso` viewport to avoid extra re-renders. In practice the log window has being updated every time a new message arrived even if the message was being filtered out. Extracting the component solves this issue.
+- Disable stage selector if the macro is running.
+
+### 🔧 Fixed
+
+- Fixed `CmdQueued` regex in `Message`.
+
+### ⚙️ Engineering
+
+- Added an option to `TronConnection.sendCommand()` and associated events to mark a command as internal. Internal messages are not shown in the log windows but otherwise behave as usual. Multiple helper commands have been marked as internal to declutter the log window when Boson connects or when a window opens.
+- Added `MenuOption` component.
+- Renamed parameter `hal.useAutoMode` to `hal.allowGotoFieldAutoMode` with initial value `true`.
+- Restructured the `VirtuosoViewport` and `ColumReverseViewport` as individual components.
+
+## 0.2.3 - 2023-01-12
+
+### ✨ Improved
+
+- Added support for pausing/resuming exposures in the `expose` and `auto` HAL macros.
+
+## 0.2.2 - 2023-01-10
+
+### ✨ Improved
+
+- The switch in the auto mode section in HAL changes colour depending on the status of the macro. If the macro is cancelling or was cancelled, it changes to yellow; if the macro is failing or failed, changes to red.
+- The auto mode section in HAL now shows the messages from the `halauto_mode_message` keyword.
+
+## 0.2.1 - 2023-01-10
+
+### 🚀 New
+
+- Added HAL auto mode. This requires HAL 0.6.0 or above, but should not cause problems if that version is not available.
+- The time displayed in the log window messages is now TAI. The offset between system time and TAI is determined by issuing a `(lco)tcc show time` on connect.
+- Added secondary focus value to focus plot.
+
+### ✨ Improved
+
+- Guide button now issues `cherno guide` instead of `cherno acquire -c`. This requires cherno 0.5.0 or above.
+- The count of exposures can be modified in the `expose` and `auto` macros. To do that, change the count during an ongoing exposure and press enter. A `hal auto --modify` or `hal expose --modify` command will be issued.
+- The auto-update now accepts only two channels: stable or beta. GitHub does not support beta and alpha channels, instead we use pre-releases for all non-stable releases. This version probably won't auto-upgrade correctly. After installing 0.2.1 the channel will be set to stable, which can be changed in preferences.
+- Improved the parsing of messages that have quotes in them. There are still some lingering issues that cause problems, especially when using the Chat window.
+- The HAL window has been slightly reworked.
+
+### ⚙️ Engineering
+
+- Updated `eslint` and `electron-react-boilerplate` configuration, which resulted in lots of new linting issues, which have now been resolved. Most importantly, several components that were defined inside components have now been moved out.
+
+## 0.2.0 - 2023-01-02
+
+Tagging a stable release 0.2.0 since it seems the issues with Boson crashing are not reoccurring, and the app seems reasonably stable.
+
+### ✨ Improved
+
+- Increase margin of reconnection snackbar.
+- Support new `WAITING` guider status bit.
+- Change log window `atBottomThreshold` to 100. This should make scrolling up a bit easier without risk of scrolling to bottom failing (I think). In the future this may be a configurable option.
+- Add `lamps` stage to go to field.
+
+### 🔧 Fixed
+
+- Fixed clear icon button not clearing search text in log window.
+- Fixed Snapshot header looking weird with small window sizes ([#19](https://github.com/albireox/boson/issues/19)).
+
+### ⚙️ Engineering
+
+- Initial code for an alternative to `react-virtuoso` using `column-reverse` and without virtualisation. While it works, and doesn't seem to consume an enormous amount of CPU or RAM, features like scrolling back to bottom or sticking to a position once scrolled are not yet working.
+- Change tron `emitToLoggers()` interval 1 second.
+
+## 0.2.0-beta.15 - 2022-12-20
+
+### ✨ Improved
+
+- Handling of messages with `"` and `;` inside a string is now better, which solves some issues with chat messages being truncated.
+- Made the chat window input multiline.
+
+## 0.2.0-beta.14 - 2022-12-19
+
+### 🚀 New
+
+- Log window now remember their selected actors and debug levels. This behaviour can be disabled in `Preferences - Log window`.
+- Add reset button for log window.
+
+### ✨ Improved
+
+- Added an emoji picker to the chat window. Emojis should only be used once everybody has moved to STUI 1.7.18, otherwise it will cause a crash in STUI.
+
+## 0.2.0-beta.13 - 2022-12-19
+
+### 🚀 New
+
+- Added a chat window. Note that it's possible to use emojis but those will make the STUI chat window unresponsive (😢).
+- A list of connected users is now available in the main window.
+
+### ✨ Improved
+
+- Added information about whether a preloaded design is cloned.
+- Scrolling and overflow in the main window is better handled now.
+- The main window now shows the actual user name given by tron.
+
+### 🔧 Fixed
+
+- Fixed a case in which the main window could disappear from the list of windows to open.
+
+### ⚙️ Engineering
+
+- Added an option to track and recover all the seen values of a keyword.
+- `tron:get-credentials` now returns as sync.
+
+## 0.2.0-beta.12 - 2022-12-15
+
+### 🚀 New
+
+- Added a config option to wrap lines in the log window by default.
+
+### ✨ Improved
+
+- Added a scroll to bottom after each new message. This mostly solves the problem with the last line being partially trimmed at times, but there's a slightly noticeable jump as the scroll settles.
+- If enter is pressed when the command input is empty, the log window scrolls to bottom (as STUI does).
+
+## 0.2.0-beta.11 - 2022-12-15
+
+Another release with a few performance gains and bugs fixed.
+
+### ✨ Improved
+
+- The performance of the guider window should be improved. The component was running the code to update the image parameters multiple times every image, instead of only doing it when a new image loads or the configuration changes. Restricting the changes to `guiderConfig.config` gets rid of the extra re-renders.
+- Do not show actors with `keys_` in the log window actor selector.
+
+### 🔧 Fixed
+
+- `useKeywords` now stores the received keyword as `keyword_name` and `actor.keyword_name`. This is a consequence of being able to specify keywords from different actors. It's convenient for deconstructing to just refer to `{ keyword }`, but if two keywords with the same name from different actors are tracked at the same time, that would cause a problem.
+- Related to the previous change, the tracking of running macros in HAL was using the incorrect keyword.
+
+## 0.2.0-beta.10 - 2022-12-14
+
+Hotfix for two issues:
+
+- The preload banner was not appearing in HAL because the keyword `jaeger.design_preloaded` was not being tracked.
+- An infinite re-render loop was happening in `MacroStageSelect` because one of the callbacks was not memoised.
+
+## 0.2.0-beta.9 - 2022-12-14
+
+This release includes a couple major performance improvements. Overall, the log window should feel a bit smoother. There are still some issues with the last line sometimes being partially hidden (or not fully scrolled).
+
+### 🚀 New
+
+- Added an `Auto` option for the go to field stage in HAL. The option is not active by default. To enable it, go to Preferences - HAL - Use auto mode. After that, the dropdown menu in the go to field stage will have an Auto setting that will call `hal goto-field --auto`. When the auto mode is enabled, the `Fix alt/az` checkbox is replaced with `Hartmann` (probably we should remove the `Fix alt/az` completely). If `Hartmann` is selected, the auto mode will also take a hartmann. Be careful with that option on cloned designs.
+- Added a button to the log window header to scroll to bottom.
+
+### ✨ Improved
+
+- Message buffering now happens on the main process side. Replies are stored in a buffer in `TronConnection` and every 500ms are emitted (as a single list) to all the subscribed loggers. The log window now expects to receive a list of replies, filters them, and passed them to Virtuoso. There is no buffering on the renderer side. Changing the configuration produces an instantaneous re-render of the replies (there is no 500ms delay).
+- The actor selector menu button was asking the main process for a list of actors every 30ms (😞), which kept the log window renderer process using a decent amount of CPU time even when completely idle. This is changed to a request every second. That's still a lot, and probably it should be refactored into something that emits an event only when a new actor has been seen.
+- Stopped using `use-elapsed-time` for counters. It seems that even if one only wants and update every second, the package triggers a re-render every few ms. Our use-cases are simple enough that a `useEffect` with a `setInterval` is enough.
+
+### 🔧 Fixed
+
+- Fix IOSSwitch thumb colour on hover.
+
+### ⚙️ Engineering
+
+- Added a `usePrevious` hook to quickly wrap values in a `useRef`.
+
+## 0.2.0-beta.8 - 2022-12-12
+
+### ✨ Improved
+
+- Reopen main window on dock click.
+- Introduce a delay between each JS9 frame.
+- By default, reload the guider window every 20 minutes. This should help with memory use buildup. Time between reloads can be adjusted or disabled in Preferences.
+- Added menu option to reload focused window.
+
+## 0.2.0-beta.7 - 2022-12-11
+
+### ✨ Improved
+
+- When the Snapshots window opens, all the configurations seen since the moment of connection are now available.
+
+### 🔧 Fixed
+
+- Fixed opening snapshots in browser that had stopped working due to sandboxing.
+
+### ⚙️ Engineering
+
+- Replaced most calls to `useKeywords` with a single context at the top of the window tree. This reduces the number of event listeners. `useKeywords` now accepts a list of keywords in the form `<actor>.<keyword>`.
+
+## 0.2.0-beta.6 - 2022-12-11
+
+### ✨ Improved
+
+- Improved style of the focus monitor plot.
+- Better scrollbar aesthetics when they are always shown.
+
+### 🔧 Fixed
+
+- Fix `isRunning` never setting status as idle in `CommandWrapper`.
+
+## 0.2.0-beta.5 - 2022-12-10
+
+### ✨ Improved
+
+- HAL command buttons now track the status of the macro even if the command has not been started in that window.
+- Issue `hal status --full` when HAL window finishes loading.
+
+### ⚙️ Engineering
+
+- Add `useKeywordValue` hook.
+- Add `useIsMacroRunning` hook.
+- Increase viewport 500 pixels.
+
+## 0.2.0-beta.4 - 2022-12-10
+
+### 🚀 New
+
+- Add option to wrap text in log window.
+
+### ⚙️ Engineering
+
+- Moved elapsed timer in `MainStatus` to its own component to avoid expensive re-renders of the entire window.
+- Removed timeout when handling the buffer in the log window. It didn't seem to do much for CPU use and it was sometimes slow.
+- Remove some cases of duplicate code that were replaced with `useConnectionStatus`.
+- Pass received arguments to the handler function in `useEventListener`.
+- Optionally remove all listeners in `useEventListener`. In cases where the same channel is listened by several components in a window, removing all listeners causes issues.
+- Use `unique-names-generator` to generate user names.
+
+## 0.2.0-beta.3 - 2022-12-10
+
+### 🚀 New
+
+- Added menu option to clear logs.
+- Added `useEventListener` hook.
+- Added Log Window and Guider preferences with options to set the maximum number of log lines to keep and the path to `xpaset`.
+
+### ✨ Improved
+
+- Temporarily fixed the GitHub publishing workflow by making it delete the draft release before uploading assets.
+
+### 🔧 Fixed
+
+- Fixed the macro stepper status.
+- Prevent unnecessary listeners for tron connection status.
+
+## 0.2.0-beta.2 - 2022-12-09
+
+This version re-enables the auto-updater, and this time it seems it restarts the applications and updates it correctly. For now there is not checking for new versions on a timer, only when the `Check for updates ...` menu is called. If a new version is found a notification offers to download and restart, or cancel. The new version is now downloaded until the user agrees to restart.
+
+The auto-updates uses channels and allows for pre-releases. The current channel is `beta`, which is controlled by the `updateChannel` user configuration option. Currently it's not possible to change the channel in Preferences.
+
+## 0.2.0-beta.1 - 2022-12-09
+
+This version ([#16](https://github.com/albireox/boson/pull/16)) introduces a major rewrite of Boson. The vast majority of the code has been rewritten from scratch, although the overall functionality is not significantly changed.
+
+### 💥 Breaking changes
+
+- The configuration file for this new version is substantially different. Boson may not work properly when opened with an old config file. After opening this new version, immediately open Preferences, go to Interface, and click on the button to reset the configuration. Then restart Boson.
+- If that doesn't work, or Boson refuses to open at all, manually remove the file `~/Library/Application\ Support/boson/config.json`.
+
+### General
+
+- Critically, the app does not seem to crash when packaged after a certain time running. Memory and CPU use seem to have improved.
+- The package now uses [electron-react-boilerplate](https://github.com/electron-react-boilerplate/electron-react-boilerplate). This seems to work better than the previous CRA boilerplate; bundle size is smaller and enough Webpack configuration is exposed that it's possible to optimise certain aspects of the app.
+- The tron-related class and tools have been significantly rewritten, in particular the way listeners are registered. Connection and authentication has been cleaned a bit, and there is now a `connectAndAuthorise()` higher lever tool that is use by the renderers.
+- It's now possible to connect to tron without authentication (port 6093).
+- A list of keywords defined in the configuration file are tracked and their last value kept in memory. When a window subscribes, if the value is known it is returned internally; otherwise a `keys getFor` is used. This limits the number of cases where `keys` is needed and avoid flooding the log windows when a new window opens.
+- The IPC interface has been slightly modified, although most access points are the same.
+- The configuration has been split between `default.json` and `user.json`. Only the latter is loaded and modified in the store. The IPC store `get` method has different option to access the default value, user one, or a merged combination.
+- The colour scheme has been modified. [Discord](https://github.com/skyra-project/discord-components) colours and styles has been used for inspiration.
+- Window position and size saving has been improved.
+
+### Main
+
+- The main window now handles the connection to tron and shows the authentication status, connected details, elapsed time, etc.
+- Reconnection has been improved. Now the code will keep trying to reconnect unless the authentication fails due to a bad password. In that case a dialog will be shown to set the new password.
+- A sidebar provides access to the most used windows.
+- The TCC interface has been removed for now.
+
+### Preferences
+
+- The preferences has been fully rewritten.
+- The `Connection` tab allows to define the connection parameters and reconnect. A series of profiles for direct or tunnelled connections are provided and can be made active easily. Profiles can be added and edited.
+- The `Interface` tab allows to set the theme mode, clear the user configuration, and determine how windows are saved.
+
+### Log window
+
+- The log window has been redesigned although the functionality is the same. It's still possible to filter by actor, message level, and text. When search text, it's possible to limit the results to matched text, and use regex.
+- The history scrolling has been fixed.
+- Sticking to bottom now seems to work better and it's not necessary to have a dedicated button to stick to bottom. This is accomplished by expanding the height of the viewport that is considered "at bottom" to 400 pixels. That means that sometimes if one scrolls up only a bit, that won't be enough to stop the viewport from scrolling back to bottom on a new message. The height may be adjusted in the future. Note that the window may still in rare cases stop following the stream of messages. That can happen normally if a lot of messages arrive at the same time or, more usually, when the filter settings are changed.
+- The buffer is better handled and a lot of work has gone into making sure no extra re-renders in the viewport happen. Still, the CPU usage of the log windows is substantial, but that may be an unavoidable consequence of the virtualisation library used.
+- The viewport is only updated every 500 ms when the buffer is not empty. This reduces the number of re-renders and some of the visual instability.
+- Only the last 50,000 messages are kept to reduce memory use.
+- `CmdStarted` and `CmdDone` are colourised to indicate when a command starts/end.
+
+### Snapshots
+
+- Snapshots have been redesigned but most of the functionality has not changed.
+- `react-pdf` has been updated and it's no longer necessary to to pre-packaging gymnastics for it.
+- Zoom is now controlled by a slider.
+- Previous configurations can by accessed by clicking on the file name on the header; that opens a select menu.
+- A snackbar at the bottom shows whether the FPS is folded, moving, configured, or locked.
+
+### Guider
+
+- The guider window has been redesigned but most of the functionality has not changed.
+- JS9 scripts are dynamically loaded only for the Guider window. Memory use seems better, but GPU memory use when the window is open is high.
+- JS9 is copied to the built application at the Webpack configuration file level (see `.erb/configs/webpack.config.renderer.dev.ts` and `.erb/configs/webpack.config.renderer.prod.ts`)
+- Select menus have been replaced with buttons that show menus on hover.
+- A reset button has been added that resets the pan, colour levels, and zoom.
+- The exposure time indicator has been slightly improved.
+- Some bugs related to the applied scale, colour map, and scale limits have been fixed.
+- The expose and guide buttons now track the exposure state even if the command has not been started by that window/user. A user can cancel the guiding started by a different user.
+
+### HAL
+
+- HAL has been cleaned up a bit but overall not changed. That means that some known bugs are still there, and the design doesn't fully match the rest of the app.
+
+### Caveats
+
+- Autoupdating the app has been disabled. It never worked properly and more work is needed to make it reliable. For now just download new versions from the [releases](https://github.com/albireox/boson/releases) page.
+- The number of log lines kept cannot be configured yet in Preferences.
+- The wrap line feature in the Log has not been added back, but it's probably ok since we are not setting the height of each line as a fix value.
+- In Snapshots, when the window reopens, only the last two configurations can be navigated. In the future tron will internally keep a list of all the seen values for a keyword in certain cases.
+- In Guider, the exposure bar does not show the remaining time.
+- In Guider, in some rare cases the JS9 divs may not load. Reopening the window solves that. I have not seen this in the packaged app, so it may be a development mode issue.
+- Weather, TCC, LCO Lamps, and Keywords have not been added back for now.
+- Commands started in HAL by one user won't yet be seen as started by a different user. This is a high priority for the next version.
+
+## 0.1.2-beta.1 - 2022-10-20
+
+- Upgrade to Electron 21.
+- Fix RMS units (should be arcsec).
+- Clear applied corrections when new measured values arrive.
+- Stop updating messages when scrolled in log.
+- Disentangle RA/Dec axes.
+- Add support for Ti/Td coefficients.
+- [#14](https://github.com/albireox/boson/pull/14): Keep offsets in HAL goto-field.
+- Do not push new reply to `TronConnection.replies` (wasn't doing anything).
+
+## 0.1.1 - 2022-08-18
+
+- Do not close image in JS9.
+- Expect focus fit to already be in arcsec.
+
+## 0.1.0 - 2022-08-16
+
+- New observatory configuration parameter.
+- Use `fliswarm.filename_bundle` instead of `fliswarm.filename` for JS9.
+- Added lamps window for LCO.
+
+## 0.0.5 - 2022-08-12
+
+- Update to Electron 10. Use `sandbox: false` when creating windows.
+- Refactor focus monitor to use `cherno.focus_data`.
+- Clean up Electron API and remove exposed `ipcRenderer` commands.
+
+## 0.0.4-alpha.41 - 2022-06-01
+
+- Use `createRoot()` to enable React 18 features.
+- Fix Snapshots not working. Now using `react-pdf` [Webpack 5 configuration](https://github.com/wojtekmaj/react-pdf#configure-pdfjs-worker) instead of the standard instructions. This used to fail with a `JavaScript heap out of memory error` error but now seems to work fine.
+
+## 0.0.4-alpha.40 - 2022-05-31
+
+- Upgraded Electron to 19 and React to 18.
+- Added the `reslew` stage for the updated `hal goto-field` macro.
+
+## 0.0.4-alpha.39 - 2022-02-20
+
+- Fixes a problem with the preloading banner not showing if the newly preloaded design has the same design ID as the currently loaded one.
+
+## 0.0.4-alpha.38 - 2022-02-19
+
+- Disable previous focus curve when new values appear.
+- Make fvc and boss_arcs stages concurrent.
+- Use transparent background when an axis button is not enabled.
+- Actually show focus PID value.
+
+## 0.0.4-alpha.37 - 2022-02-18
+
+- Added focus monitor.
+- Fix padding of preload banner for when design is cloned.
+- Add information for focus to the guider table.
+
+## 0.0.4-alpha.36 - 2022-02-18
+
+- Allow to disable titlebar status in guider.
+- Allow to preload a design.
+
+## 0.0.4-alpha.34 - 2022-02-16
+
+- Title bar in guider window now changes colour depending on guider status.
+- Title bar in guider window now shows exposure number.
+
+## 0.0.4-alpha.33 - 2022-02-14
+
+- Set `useWasm: false` to see if it makes a difference for the random crashes.
+
+## 0.0.4-alpha.32 - 2022-02-04
+
+- Fix HAL go to field run button not working in some cases.
+
+## 0.0.4-alpha.31 - 2022-02-04
+
+- Produce `zip` files again, which are needed by the auto-updater.
+- Add `Cloned` badge next to the design ID in HAL when the design has been cloned.
+
+## 0.0.4-alpha.30 - 2022-02-03
+
+- If a configuration was cloned and HAL go to field is called, a dialog is shown to confirm execution.
+- Change colour of load design from queue button.
+- Rename `Acquired` to `Solved` in guider window.
+- Fix focus offset units.
+
+## 0.0.4-alpha.29 - 2022-01-29
+
+- Use `JS9.CloseImage()` to address a memory leak problem.
+- Scale and scale clipping are now different properties and menus.
+- Add Source Code Pro font.
+- Add locked and folded chips to Snapshots.
+- Indent wrapped messages.
+
+## 0.0.4-alpha.28 - 2022-01-27
+
+- Very initial build of the documentation.
+- Always clear JS9 memory and add more debug logging.
+- Handle cases in which the search string in snapshots is 1 or two chars long.
+
+## 0.0.4-alpha.27 - 2022-01-26
+
+- Back to Electron 16.
+- Reset stage parameters when updating state.
+- Use exposure state timestamps when calculating ETR in progress bars. Handle APOGEE and BOSS independently.
+- Restore some scroll bars.
+- Add option to wrap messages in log window.
+
+## 0.0.4-alpha.26 - 2022-01-26
+
+- Release arm64 builds.
+- Use Electron 17.
+- Allow `Correcting` state to appear.
+
+## 0.0.4-alpha.24 - 2022-01-25
+
+- Add crash reporting to Sentry.
+- Better handling of snapshots PDF loading and hostname.
+- Tweaks to guider exposure time progress bar.
+- Show HAL expose progress bars based on the `running_macros` keyword value.
+
+## 0.0.4-alpha.23 - 2022-01-24
+
+- Add guider status chip in the guider window and improve responsiveness when the window is small.
+- Add a progress bar for exposure time remaining when `fliswarm` is exposing.
+
+## 0.0.4-alpha.22 - 2022-01-24
+
+- Expose macro now show expected exposure times and progress bars with ETR.
+- Expose macro now only shows one exposure time box depending on the selected stages.
+- Expose macro now uses APOGEE reads as exposure time for APOGEE.
+- Macros now handle precondition stages.
+- Improved HAL header section.
+- Fix a bug when resetting the zoom to 1 in snapshots.
+- Back to using default autoUpdater quite and install method.
+- Several tweaks to style.
+
+## 0.0.4-alpha.20 - 2022-01-22
+
+- Use `autoUpdater.quitAndInstall()`. This may not yet work with Big Sur.
+- Add scrollbars if snapshot is zoomed in.
+- Fix a bug showing the acquisition valid chip.
+
+## 0.0.4-alpha.19 - 2022-01-22
+
+- Improvements to loading of designs in HAL. Loading from queue is now functional.
+- Fixes the colour of the title bar in Snapshots.
+- Fixes some references to the go to field macro in the expose macro.
+
+## 0.0.4-alpha.18 - 2022-01-20
+
+- Tweaks to guide and snapshots windows layouts.
+- Guider table with measured and applied corrections, PID coefficients, and input boxes to command manual offsets.
+
+## 0.0.4-alpha.16 - 2022-01-19
+
+This release adds search and highlighting to the snapshots window and solves an issue with packaging of `react-pdf`.
+
+## 0.0.4-alpha.14 - 2022-01-18
+
+- Uses `app.relanch()` instead of `autoUpdater.quiteAndInstall()` to try to circumvent issue with Big Sur.
+- Adds a chip with the status of the acquisition.
+
+## 0.0.4-alpha.13 - 2022-01-18
+
+This version adds axes selection to the guider window and reports RMS and FWHM. It also fixes an issue with commands being failed after an error message.
+
+## 0.0.4-alpha.12 - 2022-01-18
+
+Release just to test auto-updater.
+
+## 0.0.4-alpha.11 - 2022-01-18
+
+Prevent the GC to remove the notifications after they are created.
+
+## 0.0.4-alpha.10 - 2022-01-18
+
+Release for testing auto-updater plus remove a leftover notification.
+
+## 0.0.4-alpha.9 - 2022-01-18
+
+Fix interval at which new releases are checked.
+
+## 0.0.4-alpha.8 - 2022-01-18
+
+This release improves the autoupdates. Now a check runs every 10 minutes in addition to when the app starts. If there's a new version available a notification allows to restart the app.
+
+## 0.0.4-alpha.7 - 2022-01-17
+
+This version focuses on usability improvements for the guider window:
+
+- `flicamera` now produces snapshots for the raw images (binned 4x4) which are the ones displayed in JS9. This makes downloading and loading new images significantly faster with little loss in resolution.
+- Images can be opened in DS9. This requires DS9 to be running and `xpaset` to be available. The path to `xpaset` can be configured in the preferences.
+- Improved sizing of JS9 canvases.
+- Removed the guider table. It will be replaced with something functional.
+- The expose buttons now work and invoke `fliswarm talk -c gfa expose <exptime>` and `cherno acquire -c -t <exptime>`.
+- It's possible to select the default colormap and scale for the guider window in the preferences.
+
+## 0.0.4-alpha.5 - 2022-01-16
+
+- Functional version of HAL window with APOGEE dome flat, expose, and go to field macros.
+
+## 0.0.4-alpha.4 - 2022-01-15
+
+Fix issue with snapshot window.
+
+## 0.0.4-alpha.3 - 2022-01-15
+
+- Snapshot window.
+- Improvements to JS9.
+
+## 0.0.4-alpha.2 - 2021-12-26
+
+- Stability improvements for JS9.
+- Better logging of queued commands.
+- Word-wrapping of messages in log window.
+
+## 0.0.4-alpha.1 - 2021-12-15
+
+Tweaks to JS9.
+
+## 0.0.3 - 2021-10-31
+
+### 🚀 New
+
+- Basic auto-updater.
+
+### ✨ Improved
+
+- Improved HAL and Guider window stubs.
+- Arrow-up history in log window.
+- Log window now echoes the sent commands.
+
+## 0.0.2 - 2021-01-28
+
+- Added example of plotting using Highcharts.
+- Improvements to logging window scrolling.
+
+## 0.0.1 - 2021-01-19
+
+First development version.
