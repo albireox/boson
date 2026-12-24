@@ -8,7 +8,7 @@
 import { Box, Stack, Typography } from '@mui/material';
 import React from 'react';
 import { sendCommand } from 'renderer/api';
-import { BosonHeader } from 'renderer/components';
+import { BosonHeader, WindowContent } from 'renderer/components';
 import { useIsMacroRunning, useKeyword } from 'renderer/hooks';
 import { getString } from 'renderer/keywords';
 import ApogeeDomeFlat from './ApogeeDomeFlat';
@@ -38,18 +38,17 @@ export default function Hal() {
           HAL
         </Typography>
       </BosonHeader>
-      <Stack
-        spacing={1.5}
-        sx={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', px: 2, py: 1.5 }}
-      >
-        <PreloadedBanner />
-        <DesignPanel />
-        <AutoPilot macro={macro} />
-        <GotoField locked={locked} />
-        <Expose locked={locked} />
-        <ApogeeDomeFlat locked={locked} />
-        <Scripts locked={locked} />
-      </Stack>
+      <WindowContent sx={{ px: 2, py: 1.5 }}>
+        <Stack spacing={1.5}>
+          <PreloadedBanner />
+          <DesignPanel />
+          <AutoPilot macro={macro} />
+          <GotoField locked={locked} />
+          <Expose locked={locked} />
+          <ApogeeDomeFlat locked={locked} />
+          <Scripts locked={locked} />
+        </Stack>
+      </WindowContent>
     </Box>
   );
 }

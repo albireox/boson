@@ -17,6 +17,7 @@
 mod commands;
 pub mod connection;
 mod files;
+mod fit;
 mod menu;
 mod secrets;
 pub mod store;
@@ -29,7 +30,7 @@ use tauri::{AppHandle, Emitter, Manager, RunEvent};
 use crate::connection::{Client, Event};
 use crate::secrets::Secrets;
 use crate::store::Store;
-use crate::windows::Quitting;
+use crate::windows::{Fits, Quitting};
 
 // Events sent to the front-end. Keep in sync with `src/renderer/api`.
 const CONNECTION_STATUS_EVENT: &str = "connection-status";
@@ -69,6 +70,7 @@ pub fn run() {
             commands::open_in_ds9,
             commands::notify,
             commands::open_window,
+            commands::set_content_height,
         ])
         .setup(|app| Ok(setup(app.handle())?))
         .build(tauri::generate_context!())
@@ -124,6 +126,7 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
     app.manage(client);
     app.manage(Secrets::default());
     app.manage(Quitting::default());
+    app.manage(Fits::default());
 
     windows::restore(app)?;
 
