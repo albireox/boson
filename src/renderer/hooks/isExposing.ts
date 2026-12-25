@@ -8,7 +8,7 @@
 import type { Keyword } from 'renderer/api';
 import { getString, getStrings } from 'renderer/keywords';
 
-interface CameraStates {
+export interface CameraStates {
   /** `boss.exposureState`. Only at APO. */
   boss: Keyword | undefined;
   /** `yao.sp2_status_names`, with a value for each state. Only at LCO. */

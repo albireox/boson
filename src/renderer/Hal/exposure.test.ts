@@ -12,6 +12,7 @@ import {
   getExposureState,
   getProgress,
   getTimeLeft,
+  mayBeExposing,
 } from './exposure';
 
 const OPTIONS = {
@@ -87,5 +88,36 @@ describe('progress', () => {
     expect(getProgress(25, 100)).toBe(75);
     expect(getProgress(200, 100)).toBe(0);
     expect(getProgress(0, 0)).toBe(0);
+  });
+
+  it('knows if there are exposures to stop', () => {
+    const state = (value: string, date = 10): Keyword => ({
+      id: 1,
+      date,
+      name: '',
+      values: [value],
+      commander: null,
+      code: 'i',
+    });
+    const isCurrent = (value: Keyword | undefined) => (value?.date ?? 0) >= 10;
+    const check = (boss?: Keyword, apogee?: Keyword, observatory = 'APO') =>
+      mayBeExposing(
+        observatory === 'LCO'
+          ? { boss: undefined, yao: boss, apogee }
+          : { boss, yao: undefined, apogee },
+        observatory,
+        isCurrent
+      );
+
+    expect(check(state('IDLE'), state('Done'))).toBe(false);
+    expect(check(state('IDLE'), state('Done'), 'LCO')).toBe(false);
+    expect(check(state('INTEGRATING'), state('Done'))).toBe(true);
+    expect(check(state('READING'), state('Done'))).toBe(true);
+    expect(check(state('IDLE'), state('Exposing'))).toBe(true);
+    expect(check(state('EXPOSING'), state('Done'), 'LCO')).toBe(true);
+    // Not known, or from before the last connection.
+    expect(check(undefined, state('Done'))).toBe(true);
+    expect(check(state('IDLE'), undefined)).toBe(true);
+    expect(check(state('IDLE', 5), state('Done'))).toBe(true);
   });
 });

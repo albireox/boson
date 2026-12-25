@@ -6,7 +6,8 @@
  */
 
 import type { Keyword } from 'renderer/api';
-import { getNumber } from 'renderer/keywords';
+import isExposing, { type CameraStates } from 'renderer/hooks/isExposing';
+import { getNumber, getString } from 'renderer/keywords';
 import { EXPOSE_DEFAULTS } from './macros';
 import type { ExposeOptions } from './commands';
 
@@ -79,4 +80,20 @@ export function getTimeLeft(remaining: number, elapsed: number) {
 export function getProgress(left: number, total: number) {
   if (total <= 0) return 0;
   return Math.min(Math.max(((total - left) / total) * 100, 0), 100);
+}
+
+/**
+ * Whether there may be exposures to stop. Only `false` if it is known that there are none:
+ * the state of both spectrographs is current, and none is exposing or reading.
+ */
+export function mayBeExposing(
+  states: CameraStates,
+  observatory: string,
+  isCurrent: (keyword: Keyword | undefined) => boolean
+) {
+  const boss = observatory === 'LCO' ? states.yao : states.boss;
+  const isKnown = [boss, states.apogee].every(
+    (keyword) => isCurrent(keyword) && getString(keyword)
+  );
+  return !isKnown || isExposing(states, observatory, { readingOk: false });
 }

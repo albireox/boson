@@ -66,7 +66,7 @@
 - [#54](https://github.com/albireox/boson/pull/54): The HAL window is more compact:
   - Buttons to load a design, to preload the next one, and to start or stop the auto pilot, which is highlighted while it is running.
   - The stages of the macros are buttons that select which ones to run and show their state, including those that are skipped.
-  - The button to stop the exposures is at the top, and is always visible.
+  - The button to stop the exposures is at the top, and is hidden when it is known that there are none.
 - [#55](https://github.com/albireox/boson/pull/55): The guider window:
   - A red button to stop guiding, separate from the one that starts it. The bar with the buttons is green while guiding, and shows the status of the guider, the RMS, and the FWHM.
   - A table with the solution, number of stars, FWHM, and RMS of each camera.
