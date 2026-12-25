@@ -25,13 +25,7 @@ import {
   sendCommand,
   sleep,
 } from 'renderer/api';
-import {
-  BosonHeader,
-  Field,
-  Panel,
-  StatusBadge,
-  WindowTitle,
-} from 'renderer/components';
+import { BosonHeader, Field, Panel, WindowTitle } from 'renderer/components';
 import { useConnectionStatus, useObservatory } from 'renderer/hooks';
 import loadScript from './loadScript';
 import parseParameter from './parseParameter';
@@ -116,22 +110,22 @@ function LoadedScript({ info, script }: LoadedScriptProps) {
   return (
     <>
       <BosonHeader>
-        <WindowTitle>{info.name}</WindowTitle>
-        <Box sx={{ flexGrow: 1, minWidth: 0, pl: 1 }}>
-          <StatusBadge text='Development' color='warning' />
+        <WindowTitle sx={{ flexGrow: 1 }}>{info.name}</WindowTitle>
+        {/* The header removes the margins of its children, but not of this label. */}
+        <Box>
+          <FormControlLabel
+            label='Dry run'
+            disabled={!isIdle}
+            control={
+              <Checkbox
+                size='small'
+                checked={isIdle ? wantsDryRun : dryRun}
+                onChange={(_, checked) => setWantsDryRun(checked)}
+              />
+            }
+            slotProps={{ typography: { variant: 'body2', noWrap: true } }}
+          />
         </Box>
-        <FormControlLabel
-          label='Dry run'
-          disabled={!isIdle}
-          control={
-            <Checkbox
-              size='small'
-              checked={isIdle ? wantsDryRun : dryRun}
-              onChange={(_, checked) => setWantsDryRun(checked)}
-            />
-          }
-          slotProps={{ typography: { variant: 'body2', noWrap: true } }}
-        />
         {isIdle ? (
           <Button
             variant='contained'
