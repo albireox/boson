@@ -32,6 +32,44 @@ const RELOAD: &str = "reload";
 #[cfg(debug_assertions)]
 const DEV_TOOLS: &str = "dev-tools";
 
+/// The shortcuts of the items, by ID. Those of the windows are `Shift` and a letter of their
+/// name, or `Alt` if it is already used. Do not use those of the system: in macOS
+/// `Cmd+Shift+Q` closes the session and `Cmd+Alt+D` hides the Dock, and in Linux
+/// `Ctrl+Shift+U` writes a character, and `Ctrl+Alt+T` and `Ctrl+Alt+L` open a terminal and
+/// lock the screen.
+const SHORTCUTS: &[(&str, &str)] = &[
+    (PREFERENCES, "CmdOrCtrl+,"),
+    (CHECK_UPDATES, "CmdOrCtrl+Alt+U"),
+    (MUTE_SOUNDS, "CmdOrCtrl+Shift+M"),
+    (SAVE_WINDOWS, "CmdOrCtrl+Alt+S"),
+    (CLEAR_LOGS, "CmdOrCtrl+K"),
+    (RELOAD, "CmdOrCtrl+R"),
+    #[cfg(debug_assertions)]
+    (DEV_TOOLS, "CmdOrCtrl+Alt+I"),
+    (NEW_LOG, "CmdOrCtrl+N"),
+    ("alerts", "CmdOrCtrl+Shift+A"),
+    ("chat", "CmdOrCtrl+Shift+C"),
+    ("collimate", "CmdOrCtrl+Shift+E"),
+    ("configuration", "CmdOrCtrl+Alt+C"),
+    ("focus_plot", "CmdOrCtrl+Shift+P"),
+    ("FPS", "CmdOrCtrl+Shift+F"),
+    ("guider", "CmdOrCtrl+Shift+G"),
+    ("HAL", "CmdOrCtrl+Shift+H"),
+    ("keywords", "CmdOrCtrl+Shift+K"),
+    ("snapshots", "CmdOrCtrl+Shift+S"),
+    ("fiducials", "CmdOrCtrl+Alt+F"),
+    ("interlocks", "CmdOrCtrl+Shift+I"),
+    ("lamps", "CmdOrCtrl+Shift+L"),
+    ("mcp", "CmdOrCtrl+Alt+M"),
+    ("mirrorstatus", "CmdOrCtrl+Shift+R"),
+    ("slew", "CmdOrCtrl+Shift+O"),
+    ("status", "CmdOrCtrl+Shift+T"),
+    ("apogee", "CmdOrCtrl+Alt+A"),
+    ("boss", "CmdOrCtrl+Shift+B"),
+    ("bossmonitor", "CmdOrCtrl+Alt+B"),
+    (MAIN_WINDOW, "CmdOrCtrl+0"),
+];
+
 /// The item to mute the sounds, which has to match the configuration.
 struct MuteItem(CheckMenuItem<tauri::Wry>);
 
@@ -39,32 +77,41 @@ struct MuteItem(CheckMenuItem<tauri::Wry>);
 /// shown because they are for the other observatory, or for other version of an actor.
 struct WindowItems(Vec<(Submenu<tauri::Wry>, Vec<MenuItemKind<tauri::Wry>>)>);
 
+fn shortcut(id: &str) -> Option<&'static str> {
+    SHORTCUTS
+        .iter()
+        .find(|(item, _)| *item == id)
+        .map(|(_, shortcut)| *shortcut)
+}
+
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
-    let item = |id: &str, text: &str, accelerator: &str| {
-        MenuItemBuilder::with_id(id, text)
-            .accelerator(accelerator)
-            .build(app)
+    let item = |id: &str, text: &str| {
+        let item = MenuItemBuilder::with_id(id, text);
+        match shortcut(id) {
+            Some(shortcut) => item.accelerator(shortcut),
+            None => item,
+        }
+        .build(app)
     };
 
-    let mute = CheckMenuItemBuilder::with_id(MUTE_SOUNDS, "Mute sounds")
-        .accelerator("CmdOrCtrl+Shift+M")
-        .build(app)?;
+    let mute = CheckMenuItemBuilder::with_id(MUTE_SOUNDS, "Mute sounds");
+    let mute = match shortcut(MUTE_SOUNDS) {
+        Some(shortcut) => mute.accelerator(shortcut),
+        None => mute,
+    }
+    .build(app)?;
     app.manage(MuteItem(mute.clone()));
 
     let boson = SubmenuBuilder::new(app, "boson");
     #[cfg(target_os = "macos")]
     let boson = boson.about(None).separator();
     let boson = boson
-        .item(&item(
-            PREFERENCES,
-            "Preferences ...",
-            "CmdOrCtrl+,",
-        )?)
-        .text(CHECK_UPDATES, "Check for updates ...")
+        .item(&item(PREFERENCES, "Preferences ...")?)
+        .item(&item(CHECK_UPDATES, "Check for updates ...")?)
         .separator()
         .item(&mute)
-        .text(SAVE_WINDOWS, "Save window positions")
-        .text(CLEAR_LOGS, "Clear logs")
+        .item(&item(SAVE_WINDOWS, "Save window positions")?)
+        .item(&item(CLEAR_LOGS, "Clear logs")?)
         .separator();
     #[cfg(target_os = "macos")]
     let boson = boson
@@ -87,57 +134,41 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .build()?;
 
     let view = SubmenuBuilder::new(app, "View")
-        .item(&item(RELOAD, "Reload window", "CmdOrCtrl+R")?)
+        .item(&item(RELOAD, "Reload window")?)
         .fullscreen();
     #[cfg(debug_assertions)]
-    let view = view.item(&item(
-        DEV_TOOLS,
-        "Open Developer Tools",
-        "CmdOrCtrl+Alt+I",
-    )?);
+    let view = view.item(&item(DEV_TOOLS, "Open Developer Tools")?);
     let view = view.build()?;
 
     let tools = SubmenuBuilder::new(app, "Tools")
-        .item(&item(
-            NEW_LOG,
-            "New log window ...",
-            "CmdOrCtrl+N",
-        )?)
+        .item(&item(NEW_LOG, "New log window ...")?)
         .separator()
-        .text("alerts", "Alerts")
-        .text("chat", "Chat")
-        .text("collimate", "Collimate")
-        .text("configuration", "Configuration")
-        .text("focus_plot", "Focus plot")
-        .item(&item("FPS", "FPS", "CmdOrCtrl+Shift+F")?)
-        .item(&item("guider", "Guider", "CmdOrCtrl+Shift+G")?)
-        .item(&item("HAL", "HAL", "CmdOrCtrl+Shift+H")?)
-        .item(&item(
-            "keywords",
-            "Keywords",
-            "CmdOrCtrl+Shift+K",
-        )?)
-        .item(&item(
-            "snapshots",
-            "Snapshots",
-            "CmdOrCtrl+Shift+S",
-        )?)
+        .item(&item("alerts", "Alerts")?)
+        .item(&item("chat", "Chat")?)
+        .item(&item("collimate", "Collimate")?)
+        .item(&item("configuration", "Configuration")?)
+        .item(&item("focus_plot", "Focus plot")?)
+        .item(&item("FPS", "FPS")?)
+        .item(&item("guider", "Guider")?)
+        .item(&item("HAL", "HAL")?)
+        .item(&item("keywords", "Keywords")?)
+        .item(&item("snapshots", "Snapshots")?)
         .build()?;
 
     let tcc = SubmenuBuilder::new(app, "TCC")
-        .text("fiducials", "Fiducials")
-        .text("interlocks", "Interlocks")
-        .text("lamps", "Lamps")
-        .text("mcp", "MCP")
-        .text("mirrorstatus", "Mirror status")
-        .text("slew", "Slews and offsets")
-        .text("status", "Status")
+        .item(&item("fiducials", "Fiducials")?)
+        .item(&item("interlocks", "Interlocks")?)
+        .item(&item("lamps", "Lamps")?)
+        .item(&item("mcp", "MCP")?)
+        .item(&item("mirrorstatus", "Mirror status")?)
+        .item(&item("slew", "Slews and offsets")?)
+        .item(&item("status", "Status")?)
         .build()?;
 
     let instruments = SubmenuBuilder::new(app, "Instruments")
-        .text("apogee", "APOGEE")
-        .text("boss", "BOSS")
-        .text("bossmonitor", "BOSS monitor")
+        .item(&item("apogee", "APOGEE")?)
+        .item(&item("boss", "BOSS")?)
+        .item(&item("bossmonitor", "BOSS monitor")?)
         .build()?;
 
     let scripts = SubmenuBuilder::with_id(app, SCRIPTS, "Scripts")
@@ -154,7 +185,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     app.manage(WindowItems(window_items));
 
     let window = SubmenuBuilder::new(app, "Window")
-        .text(MAIN_WINDOW, "Main window")
+        .item(&item(MAIN_WINDOW, "Main window")?)
         .separator()
         .minimize()
         .close_window()
@@ -358,7 +389,44 @@ fn focused_window(app: &AppHandle) -> Option<WebviewWindow> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
+
+    #[test]
+    fn shortcuts_are_unique() {
+        // Those of the predefined items.
+        let mut used: HashSet<String> = ["A", "C", "H", "M", "Q", "V", "W", "X", "Z"]
+            .map(|key| format!("CmdOrCtrl+{key}"))
+            .into();
+        used.extend(["CmdOrCtrl+Shift+Z", "CmdOrCtrl+Alt+H"].map(String::from));
+        let mut ids = HashSet::new();
+        for (id, shortcut) in SHORTCUTS {
+            assert!(ids.insert(id), "{id}");
+            assert!(used.insert(shortcut.to_string()), "{shortcut}");
+        }
+    }
+
+    #[test]
+    fn windows_have_a_shortcut() {
+        // The main window has its own ID in the menu, the signals are opened from the
+        // interlocks, and the scripts do not have them.
+        let others = [
+            windows::MAIN,
+            "signals",
+            "versions",
+            "function_log",
+            "loop_commands",
+            "test_actors",
+        ];
+        for name in windows::names() {
+            assert_eq!(
+                shortcut(name).is_none(),
+                others.contains(name),
+                "{name}"
+            );
+        }
+    }
 
     #[test]
     fn connection_has_preference_over_the_configuration() {

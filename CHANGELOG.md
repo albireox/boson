@@ -95,6 +95,7 @@
 - The _Collimate_ window has a title and the same style as the others, with badges for the state of the axes and two decimals in the values of the mirrors.
 - The units are the same in all the windows (`°`, `″`, `μm`, and `s`), as well as the values that are not known in the _HAL_, _MCP_, and main windows.
 - If the login fails a different profile can be selected in the same dialog. Its saved password is tried first, and the dialog only asks for one if there is none or it is not valid.
+- Keyboard shortcuts for all the windows in the menu, except those in _Scripts_, and for _Main window_, _Check for updates_, _Save window positions_, and _Clear logs_.
 
 ### 🔧 Fixed
 

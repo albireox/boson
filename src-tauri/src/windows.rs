@@ -177,6 +177,11 @@ pub fn restore(app: &AppHandle) -> Result<()> {
     open(app, MAIN)
 }
 
+#[cfg(test)]
+pub fn names() -> &'static [&'static str] {
+    &WINDOWS
+}
+
 pub fn exists(name: &str) -> bool {
     WINDOWS.contains(&name)
 }
