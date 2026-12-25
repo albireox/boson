@@ -28,6 +28,7 @@ const WINDOWS: Record<string, React.ComponentType> = {
   function_log: React.lazy(() => import('./LogFunction')),
   guider: React.lazy(() => import('./Guider')),
   interlocks: React.lazy(() => import('./Interlocks')),
+  keywords: React.lazy(() => import('./KeywordViewer')),
   lamps: React.lazy(() => import('./Lamps')),
   loop_commands: React.lazy(() => import('./LoopCommands')),
   main: Main,

@@ -20,7 +20,7 @@ use tauri_plugin_notification::NotificationExt;
 
 use crate::chat::{Chat, ChatStatus};
 use crate::connection::{
-    Client, CommandResult, ConnectionSettings, ConnectionStatus, Keyword, Reply,
+    Client, CommandResult, ConnectionSettings, ConnectionStatus, Keyword, KeywordChanges, Reply,
 };
 use crate::scripts::{self, ScriptInfo, Scripts};
 use crate::secrets::Secrets;
@@ -170,6 +170,12 @@ pub fn watch_keywords(client: State<Client>, names: Vec<String>) -> Vec<Keyword>
 #[tauri::command]
 pub async fn keyword_history(client: State<'_, Client>, name: String) -> Result<Vec<Keyword>> {
     Ok(client.keyword_history(&name))
+}
+
+/// The keywords that have changed after an identifier, or all of them if it is zero.
+#[tauri::command]
+pub async fn keyword_changes(client: State<'_, Client>, since: u64) -> Result<KeywordChanges> {
+    Ok(client.keyword_changes(since))
 }
 
 /// Downloads a file from the web server of the observatory.

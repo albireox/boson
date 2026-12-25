@@ -98,6 +98,15 @@ export interface Keyword {
   code: ReplyCode;
 }
 
+/** The keywords that have changed since the last time. */
+export interface KeywordChanges {
+  /** To request the next changes. */
+  lastId: number;
+  /** Whether the previous values are from another server, and have to be forgotten. */
+  isReset: boolean;
+  keywords: Keyword[];
+}
+
 export interface CommandResult {
   commandId: string;
   succeeded: boolean;

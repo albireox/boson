@@ -31,7 +31,7 @@ use crate::store::Store;
 pub const MAIN: &str = "main";
 /// All the windows, except those of the log and the scripts. Used in the configuration, so
 /// do not change the existing ones. They also have to be in `capabilities/default.json`.
-const WINDOWS: [&str; 25] = [
+const WINDOWS: [&str; 26] = [
     MAIN,
     "preferences",
     "HAL",
@@ -47,6 +47,7 @@ const WINDOWS: [&str; 25] = [
     "function_log",
     "guider",
     "interlocks",
+    "keywords",
     "lamps",
     "loop_commands",
     "mcp",

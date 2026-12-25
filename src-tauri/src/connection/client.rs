@@ -18,7 +18,7 @@ use tokio::sync::oneshot;
 use tokio::task::AbortHandle;
 use tokio::time::Instant;
 
-use super::keywords::{Keyword, KeywordTracker, split_name};
+use super::keywords::{Keyword, KeywordChanges, KeywordTracker, split_name};
 use super::session::{ConnectError, Replies, Session};
 use super::types::{
     ActorReply, CommandResult, ConnectionSettings, ConnectionState, ConnectionStatus, Keywords,
@@ -209,6 +209,12 @@ impl Client {
     /// kept.
     pub fn keyword_history(&self, name: &str) -> Vec<Keyword> {
         lock(&self.0.keywords).history(name)
+    }
+
+    /// The last values of all the keywords received after an identifier. Unlike
+    /// [`Self::watch_keywords`] it does not request anything to the server.
+    pub fn keyword_changes(&self, since: u64) -> KeywordChanges {
+        lock(&self.0.keywords).changes(since)
     }
 
     /// Sends a command, in the form `<actor> <command>`, and waits until it is done.

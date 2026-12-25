@@ -13,6 +13,7 @@ const COMMANDS: &[&str] = &[
     "get_replies",
     "watch_keywords",
     "keyword_history",
+    "keyword_changes",
     "fetch_file",
     "open_in_browser",
     "open_in_ds9",

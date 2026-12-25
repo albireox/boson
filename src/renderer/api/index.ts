@@ -17,6 +17,7 @@ import type {
   ConnectionSettings,
   ConnectionStatus,
   Keyword,
+  KeywordChanges,
   Reply,
   ScriptInfo,
   UpdateStatus,
@@ -198,6 +199,14 @@ export async function watchKeywords() {
  */
 export function getKeywordHistory(name: string) {
   return invoke<Keyword[]>('keyword_history', { name });
+}
+
+/**
+ * The last values of all the keywords received after `since`, which is zero the first time
+ * and then the `lastId` of the previous changes. Does not request them to the actors.
+ */
+export function getKeywordChanges(since: number) {
+  return invoke<KeywordChanges>('keyword_changes', { since });
 }
 
 /** Downloads a file created by an actor from the web server of the observatory. */

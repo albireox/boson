@@ -82,6 +82,7 @@ pub fn run() {
             commands::get_replies,
             commands::watch_keywords,
             commands::keyword_history,
+            commands::keyword_changes,
             commands::fetch_file,
             commands::open_in_browser,
             commands::open_in_ds9,

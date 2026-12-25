@@ -174,6 +174,12 @@
       "minHeight": 480,
       "maxWidth": 1040
     },
+    "keywords": {
+      "width": 900,
+      "height": 700,
+      "minWidth": 720,
+      "minHeight": 400
+    },
     "signals": {
       "width": 860,
       "height": 700,

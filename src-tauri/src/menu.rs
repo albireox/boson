@@ -112,6 +112,11 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .item(&item("guider", "Guider", "CmdOrCtrl+Shift+G")?)
         .item(&item("HAL", "HAL", "CmdOrCtrl+Shift+H")?)
         .item(&item(
+            "keywords",
+            "Keywords",
+            "CmdOrCtrl+Shift+K",
+        )?)
+        .item(&item(
             "snapshots",
             "Snapshots",
             "CmdOrCtrl+Shift+S",

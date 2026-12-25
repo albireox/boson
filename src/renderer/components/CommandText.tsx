@@ -7,12 +7,8 @@
 
 import { Box, Typography } from '@mui/material';
 import { Check, Copy } from 'lucide-react';
-import React from 'react';
-import { useFeedback } from 'renderer/hooks';
+import { useCopy } from 'renderer/hooks';
 import HeaderIconButton from './HeaderIconButton';
-
-/** For how long to show that the command has been copied, in milliseconds. */
-const COPIED_TIME = 1500;
 
 interface CommandTextProps {
   /** What it is, for the screen readers. */
@@ -30,24 +26,7 @@ export default function CommandText(props: CommandTextProps) {
     typeof props.command === 'string'
       ? props.command
       : props.command?.join('\n');
-  const { showError } = useFeedback();
-  // The last command that was copied, until the message disappears.
-  const [copied, setCopied] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (copied === null) return undefined;
-    const timer = window.setTimeout(() => setCopied(null), COPIED_TIME);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-
-  const isCopied = copied !== null && copied === command;
-  const copy = () => {
-    if (!command) return;
-    navigator.clipboard
-      .writeText(command)
-      .then(() => setCopied(command))
-      .catch(showError);
-  };
+  const [isCopied, copy] = useCopy(command);
 
   return (
     <Box

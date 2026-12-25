@@ -72,6 +72,17 @@ pub struct Keyword {
     pub code: ReplyCode,
 }
 
+/// The keywords that have changed, for a window that shows all of them.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeywordChanges {
+    /// To request the next changes.
+    pub last_id: u64,
+    /// Whether the previous values have to be forgotten, since they are from another server.
+    pub is_reset: bool,
+    pub keywords: Vec<Keyword>,
+}
+
 /// Keeps the values of the keywords, and which ones have to be sent to the application.
 #[derive(Default)]
 pub struct KeywordTracker {
@@ -83,6 +94,8 @@ pub struct KeywordTracker {
     /// Values of the watched keywords that have not been sent to the application.
     unsent: Vec<Keyword>,
     last_id: u64,
+    /// The identifier used when the values were forgotten.
+    cleared_id: u64,
 }
 
 impl KeywordTracker {
@@ -155,6 +168,21 @@ impl KeywordTracker {
             .unwrap_or_default()
     }
 
+    /// The last values of all the keywords that have changed after an identifier, which is
+    /// zero to get all of them.
+    pub fn changes(&self, since: u64) -> KeywordChanges {
+        KeywordChanges {
+            last_id: self.last_id,
+            is_reset: since < self.cleared_id,
+            keywords: self
+                .last
+                .values()
+                .filter(|keyword| keyword.id > since)
+                .cloned()
+                .collect(),
+        }
+    }
+
     pub fn take_unsent(&mut self) -> Vec<Keyword> {
         std::mem::take(&mut self.unsent)
     }
@@ -165,6 +193,8 @@ impl KeywordTracker {
         self.history.clear();
         self.elements.clear();
         self.unsent.clear();
+        self.last_id += 1;
+        self.cleared_id = self.last_id;
     }
 }
 
@@ -283,6 +313,35 @@ mod tests {
 
         tracker.clear();
         assert!(tracker.history("jaeger.positioner_status").is_empty());
+    }
+
+    #[test]
+    fn returns_changes_of_all_the_keywords() {
+        let mut tracker = KeywordTracker::default();
+        assert_eq!(tracker.changes(0).keywords, []);
+
+        tracker.add(&reply("hal", "hal", "stages", 1), 1);
+        tracker.add(&reply("tcc", "tcc", "AxePos", 2), 1);
+        let first = tracker.changes(0);
+        assert_eq!((first.keywords.len(), first.is_reset), (2, false));
+
+        // Only the last value.
+        tracker.add(&reply("tcc", "tcc", "AxePos", 3), 2);
+        tracker.add(&reply("tcc", "tcc", "AxePos", 4), 2);
+        let second = tracker.changes(first.last_id);
+        assert_eq!(values(&second.keywords), [4]);
+        assert!(tracker.changes(second.last_id).keywords.is_empty());
+
+        // The values of another server, even before receiving anything from the new one.
+        tracker.clear();
+        let third = tracker.changes(second.last_id);
+        assert!(third.is_reset && third.keywords.is_empty());
+        tracker.add(&reply("hal", "hal", "stages", 5), 3);
+        assert_eq!(
+            values(&tracker.changes(second.last_id).keywords),
+            [5]
+        );
+        assert!(!tracker.changes(third.last_id).is_reset);
     }
 
     #[test]
