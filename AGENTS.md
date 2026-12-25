@@ -42,6 +42,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `theme/` — The style of the application. `colors.ts` has the colours for each mode, and `theme.ts` the MUI theme.
   - `components/`, `hooks/` — Shared components and hooks.
 - `packages/fits-viewer/` — Library to read and show FITS images. See its `README.md`.
+- `resources/` — The sources of the icons (`icon.svg`, and `icon-small.svg` for 16 and 32 pixels) and of the background of the DMG. The images created from them are in `src-tauri/icons/`, `public/icon.png`, and `DMGBackground.png`. The previous icons are in `legacy/`.
 - `scripts/create-fps-layouts.mjs` — Creates the layouts of the FPS window from a copy of [fps_calibrations](https://github.com/sdss/fps_calibrations). Run it when robots are replaced, since their IDs change.
 - `CHANGELOG.md` — Changes in each version.
 - `vite.config.ts` — Configuration of the build, tests, linter, and formatter.

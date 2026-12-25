@@ -49,6 +49,7 @@
   - A table with the solution, number of stars, FWHM, and RMS of each camera.
   - The axes to correct are selected in the table with the corrections.
   - The fields to offset the field have been removed. The offsets sent with `cherno offset` are still shown.
+- New icon, with a drawing of the Sloan telescope, and new background for the window of the DMG.
 
 ### 🔧 Fixed
 
