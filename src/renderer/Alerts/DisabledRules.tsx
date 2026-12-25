@@ -125,7 +125,9 @@ export default function DisabledRules() {
           <MenuItem
             onClick={() => {
               close();
-              void send(getClearRuleCommand(menu.item).command);
+              void send(getClearRuleCommand(menu.item).command, {
+                showFailure: true,
+              });
             }}
           >
             {getClearRuleCommand(menu.item).label}

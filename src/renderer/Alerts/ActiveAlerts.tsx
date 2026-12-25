@@ -64,7 +64,7 @@ export default function ActiveAlerts() {
 
   const handleAck = (item: Alert) => {
     close();
-    void send(getAckCommand(item).command);
+    void send(getAckCommand(item).command, { showFailure: true });
   };
 
   const handleEnable = async (item: Alert) => {
@@ -80,7 +80,7 @@ export default function ActiveAlerts() {
     ) {
       return;
     }
-    await send(command);
+    await send(command, { showFailure: true });
   };
 
   return (

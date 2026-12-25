@@ -22,7 +22,9 @@ export default function PauseResumeButton({
   return (
     <Button
       startIcon={<Icon size={14} />}
-      onClick={() => void send(getPauseCommand(macro, paused))}
+      onClick={() =>
+        void send(getPauseCommand(macro, paused), { showFailure: true })
+      }
     >
       {paused ? 'Resume' : 'Pause'}
     </Button>

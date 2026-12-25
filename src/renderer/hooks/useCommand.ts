@@ -76,7 +76,7 @@ export default function useCommand(options: CommandOptions) {
     if (!accepted || lastState.current !== 'running') return;
 
     runner.cancel();
-    if (abortCommand) await send(abortCommand);
+    if (abortCommand) await send(abortCommand, { showFailure: true });
   };
 
   const start = async () => {

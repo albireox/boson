@@ -118,6 +118,7 @@
 - The coma-free offsets of M1 in the _Collimate_ window moved M2, with the correction for M1. Now they are sent to the primary mirror.
 - The _To target_ button in the slew window asks before moving the telescope if a spectrograph is exposing or the guider is running, as the other ones.
 - The count of a running macro in the HAL window was sent with each key, so writing 12 first sent 1. Now it is sent with Enter or the _Set_ button, only if it is a positive number. For the expose macro it also asks for confirmation, since HAL replaces all the options of the exposures and not only the count.
+- The log window shows an error if the connection is lost while a command is running. The buttons and menus that did not show whether their command failed, such as those in the alerts window, the auto pilot, or the button to stop the telescope, now show an error.
 
 ### ⚙️ Engineering
 

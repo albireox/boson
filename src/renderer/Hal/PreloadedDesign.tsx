@@ -36,7 +36,9 @@ export default function PreloadedDesign() {
       if (!accepted) return;
     }
     setIsLoading(true);
-    await send('jaeger configuration load --from-preloaded');
+    await send('jaeger configuration load --from-preloaded', {
+      showFailure: true,
+    });
     setIsLoading(false);
   };
 
@@ -62,7 +64,11 @@ export default function PreloadedDesign() {
       >
         <Button
           disabled={isLoading}
-          onClick={() => void send('jaeger configuration preload --clear')}
+          onClick={() =>
+            void send('jaeger configuration preload --clear', {
+              showFailure: true,
+            })
+          }
         >
           Clear
         </Button>

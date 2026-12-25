@@ -95,7 +95,7 @@ export default function ExposeForm(props: ExposeFormProps) {
     // During the readout it would fail, but the image would be lost.
     if (!accepted || !last.current.canAbort) return;
     for (const abortCommand of abortCommands) {
-      if (!(await send(abortCommand))) return;
+      if (!(await send(abortCommand, { showFailure: true }))) return;
     }
   };
 

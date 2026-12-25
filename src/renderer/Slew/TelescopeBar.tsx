@@ -146,7 +146,7 @@ export default function TelescopeBar({
           color='error'
           startIcon={<Square size={14} />}
           sx={{ flexShrink: 0 }}
-          onClick={() => void send(STOP_COMMAND)}
+          onClick={() => void send(STOP_COMMAND, { showFailure: true })}
         >
           Stop
         </Button>

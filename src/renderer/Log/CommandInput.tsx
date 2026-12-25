@@ -92,12 +92,18 @@ export default function CommandInput(props: CommandInputProps) {
       }
       setValue('');
       setError(null);
-      // If the command fails the reason is in the log. This is only for commands that
-      // cannot be sent.
-      send(command).catch((reason: unknown) => {
-        setError(String(reason));
-        setValue((current) => current || command);
-      });
+      // If the actor fails the command the reason is in the log.
+      send(command)
+        .then((result) => {
+          // It is not known what happened with it, for example because the connection was
+          // lost, so do not write it again in the input.
+          if (result.error) setError(`${command}: ${result.error}`);
+        })
+        .catch((reason: unknown) => {
+          // It was not sent.
+          setError(String(reason));
+          setValue((current) => current || command);
+        });
       setHistoryIndex(0);
       viewportRef?.current?.gotoBottom();
     },

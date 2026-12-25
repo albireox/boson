@@ -49,7 +49,7 @@ function CommandDialog(props: CommandDialogProps) {
     if (command === null || sending) return;
 
     setSending(true);
-    const succeeded = await send(command);
+    const succeeded = await send(command, { showFailure: true });
     setSending(false);
     if (succeeded) {
       onClose();
