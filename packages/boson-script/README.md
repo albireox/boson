@@ -20,6 +20,7 @@ boson-scripts has a copy of these two files. After changing them, and committing
 
 - `apiVersion`: the version of this interface, `1`.
 - `name`: the title of the window, also used in the menu.
+- `group`: the submenu of _Scripts_ in which it is shown, for example `"Engineering"`. By default, it is directly in the menu. The case does not matter, and there is only one level.
 - `actors`: the actors to which the script can send commands. By default, none.
 - `observatories`: where it can be used, for example `["APO"]`. By default, in both.
 - `permissions`: `axes`, `robots`, or `semaphore`, for the commands that move the telescope, move the robots of the FPS, or take the semaphore of the MCP. For now `boson` does not grant them to any script.

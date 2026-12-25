@@ -15,6 +15,7 @@ use tauri::menu::{
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::connection::Client;
+use crate::scripts::MenuEntry;
 use crate::store::Store;
 use crate::{CLEAR_REPLIES_EVENT, commands, scripts, updates, windows};
 
@@ -167,8 +168,9 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .build()
 }
 
-/// Adds the external scripts to their menu, after those included in boson.
-pub fn add_scripts(app: &AppHandle, scripts: &[(String, String)]) -> tauri::Result<()> {
+/// Adds the external scripts to their menu, after those included in boson. As in STUI, the
+/// submenus go after the scripts that are not in one.
+pub fn add_scripts(app: &AppHandle, scripts: Vec<MenuEntry>) -> tauri::Result<()> {
     let menu = app.menu().and_then(|menu| menu.get(SCRIPTS));
     let Some(menu) = menu.as_ref().and_then(|menu| menu.as_submenu()) else {
         return Ok(());
@@ -176,8 +178,19 @@ pub fn add_scripts(app: &AppHandle, scripts: &[(String, String)]) -> tauri::Resu
     if !scripts.is_empty() {
         menu.append(&PredefinedMenuItem::separator(app)?)?;
     }
-    for (label, name) in scripts {
+    let (others, groups) = scripts::group(scripts);
+    for MenuEntry { label, name, .. } in others {
         menu.append(&MenuItemBuilder::with_id(label, name).build(app)?)?;
+    }
+    for (group, entries) in groups {
+        let submenu = entries
+            .into_iter()
+            .fold(
+                SubmenuBuilder::new(app, group),
+                |submenu, entry| submenu.text(entry.label, entry.name),
+            )
+            .build()?;
+        menu.append(&submenu)?;
     }
     Ok(())
 }

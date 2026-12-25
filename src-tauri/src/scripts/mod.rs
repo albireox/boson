@@ -20,7 +20,7 @@
 
 mod policy;
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -44,6 +44,9 @@ const BUILT: &str = "dist";
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
     pub name: String,
+    /// The submenu in which it is shown. Without one it is directly in the menu.
+    #[serde(default)]
+    pub group: String,
     /// All of them if it is empty.
     #[serde(default)]
     pub observatories: Vec<String>,
@@ -97,6 +100,34 @@ pub struct ScriptInfo {
     url: String,
 }
 
+/// A script in the menu.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MenuEntry {
+    /// The label of its window.
+    pub label: String,
+    pub name: String,
+    /// Empty if it is not in a submenu.
+    group: String,
+}
+
+/// Separates the scripts that are directly in the menu from those in each submenu, which
+/// are sorted by name. The case of the names of the groups does not matter, since they are
+/// written in several manifests.
+pub fn group(entries: Vec<MenuEntry>) -> (Vec<MenuEntry>, Vec<(String, Vec<MenuEntry>)>) {
+    let (grouped, others): (Vec<_>, Vec<_>) = entries
+        .into_iter()
+        .partition(|entry| !entry.group.is_empty());
+    let mut groups = BTreeMap::new();
+    for entry in grouped {
+        groups
+            .entry(entry.group.to_lowercase())
+            .or_insert_with(|| (entry.group.clone(), Vec::new()))
+            .1
+            .push(entry);
+    }
+    (others, groups.into_values().collect())
+}
+
 /// The scripts in a directory.
 pub struct Scripts {
     root: PathBuf,
@@ -107,9 +138,9 @@ impl Scripts {
         Self { root }
     }
 
-    /// The label of the window and the name of each script, sorted by name. Those that are
-    /// not valid are included, since their window explains the problem.
-    pub fn list(&self) -> Vec<(String, String)> {
+    /// All the scripts, sorted by name. Those that are not valid are included, since their
+    /// window explains the problem.
+    pub fn list(&self) -> Vec<MenuEntry> {
         let mut ids = HashSet::new();
         let mut scripts: Vec<_> = self
             .directories()
@@ -123,17 +154,21 @@ impl Scripts {
                     log::warn!("Ignoring {directory:?}: there is other script with that name.");
                     return None;
                 }
-                let name = match self.manifest(&id) {
-                    Ok(manifest) => manifest.name,
+                let (name, group) = match self.manifest(&id) {
+                    Ok(manifest) => (manifest.name, manifest.group.trim().to_string()),
                     Err(error) => {
                         log::warn!("The script {id} is not valid: {error:#}");
-                        id.clone()
+                        (id.clone(), String::new())
                     }
                 };
-                Some((format!("{LABEL_PREFIX}{id}"), name))
+                Some(MenuEntry {
+                    label: format!("{LABEL_PREFIX}{id}"),
+                    name,
+                    group,
+                })
             })
             .collect();
-        scripts.sort_by_key(|(_, name)| name.to_lowercase());
+        scripts.sort_by_key(|entry| entry.name.to_lowercase());
         scripts
     }
 
@@ -302,6 +337,56 @@ mod tests {
         (dir, scripts)
     }
 
+    fn entry(label: &str, name: &str, group: &str) -> MenuEntry {
+        MenuEntry {
+            label: label.into(),
+            name: name.into(),
+            group: group.into(),
+        }
+    }
+
+    #[test]
+    fn groups_the_scripts_in_submenus() {
+        let (dir, scripts) = scripts(&["a"]);
+        for (id, name, group) in [
+            ("b", "Sweep", "tests"),
+            ("c", "Grid", " Tests "),
+            ("d", "Arcs", "Calibrations"),
+            ("e", "Empty", " "),
+        ] {
+            let path = dir.path().join(id);
+            fs::create_dir(&path).unwrap();
+            let manifest =
+                format!(r#"{{ "apiVersion": 1, "name": "{name}", "group": "{group}" }}"#);
+            fs::write(path.join(MANIFEST), manifest).unwrap();
+        }
+
+        let (others, groups) = group(scripts.list());
+        assert_eq!(
+            others,
+            [
+                entry("script-e", "Empty", ""),
+                entry("script-a", "The a", "")
+            ]
+        );
+        assert_eq!(
+            groups,
+            [
+                (
+                    "Calibrations".to_string(),
+                    vec![entry("script-d", "Arcs", "Calibrations")]
+                ),
+                (
+                    "Tests".to_string(),
+                    vec![
+                        entry("script-c", "Grid", "Tests"),
+                        entry("script-b", "Sweep", "tests")
+                    ]
+                ),
+            ]
+        );
+    }
+
     #[test]
     fn lists_the_scripts() {
         let (dir, scripts) = scripts(&["b", "a", "Not.Valid"]);
@@ -310,7 +395,7 @@ mod tests {
         let expected = [("script-b", "b"), ("script-a", "The a")];
         assert_eq!(
             scripts.list(),
-            expected.map(|(label, name)| (label.to_string(), name.to_string()))
+            expected.map(|(label, name)| entry(label, name, ""))
         );
         assert!(Scripts::new(dir.path().join("missing")).list().is_empty());
     }
@@ -395,7 +480,7 @@ mod tests {
         let expected = [("script-b", "Shared b"), ("script-a", "The a")];
         assert_eq!(
             scripts.list(),
-            expected.map(|(label, name)| (label.to_string(), name.to_string()))
+            expected.map(|(label, name)| entry(label, name, ""))
         );
         assert_eq!(
             scripts.read("script-a", "/a/index.js").unwrap(),

@@ -175,7 +175,7 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
     });
 
     let scripts = Scripts::new(config_dir.join("scripts"));
-    menu::add_scripts(app, &scripts.list())?;
+    menu::add_scripts(app, scripts.list())?;
     app.manage(scripts);
     app.manage(store);
     app.manage(sounds);
