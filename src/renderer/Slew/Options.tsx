@@ -30,6 +30,7 @@ import {
   type Wrap,
   WRAPS,
 } from './target';
+import useWarnings from './useWarnings';
 
 interface OptionsProps {
   target: Target;
@@ -65,6 +66,7 @@ const ROW = {
 export default function Options(props: OptionsProps) {
   const { target, system, errors, onChange } = props;
   const [expanded, setExpanded] = React.useState(false);
+  const askWarnings = useWarnings();
   const available = getAvailable(target, 'APO');
   const descriptions = describeOptions(target, 'APO');
 
@@ -196,6 +198,13 @@ export default function Options(props: OptionsProps) {
                 />
                 <CommandButton
                   command={RETURN_COMMAND}
+                  before={() =>
+                    askWarnings({
+                      title: 'Go back to the target?',
+                      accept: 'To target',
+                      command: RETURN_COMMAND,
+                    })
+                  }
                   tooltip='Go back to the target after using the reference star'
                 >
                   To target
