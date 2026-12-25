@@ -8,7 +8,7 @@
 import type { Keyword } from 'renderer/api';
 import { getBoolean, getNumber, getString } from 'renderer/keywords';
 import type { Tone } from './tones';
-import type { DatedTrajectory } from './useTrajectory';
+import type { Movements } from './trajectory';
 
 export type PositionerState =
   | 'collided'
@@ -151,39 +151,53 @@ export interface PositionerKeywords {
   disabled: readonly (Keyword | undefined)[];
   locked?: Keyword;
   lockedBy?: Keyword;
-  /** The last movement, which may be after the last status. */
-  trajectory?: DatedTrajectory | null;
+  /** The last movements, which may be after the last status. */
+  movements?: Movements | null;
 }
 
-/** Updates the positioners with the result of a movement, if it is newer. */
-function addTrajectory(
+/** Updates the positioners with the results of the movements that are newer. */
+function addMovements(
   positioners: Map<number, Positioner>,
-  { positions, moved, succeeded, date, isCopy }: DatedTrajectory
+  { positions, date, ready, disabled }: Movements
 ) {
   for (const [id, [alpha, beta]] of positions) {
     const last = positioners.get(id);
     if ((last?.date ?? 0) >= date) continue;
-
-    const positioner: Positioner = {
-      ...(last ?? { id, flags: [], state: 'unknown' }),
+    positioners.set(id, {
+      ...last,
+      id,
+      flags: last?.flags ?? [],
+      // jaeger knows its position, so it is connected.
+      state: !last || last.state === 'missing' ? 'unknown' : last.state,
       alpha,
       beta,
       positionDate: date,
-    };
-    // jaeger knows its position, so it is connected.
-    if (positioner.state === 'missing') positioner.state = 'unknown';
-    // Those that move are not disabled, and after it there are no collisions. Something
-    // may have changed if it was before boson connected.
-    if (succeeded && moved.has(id) && !isCopy) {
-      Object.assign(positioner, { state: 'ready', flags: [], date });
-    }
-    positioners.set(id, positioner);
+    });
+  }
+
+  for (const [id, readyDate] of ready) {
+    const last = positioners.get(id);
+    if ((last?.date ?? 0) >= readyDate) continue;
+    positioners.set(id, {
+      ...last,
+      id,
+      flags: [],
+      state: 'ready',
+      date: readyDate,
+    });
+  }
+
+  // Their status, if there is one, is more reliable.
+  for (const id of disabled) {
+    const last = positioners.get(id);
+    if (last && last.state !== 'unknown') continue;
+    positioners.set(id, { ...last, id, flags: [], state: 'disabled' });
   }
 }
 
 /** The positioners reported by jaeger, by their ID. */
 export function getPositioners(keywords: PositionerKeywords) {
-  const { statuses, count, disabled, locked, lockedBy, trajectory } = keywords;
+  const { statuses, count, disabled, locked, lockedBy, movements } = keywords;
 
   const positioners = new Map<number, Positioner>();
   for (const status of statuses) {
@@ -202,7 +216,7 @@ export function getPositioners(keywords: PositionerKeywords) {
     }
   }
 
-  if (trajectory) addTrajectory(positioners, trajectory);
+  if (movements) addMovements(positioners, movements);
 
   // The lists are sent when a positioner is disabled, but not when it is enabled again,
   // so they only matter if there is not a newer status.

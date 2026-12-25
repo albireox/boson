@@ -38,7 +38,7 @@ import {
   type PositionerState,
 } from './positioners';
 import SidePanel from './SidePanel';
-import useTrajectory from './useTrajectory';
+import useMovements from './useMovements';
 
 const HEADER_HEIGHT = 50;
 /** The minimum width of the panel. The diagram is square and uses the rest. */
@@ -63,7 +63,7 @@ function useFpsData(layout: Layout): FpsData {
   const keywords: FpsData['keywords'] = useKeywords(KEYWORDS);
   const statuses = useKeywordHistory('jaeger.positioner_status');
   const cameras = useKeywordHistory('fliswarm.status');
-  const trajectory = useTrajectory();
+  const movements = useMovements();
   const exposures = useKeywordHistory('fliswarm.exposure_state');
   const nodes = useKeywordHistory('fliswarm.node');
   // The cameras that stop sending their status.
@@ -85,9 +85,9 @@ function useFpsData(layout: Layout): FpsData {
         locked,
         lockedBy,
         disabled: [manually, permanently],
-        trajectory,
+        movements,
       }),
-    [statuses, count, locked, lockedBy, manually, permanently, trajectory]
+    [statuses, count, locked, lockedBy, manually, permanently, movements]
   );
   const positioners = React.useMemo(
     () =>

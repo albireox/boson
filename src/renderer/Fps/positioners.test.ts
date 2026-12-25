@@ -15,7 +15,7 @@ import {
   parsePositioner,
   type PositionerKeywords,
 } from './positioners';
-import type { DatedTrajectory } from './useTrajectory';
+import type { Movements } from './trajectory';
 
 function keyword(
   values: unknown[],
@@ -36,13 +36,12 @@ function keyword(
 const READY = '0x6100101';
 
 /** The positioners 1 and 2 have moved, and 3 has not. */
-function move(date: number, options: Partial<DatedTrajectory> = {}) {
+function move(date: number, options: Partial<Movements> = {}): Movements {
   return {
-    succeeded: true,
-    moved: new Set([1, 2]),
     positions: new Map([1, 2, 3].map((id) => [id, [50, 90 + id] as const])),
     date,
-    isCopy: false,
+    ready: new Map([1, 2].map((id) => [id, date])),
+    disabled: new Set(),
     ...options,
   };
 }
@@ -207,8 +206,8 @@ describe('positioners', () => {
       status(2),
       status(3, { disabled: true }),
     ];
-    const get = (trajectory: DatedTrajectory, rest = {}) =>
-      getPositioners({ statuses, disabled: [], trajectory, ...rest });
+    const get = (movements: Movements, rest = {}) =>
+      getPositioners({ statuses, disabled: [], movements, ...rest });
 
     const positioners = get(move(2000));
     expect(positioners.get(1)).toMatchObject({
@@ -231,22 +230,60 @@ describe('positioners', () => {
     expect(get(move(2000), list(1500)).get(2)?.state).toBe('ready');
     expect(get(move(2000), list(2500)).get(2)?.state).toBe('disabled');
     // It failed, so only the positions are known.
-    const failed = get(move(2000, { succeeded: false }));
+    const failed = get(move(2000, { ready: new Map() }));
     expect(failed.get(1)).toMatchObject({ state: 'collided', alpha: 50 });
   });
 
   it('uses the positions after a movement without a status', () => {
-    const get = (options: Partial<DatedTrajectory> = {}, rest = {}) =>
-      getStates({ trajectory: move(2000, options), ...rest });
+    const get = (options: Partial<Movements> = {}, rest = {}) =>
+      getStates({ movements: move(2000, options), ...rest });
 
     expect(get()).toEqual({ 1: 'ready', 2: 'ready', 3: 'unknown' });
     expect(get({}, { disabled: [keyword([3], 1000)] })[3]).toBe('disabled');
     // The states may have changed before boson connected.
-    expect(get({ isCopy: true })).toEqual({
+    expect(get({ ready: new Map() })).toEqual({
       1: 'unknown',
       2: 'unknown',
       3: 'unknown',
     });
+  });
+
+  it('uses the disabled positioners of a movement without a status', () => {
+    const disabled = new Set([3, 4]);
+    const movements = move(2000, { disabled });
+    const states = { 1: 'ready', 2: 'ready', 3: 'disabled', 4: 'disabled' };
+    expect(getStates({ movements })).toEqual(states);
+    const copy = move(2000, { disabled, ready: new Map() });
+    expect(getStates({ movements: copy })).toMatchObject({
+      1: 'unknown',
+      3: 'disabled',
+    });
+    // The status is used if there is one, even if it is older.
+    const statuses = [status(3), status(4, { offline: true })];
+    expect(getStates({ statuses, movements })).toEqual({
+      ...states,
+      3: 'ready',
+      4: 'offline',
+    });
+  });
+
+  it('uses the last movement of each positioner', () => {
+    // The status had a collision, and only the 2 moved in the last correction.
+    const statuses = [status(1, { bits: '0x6100901' })];
+    const ready = new Map([
+      [1, 1500],
+      [2, 2000],
+    ]);
+    const movements = move(2000, { ready });
+    expect(getStates({ statuses, movements })).toMatchObject({
+      1: 'ready',
+      2: 'ready',
+    });
+    const disabled = [keyword([1], 1200)];
+    expect(getStates({ disabled, movements })[1]).toBe('ready');
+    expect(getStates({ disabled: [keyword([1], 1700)], movements })[1]).toBe(
+      'disabled'
+    );
   });
 
   it('shows those that may be moving', () => {
