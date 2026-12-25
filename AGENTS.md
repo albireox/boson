@@ -37,6 +37,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `App.tsx` — The theme, and which component is shown in each window. The window label (`main`, `preferences`, `log1`, etc.) selects it.
   - `Main/`, `Log/`, `Hal/`, `Guider/`, etc. — One directory per window.
   - `Fps/layouts/` — The positions of the robots, fiducials, and GFAs at each observatory. Do not edit them: use `scripts/create-fps-layouts.mjs`.
+  - `plc/` — The interlocks at APO, used by the interlocks, signals, and MCP windows. `logic.json` has the signals and their logic. Do not edit it: use `scripts/create-interlocks.mjs`. `evaluate.ts` calculates the state of the interlocks, in which a signal can also be unknown, and what prevents something.
   - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
   - `keywords.ts` — Functions to read the values of the keywords.
   - `theme/` — The style of the application. `colors.ts` has the colours for each mode, and `theme.ts` the MUI theme.
@@ -44,6 +45,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - `packages/fits-viewer/` — Library to read and show FITS images. See its `README.md`.
 - `resources/` — The sources of the icons (`icon.svg`, and `icon-small.svg` for 16 and 32 pixels) and of the background of the DMG. The images created from them are in `src-tauri/icons/`, `public/icon.png`, and `DMGBackground.png`. The previous icons are in `legacy/`.
 - `scripts/create-fps-layouts.mjs` — Creates the layouts of the FPS window from a copy of [fps_calibrations](https://github.com/sdss/fps_calibrations). Run it when robots are replaced, since their IDs change.
+- `scripts/create-interlocks.mjs` — Creates the logic of the interlocks from a copy of [STUI](https://github.com/sdss/STUI). Run it when the program of the PLC changes there.
 - `CHANGELOG.md` — Changes in each version.
 - `vite.config.ts` — Configuration of the build, tests, linter, and formatter.
 - `.github/workflows/` — `test.yml` (checks and tests) and `release.yml` (packages and draft releases).
@@ -101,6 +103,8 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Check the changes in the interface in both modes, and with the minimum size of the window.
 - Put the logic that does not depend on React in its own module so that it can be tested, as in `Log/filter.ts`.
 - `packages/fits-viewer` must work outside boson: it cannot import anything from `src`, or depend on React, MUI, or Tauri. It must also be small, so discuss it with the user before adding dependencies.
+- The windows that are only for one observatory use `ObservatoryWindow`, which says so in the other one, and are hidden from the side bar of the main window (`Main/Drawer.tsx`).
+- The MCP window only controls the lamps, the petals, and the acknowledgement of a restart. Do not add commands that move the axes, brakes, or counterweights, or that take the semaphore, unless the user asks for it.
 - The log can receive many messages per second. Avoid work proportional to the number of replies each time that one arrives.
 
 ### Names in the front-end

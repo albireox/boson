@@ -1,0 +1,166 @@
+/*
+ *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
+ *  @Date: 2026-12-24
+ *  @Filename: status.test.ts
+ *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
+ */
+
+import type { Keyword } from 'renderer/api';
+import { describe, expect, it } from 'vite-plus/test';
+import {
+  describePetals,
+  getAlive,
+  getCounterweights,
+  getFlag,
+  getGang,
+  getInstrument,
+  getLamp,
+  getPetals,
+  getPetalsTone,
+  getWindscreen,
+} from './status';
+
+const keyword = (...values: unknown[]): Keyword => ({
+  id: 1,
+  date: 1000,
+  name: 'mcp.test',
+  values,
+  commander: null,
+  code: 'i',
+});
+
+describe('getFlag', () => {
+  it('reads booleans, numbers, and text', () => {
+    expect(getFlag(keyword(true))).toBe(true);
+    expect(getFlag(keyword(0, 1), 1)).toBe(true);
+    expect(getFlag(keyword('false'))).toBe(false);
+    expect(getFlag(keyword('?'))).toBeUndefined();
+    expect(getFlag(keyword())).toBeUndefined();
+    expect(getFlag(undefined)).toBeUndefined();
+  });
+});
+
+describe('petals', () => {
+  it('reads their state as numbers or text', () => {
+    // Tron converts `01` to a number.
+    expect(getPetals(keyword(1, 10, 0, 11, '01', '10', '00', 'x'))).toEqual([
+      'closed',
+      'open',
+      'moving',
+      'invalid',
+      'closed',
+      'open',
+      'moving',
+      'unknown',
+    ]);
+    expect(new Set(getPetals(undefined))).toEqual(new Set(['unknown']));
+  });
+
+  it('describes them', () => {
+    expect(describePetals(getPetals(keyword(1, 1, 1, 1, 1, 1, 1, 1)))).toBe(
+      'Closed'
+    );
+    expect(describePetals(getPetals(keyword(10, 0, 0, 1, 1, 1, 1, 1)))).toBe(
+      '1 open, 2 moving, 5 closed'
+    );
+  });
+
+  it('warns if they are not where they should', () => {
+    const closed = getPetals(keyword(1, 1, 1, 1, 1, 1, 1, 1));
+    const open = getPetals(keyword(10, 10, 10, 10, 10, 10, 10, 10));
+    expect(getPetalsTone(closed, false)).toBe('off');
+    expect(getPetalsTone(closed, undefined)).toBe('off');
+    expect(getPetalsTone(closed, true)).toBe('warning');
+    expect(getPetalsTone(open, true)).toBe('success');
+    expect(getPetalsTone([...open.slice(1), 'closed'], true)).toBe('warning');
+    expect(getPetalsTone([...open.slice(1), 'moving'], true)).toBe('info');
+    expect(getPetalsTone([...open.slice(1), 'invalid'], true)).toBe('error');
+    expect(getPetalsTone(getPetals(undefined), true)).toBe('unknown');
+  });
+});
+
+describe('getLamp', () => {
+  it('compares what is measured with what was commanded', () => {
+    const lamp = getLamp('hgcd', {
+      'mcp.HgCdLamp': keyword(1, 1, 0, 1),
+      'mcp.HgCdLampCommandedOn': keyword(true),
+    });
+    expect(lamp).toMatchObject({ text: '3 of 4', tone: 'warning' });
+    expect(lamp.tones).toEqual(['reading', 'reading', 'warning', 'reading']);
+  });
+
+  it('shows the lamps that are on or off', () => {
+    const get = (state: number, commanded: boolean) =>
+      getLamp('ff', {
+        'mcp.ffLamp': keyword(state, state, state, state),
+        'mcp.ffLampCommandedOn': keyword(commanded),
+      });
+    expect(get(1, true)).toMatchObject({ text: 'On', tone: 'reading' });
+    expect(get(0, false)).toMatchObject({ text: 'Off', tone: 'off' });
+    expect(get(0, true)).toMatchObject({ text: 'Off', tone: 'warning' });
+  });
+
+  it('uses what was commanded if there are no sensors', () => {
+    expect(
+      getLamp('uv', { 'mcp.UVLampCommandedOn': keyword(true) })
+    ).toMatchObject({ isMeasured: false, text: 'On', tone: 'reading' });
+    expect(getLamp('wht', {})).toMatchObject({
+      text: 'Unknown',
+      tone: 'unknown',
+    });
+  });
+});
+
+describe('other devices', () => {
+  it('describes the gang connector', () => {
+    expect(getGang(keyword(18))).toEqual({
+      text: 'FPS, FPI',
+      severity: 'normal',
+    });
+    expect(getGang(keyword(17)).severity).toBe('warning');
+    expect(getGang(keyword(99)).text).toBe('Unknown (99)');
+    expect(getGang(undefined).text).toBe('?');
+  });
+
+  it('describes the instrument', () => {
+    expect(getInstrument(keyword(0), keyword(true)).text).toBe('None');
+    expect(getInstrument(keyword(19), keyword(true)).text).toBe(
+      'Engineering camera'
+    );
+    expect(getInstrument(keyword(-1), undefined).severity).toBe('error');
+    expect(getInstrument(keyword(3), keyword(false)).severity).toBe('error');
+  });
+
+  it('describes the windscreen', () => {
+    const get = (cw?: boolean, ccw?: boolean) =>
+      getWindscreen([
+        { side: 'CW', isTouched: cw },
+        { side: 'CCW', isTouched: ccw },
+      ]).text;
+    expect(get(false, false)).toBe('Clear');
+    expect(get(true, false)).toBe('Touched, CW');
+    expect(get(true, true)).toBe('Touched, CW and CCW');
+    expect(get(undefined, true)).toBe('Touched, CCW');
+    expect(get(undefined, false)).toBe('?');
+  });
+
+  it('describes the counterweights', () => {
+    const [first, second, third, fourth] = getCounterweights({
+      'mcp.cwPositions': keyword(300, 10, 990),
+      'mcp.cwStatus': keyword('..', 'L.', '.U'),
+    });
+    expect(first).toMatchObject({ id: 1, position: 300, tone: 'success' });
+    expect(second.text).toBe('Lower limit');
+    expect(third.text).toBe('Upper limit');
+    expect(fourth.tone).toBe('unknown');
+  });
+
+  it('knows if the MCP is running', () => {
+    expect(getAlive(keyword(1), 61_000, true).text).toBe('Running');
+    expect(getAlive(keyword(1), 200_000, true).severity).toBe('error');
+    expect(getAlive(keyword(1), 61_000, false).text).toBe('?');
+    expect(getAlive({ ...keyword(1), isCopy: true }, 61_000, true).text).toBe(
+      '?'
+    );
+  });
+});

@@ -16,6 +16,10 @@
   - Packages for Linux.
 - [#50](https://github.com/albireox/boson/pull/50): Automatic updates. The new versions are shown in the main window and are only installed when the user asks for it. Version 0.7.0 also updates to this one.
 - [#52](https://github.com/albireox/boson/pull/52): A window with the status of the FPS. It has a diagram of the robots, as seen from above, with their positions and those that are disabled or have errors, and the state and temperature of the GFAs, the power of each sextant, the values of the IEB, and the alerts of `jaeger`. The robots flash while they move, and their positions are updated after each movement. The mouse zooms and moves the diagram. It also has buttons to power the FPS on or off, with or without the GFAs.
+- [#56](https://github.com/albireox/boson/pull/56): Windows for APO, ported from STUI:
+  - _MCP_, with a diagram of the flat field petals and lamps, buttons to control them, and the state of the axes, the counterweights, the windscreen, and the gang connector.
+  - _Interlocks_, with the state of each axis and what prevents moving it, diagrams of the stop buttons and the telescope, and the logic of each interlock.
+  - _Signals_, opened from the previous one, with a list of all the signals of the interlocks that can be searched.
 - A discreet sound for the new chat messages, unless the chat window has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat.
 
 ### ✨ Improved

@@ -5,7 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-/** The state of an element of the FPS, which decides its colour. */
+/** The state of an element of a diagram, which decides its colour. */
 export type Tone =
   | 'success'
   | 'info'

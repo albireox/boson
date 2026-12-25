@@ -1,0 +1,283 @@
+/*
+ *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
+ *  @Date: 2026-12-24
+ *  @Filename: Mcp.tsx
+ *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
+ */
+
+import { Alert, Box, Button, Stack, Typography } from '@mui/material';
+import { RefreshCw } from 'lucide-react';
+import { openWindow } from 'renderer/api';
+import {
+  BosonHeader,
+  CommandButton,
+  CommandIconButton,
+  Field,
+  ObservatoryWindow,
+  Panel,
+  StatusBadge,
+  Value,
+  WindowContent,
+  WindowTitle,
+} from 'renderer/components';
+import { useIsCurrent, useKeywords, useNow } from 'renderer/hooks';
+import { getNumber, getString } from 'renderer/keywords';
+import { type Interlocks, STATUS_COMMAND, useInterlocks } from 'renderer/plc';
+import { ACKNOWLEDGE_COMMAND } from './commands';
+import Counterweights from './Counterweights';
+import Diagram from './Diagram';
+import FlatField from './FlatField';
+import {
+  getAlive,
+  getCounterweights,
+  getFlag,
+  getGang,
+  getInstrument,
+  getLamp,
+  getPetals,
+  getWindscreen,
+  type Keywords,
+  LAMP_IDS,
+} from './status';
+
+const KEYWORDS = [
+  'mcp.HgCdLamp',
+  'mcp.HgCdLampCommandedOn',
+  'mcp.NeLamp',
+  'mcp.NeLampCommandedOn',
+  'mcp.UVLampCommandedOn',
+  'mcp.aliveAt',
+  'mcp.apogeeGang',
+  'mcp.cwPositions',
+  'mcp.cwStatus',
+  'mcp.ffLamp',
+  'mcp.ffLampCommandedOn',
+  'mcp.ffsCommandedOpen',
+  'mcp.ffsStatus',
+  'mcp.goodFiducialVersions',
+  'mcp.instrumentNum',
+  'mcp.instrumentNumConsistent',
+  'mcp.mcpVersion',
+  'mcp.needIack',
+  'mcp.plcVersion',
+  'mcp.semaphoreOwner',
+  'mcp.whtLampCommandedOn',
+  'tcc.AxePos',
+  'tcc.AxisCmdState',
+];
+
+const AXES = [
+  { title: 'Azimuth', name: 'azimuth', brake: 'az_brake' },
+  { title: 'Altitude', name: 'altitude', brake: 'alt_brake' },
+  { title: 'Rotator', name: 'rotator', brake: null },
+];
+
+interface AxesProps {
+  keywords: Keywords;
+  interlocks: Interlocks;
+}
+
+function Axes({ keywords, interlocks }: AxesProps) {
+  const isCurrent = useIsCurrent();
+
+  const getInterlock = (name: string, brake: string | null) => {
+    const state = interlocks.getState(name);
+    // The most common reason why it cannot move.
+    if (brake && interlocks.getState(`${brake}_en_stat`)) {
+      return <StatusBadge text='Brake on' color='warning' />;
+    }
+    if (state === undefined) return <StatusBadge text='Unknown' />;
+    return state ? (
+      <StatusBadge text='Can move' color='success' />
+    ) : (
+      <StatusBadge text='Blocked' color='error' />
+    );
+  };
+
+  return (
+    <Panel
+      title='Axes'
+      actions={
+        <Button size='small' onClick={() => openWindow('interlocks')}>
+          Interlocks
+        </Button>
+      }
+    >
+      {AXES.map(({ title, name, brake }, index) => {
+        const position = getNumber(keywords['tcc.AxePos'], index);
+        return (
+          <Field key={name} label={title}>
+            <Value current={isCurrent(keywords['tcc.AxisCmdState'])}>
+              {getString(keywords['tcc.AxisCmdState'], index)}
+            </Value>
+            <Value
+              current={isCurrent(keywords['tcc.AxePos'])}
+              sx={{ minWidth: 52 }}
+            >
+              {position === undefined ? '?' : `${position.toFixed(1)}°`}
+            </Value>
+            {getInterlock(name, brake)}
+          </Field>
+        );
+      })}
+    </Panel>
+  );
+}
+
+function Status({ keywords, interlocks }: AxesProps) {
+  const isCurrent = useIsCurrent();
+  const now = useNow(10_000);
+  const get = (name: string) => keywords[`mcp.${name}`];
+
+  const alive = getAlive(get('aliveAt'), now, isCurrent(get('aliveAt')));
+  const gang = getGang(get('apogeeGang'));
+  const instrument = getInstrument(
+    get('instrumentNum'),
+    get('instrumentNumConsistent')
+  );
+  const azimuth = getWindscreen([
+    { side: 'CW', isTouched: interlocks.getState('az_bump_cw') },
+    { side: 'CCW', isTouched: interlocks.getState('az_bump_ccw') },
+  ]);
+  const altitude = getWindscreen([
+    { side: 'up', isTouched: interlocks.getState('alt_bump_up') },
+    { side: 'down', isTouched: interlocks.getState('alt_bump_dn') },
+  ]);
+  const hasGoodFiducials = getFlag(get('goodFiducialVersions'));
+
+  return (
+    <Panel title='Status'>
+      <Field label='MCP'>
+        <Value severity={alive.severity}>{alive.text}</Value>
+      </Field>
+      <Field label='Axes controlled by'>
+        <Value current={isCurrent(get('semaphoreOwner'))}>
+          {getString(get('semaphoreOwner')) || '?'}
+        </Value>
+      </Field>
+      <Field label='Gang connector'>
+        <Value severity={gang.severity} current={isCurrent(get('apogeeGang'))}>
+          {gang.text}
+        </Value>
+      </Field>
+      <Field label='Instrument'>
+        <Value
+          severity={instrument.severity}
+          current={isCurrent(get('instrumentNum'))}
+        >
+          {instrument.text}
+        </Value>
+      </Field>
+      <Field label='Windscreen, azimuth'>
+        <Value severity={azimuth.severity}>{azimuth.text}</Value>
+      </Field>
+      <Field label='Windscreen, altitude'>
+        <Value severity={altitude.severity}>{altitude.text}</Value>
+      </Field>
+      <Field label='Versions'>
+        <Value current={isCurrent(get('mcpVersion'))}>
+          MCP {getString(get('mcpVersion')) ?? '?'}
+        </Value>
+        <Value current={isCurrent(get('plcVersion'))}>
+          PLC {getString(get('plcVersion')) ?? '?'}
+        </Value>
+      </Field>
+      {hasGoodFiducials === false && (
+        <Field label='Fiducials'>
+          <Value severity='warning'>Different versions</Value>
+        </Field>
+      )}
+    </Panel>
+  );
+}
+
+function McpView() {
+  const keywords: Keywords = useKeywords(KEYWORDS);
+  const interlocks = useInterlocks();
+  const isCurrent = useIsCurrent();
+
+  // The state of the devices is not known until the MCP sends it.
+  const current: Keywords = Object.fromEntries(
+    Object.entries(keywords).map(([name, keyword]) => [
+      name,
+      isCurrent(keyword) ? keyword : undefined,
+    ])
+  );
+  const petals = getPetals(current['mcp.ffsStatus']);
+  const lamps = LAMP_IDS.map((id) => getLamp(id, current));
+  const needsAcknowledge = getFlag(current['mcp.needIack']) === true;
+
+  return (
+    <>
+      <BosonHeader>
+        <WindowTitle sx={{ flexGrow: 1 }}>MCP</WindowTitle>
+        <CommandIconButton
+          Icon={RefreshCw}
+          label='Update the status'
+          runningLabel='Updating the status'
+          command={STATUS_COMMAND}
+        />
+      </BosonHeader>
+      <WindowContent sx={{ p: 2 }}>
+        {needsAcknowledge && (
+          <Alert
+            severity='warning'
+            sx={{ mb: 1.5 }}
+            action={
+              <CommandButton size='small' command={ACKNOWLEDGE_COMMAND}>
+                Acknowledge
+              </CommandButton>
+            }
+          >
+            The MCP has restarted. It does not move the telescope until this is
+            acknowledged.
+          </Alert>
+        )}
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: 1.5,
+            alignItems: 'start',
+          }}
+        >
+          <Stack spacing={1.5}>
+            <Box>
+              <Diagram petals={petals} lamps={lamps} />
+              {petals.every((petal) => petal === 'unknown') && (
+                <Typography
+                  variant='body2'
+                  color='textSecondary'
+                  sx={{ textAlign: 'center' }}
+                >
+                  The state is not known. Use the button at the top to update
+                  it.
+                </Typography>
+              )}
+            </Box>
+            <Status keywords={keywords} interlocks={interlocks} />
+          </Stack>
+          <Stack spacing={1.5}>
+            <FlatField
+              petals={petals}
+              isCommandedOpen={getFlag(current['mcp.ffsCommandedOpen'])}
+              lamps={lamps}
+              interlocks={interlocks}
+            />
+            <Axes keywords={keywords} interlocks={interlocks} />
+            <Counterweights counterweights={getCounterweights(current)} />
+          </Stack>
+        </Box>
+      </WindowContent>
+    </>
+  );
+}
+
+/** The motion control processor of the telescope at APO. */
+export default function Mcp() {
+  return (
+    <ObservatoryWindow title='MCP' observatory='APO'>
+      <McpView />
+    </ObservatoryWindow>
+  );
+}

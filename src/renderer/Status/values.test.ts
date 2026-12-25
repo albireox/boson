@@ -17,7 +17,6 @@ import {
   getPointing,
   getSlew,
   getSlewProgress,
-  parseStatusWord,
 } from './values';
 
 function keywords(values: Record<string, unknown[]>) {
@@ -105,13 +104,6 @@ describe('offsets', () => {
 });
 
 describe('axes', () => {
-  it('reads status words as numbers or hexadecimal', () => {
-    expect(parseStatusWord('0x2000')).toBe(8192);
-    expect(parseStatusWord(8192)).toBe(8192);
-    expect(parseStatusWord(-1)).toBeUndefined();
-    expect(parseStatusWord(null)).toBeUndefined();
-  });
-
   it('describes the bits, with errors over warnings', () => {
     expect(describeStatusWord(8192 + 1)).toEqual({
       text: 'Stop button, Motor control buffer empty',

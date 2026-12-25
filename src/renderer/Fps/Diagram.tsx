@@ -25,8 +25,8 @@ import {
   POSITIONER_STATES,
   type PositionerState,
 } from './positioners';
-import { getToneColor, getToneStyle } from './ToneSwatch';
-import { isProblem, type Tone } from './tones';
+import { getToneColor, getToneStyle } from 'renderer/components/ToneSwatch';
+import { isProblem, type Tone } from 'renderer/components/tones';
 import useView from './useView';
 import { FULL_VIEW, getViewBox, showPoint } from './view';
 

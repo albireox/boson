@@ -11,6 +11,8 @@ import {
   Hexagon,
   Gauge,
   Images,
+  Lightbulb,
+  Lock,
   type LucideIcon,
   MessageSquare,
   PanelLeftClose,
@@ -23,8 +25,15 @@ import {
 import React from 'react';
 import { openWindow } from 'renderer/api';
 import { DrawerListItem, PersistentDrawer } from 'renderer/components';
+import { useObservatory } from 'renderer/hooks';
 
-const WINDOWS: { name: string; text: string; Icon: LucideIcon }[] = [
+const WINDOWS: {
+  name: string;
+  text: string;
+  Icon: LucideIcon;
+  /** If it is only useful in one of them. */
+  observatory?: string;
+}[] = [
   { name: 'log', text: 'New log window', Icon: ScrollText },
   { name: 'snapshots', text: 'Snapshots', Icon: Images },
   { name: 'guider', text: 'Guider', Icon: Crosshair },
@@ -32,16 +41,22 @@ const WINDOWS: { name: string; text: string; Icon: LucideIcon }[] = [
   { name: 'FPS', text: 'FPS', Icon: Hexagon },
   { name: 'status', text: 'Status', Icon: Gauge },
   { name: 'mirrorstatus', text: 'Mirror status', Icon: Rows3 },
+  { name: 'mcp', text: 'MCP', Icon: Lightbulb, observatory: 'APO' },
+  { name: 'interlocks', text: 'Interlocks', Icon: Lock, observatory: 'APO' },
   { name: 'chat', text: 'Chat', Icon: MessageSquare },
 ];
 
 export default function Drawer() {
   const [open, setOpen] = React.useState(false);
+  const current = useObservatory();
+  const windows = WINDOWS.filter(
+    ({ observatory }) => !observatory || observatory === current
+  );
 
   return (
     <PersistentDrawer open={open}>
       <List disablePadding sx={{ overflowY: 'auto', overflowX: 'hidden' }}>
-        {WINDOWS.map(({ name, text, Icon }) => (
+        {windows.map(({ name, text, Icon }) => (
           <DrawerListItem
             key={name}
             name={name}
