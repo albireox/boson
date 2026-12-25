@@ -8,7 +8,7 @@
 // The values of the keywords of the TCC, as shown in the status and slew windows.
 
 import type { Keyword } from 'renderer/api';
-import type { Severity } from 'renderer/components';
+import type { Severity, StatusColor } from 'renderer/components';
 import { getNumber, getString, parseStatusWord } from 'renderer/keywords';
 import {
   airmass,
@@ -196,7 +196,7 @@ interface AxisState {
   severity: Severity;
 }
 
-/** The names of the bits that are set, with the errors before the warnings. */
+/** The names of the bits that are set, with the errors before the warnings, or `OK`. */
 export function describeStatusWord(word: number): AxisState {
   const bits = word
     .toString(2)
@@ -208,7 +208,7 @@ export function describeStatusWord(word: number): AxisState {
   const warnings = bits.filter(([, level]) => level === 'warning');
 
   return {
-    text: [...errors, ...warnings].map(([text]) => text).join(', '),
+    text: [...errors, ...warnings].map(([text]) => text).join(', ') || 'OK',
     severity:
       errors.length > 0 ? 'error' : warnings.length > 0 ? 'warning' : 'normal',
   };
@@ -223,10 +223,18 @@ function getAxisStatus(status: Keyword | undefined): AxisState {
 }
 
 /** As in STUI, any state that is not known is an error. */
-export function getStateSeverity(state: string): Severity {
-  if ([UNKNOWN_STATE, 'Tracking', 'NotAvailable'].includes(state))
-    return 'normal';
+export function getStateColor(state: string): StatusColor | undefined {
+  if (state === 'Tracking') return 'success';
+  if (state === UNKNOWN_STATE || state === 'NotAvailable') return undefined;
   return state === 'Slewing' || state === 'Drifting' ? 'warning' : 'error';
+}
+
+/** The codes that are not a problem are those of `AxisNoWarnErrSet` in tcc. */
+export function getErrorColor(code: string): StatusColor | undefined {
+  if (code === 'OK') return 'success';
+  return ['HaltRequested', 'NotAvailable'].includes(code) || !hasValue(code)
+    ? undefined
+    : 'error';
 }
 
 export function getAxes(keywords: Keywords) {
@@ -237,6 +245,10 @@ export function getAxes(keywords: Keywords) {
     const isAvailable = state !== 'NotAvailable';
     const position = getNumber(keywords['tcc.AxePos'], index);
     const target = getNumber(keywords['tcc.TCCPos'], index);
+
+    const errorCode = isAvailable
+      ? (getString(keywords['tcc.AxisErrCode'], index) ?? NOT_KNOWN)
+      : NO_VALUE;
 
     return {
       name,
@@ -250,10 +262,9 @@ export function getAxes(keywords: Keywords) {
           ? NO_VALUE
           : format(target, (value) => value.toFixed(1)),
       state,
-      stateSeverity: getStateSeverity(state),
-      errorCode: isAvailable
-        ? (getString(keywords['tcc.AxisErrCode'], index) ?? NOT_KNOWN)
-        : NO_VALUE,
+      stateColor: getStateColor(state),
+      errorCode,
+      errorColor: getErrorColor(errorCode),
       status: isAvailable
         ? getAxisStatus(keywords[`tcc.${name}Stat`])
         : ({ text: NO_VALUE, severity: 'normal' } as const),

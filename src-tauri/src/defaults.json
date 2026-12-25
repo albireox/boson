@@ -216,7 +216,7 @@
     "status": {
       "width": 950,
       "height": 650,
-      "minWidth": 600,
+      "minWidth": 720,
       "minHeight": 400,
       "maxWidth": 1200
     },

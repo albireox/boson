@@ -86,6 +86,8 @@
 - The missing values are the same in all the windows: `?` if the value is not known, `-` if there is none, and _Unknown_ for the states.
 - Opening a section in the slew, BOSS, and APOGEE windows makes the window taller to show all of it, up to the height of the screen, and moves it up if there is not enough space below.
 - The icons in the side bar of the main window are in groups (tools, instruments, and TCC), with the most important ones first, and include BOSS and APOGEE.
+- The state and the error of each axis in the telescope status window are badges with colours, as in the slew window, and the controller is _OK_, instead of empty, if it does not report any problem.
+- The progress of the slews in the telescope status window is in the title of the axes, so the window does not change its height when a slew starts or ends. The columns of the table do not change their width either.
 
 ### 🔧 Fixed
 

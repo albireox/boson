@@ -123,7 +123,7 @@ See AGENTS.md for how to choose the size of a window and the area to move it.
 | `Badge`, from MUI | The number of new elements in a tab, such as unread messages. With `color='primary'`, next to the text and not over it |
 | `Alert` | A problem or notice that needs a sentence, or an action from the user |
 
-- Do not use badges for each row of a table if a plain text is enough.
+- Do not use badges for each row of a table if a plain text is enough. The exception is a short table with the main state of a device, such as the axes in the telescope status window.
 - The logic that decides the state goes in a function without React, that returns the text and its severity or tone, so that it can be tested. See [status.ts](src/renderer/Mcp/status.ts) in the MCP window.
 
 ## Tables
@@ -134,6 +134,7 @@ See AGENTS.md for how to choose the size of a window and the area to move it.
 - The states are plain text, with colour only if there is a problem. If the colour is also in a plot or diagram add the same mark next to the text.
 - Do not set the font, size, or borders of the cells: they come from the theme. If the columns do not fit, reduce the `px` of all the cells and use `whiteSpace: 'nowrap'`.
 - If there are no rows show a message instead of an empty table, in `body2` and `textSecondary`, with `px: 2, pb: 1.5`.
+- If the texts of a column change often, such as a state, use `tableLayout: 'fixed'` and set the widths, so that the columns do not move.
 - In tables with many rows, or that change often, use `React.memo` in the rows. See [Signals](src/renderer/Signals/Signals.tsx).
 
 ## Buttons and controls

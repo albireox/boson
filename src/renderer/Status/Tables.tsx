@@ -8,6 +8,7 @@
 import {
   Box,
   LinearProgress,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -15,7 +16,7 @@ import {
   TableRow,
 } from '@mui/material';
 import type { Keyword } from 'renderer/api';
-import { getValueColor, Panel } from 'renderer/components';
+import { getValueColor, Panel, StatusBadge } from 'renderer/components';
 import { useAngleFormat, useNow } from 'renderer/hooks';
 import {
   getAngleUnit,
@@ -24,6 +25,7 @@ import {
   getOffsets,
   getSlew,
   getSlewProgress,
+  hasValue,
 } from 'renderer/tcc';
 
 interface Props {
@@ -109,6 +111,18 @@ export function Offsets({ keywords, current }: Props) {
   );
 }
 
+/**
+ * Fixed, so that the columns do not move when the state changes. Those of the badges are
+ * enough for the longest texts, and the last column uses the rest.
+ */
+const AXES_WIDTHS = {
+  axis: 50,
+  position: 110,
+  target: 95,
+  state: 145,
+  error: 165,
+};
+
 export function Axes({ keywords, current, isApo }: AxesProps) {
   const slew = getSlew(keywords);
   const isSlewing = slew.visible && current;
@@ -121,29 +135,46 @@ export function Axes({ keywords, current, isApo }: AxesProps) {
   return (
     <Panel
       title='Axes'
-      note={isSlewing && `Slewing: ${remaining} s remaining`}
+      note={
+        // In the title, so that the height of the window does not change.
+        isSlewing && (
+          <Stack
+            direction='row'
+            spacing={1.5}
+            sx={{ alignItems: 'center', justifyContent: 'flex-end' }}
+          >
+            <LinearProgress
+              variant='determinate'
+              aria-label='Slew progress'
+              value={percent}
+              sx={{ width: 160 }}
+            />
+            <span>{`Slewing: ${remaining} s remaining`}</span>
+          </Stack>
+        )
+      }
       flush
     >
-      {isSlewing && (
-        <LinearProgress
-          variant='determinate'
-          aria-label='Slew progress'
-          value={percent}
-          sx={{ mx: 2, mb: 1 }}
-        />
-      )}
-      <Table>
+      <Table sx={{ tableLayout: 'fixed' }}>
         <TableHead>
           <TableRow>
-            <TableCell>Axis</TableCell>
-            <TableCell align='right'>Position (°)</TableCell>
+            <TableCell sx={{ width: AXES_WIDTHS.axis }}>Axis</TableCell>
+            <TableCell align='right' sx={{ width: AXES_WIDTHS.position }}>
+              Position (°)
+            </TableCell>
             {/* At LCO it is always the same as the position. */}
-            {isApo && <TableCell align='right'>Target (°)</TableCell>}
-            <TableCell>State</TableCell>
+            {isApo && (
+              <TableCell align='right' sx={{ width: AXES_WIDTHS.target }}>
+                Target (°)
+              </TableCell>
+            )}
+            <TableCell sx={{ width: isApo ? AXES_WIDTHS.state : undefined }}>
+              State
+            </TableCell>
             {isApo && (
               <>
-                <TableCell>Error</TableCell>
-                <TableCell sx={{ width: '40%' }}>Controller</TableCell>
+                <TableCell sx={{ width: AXES_WIDTHS.error }}>Error</TableCell>
+                <TableCell>Controller</TableCell>
               </>
             )}
           </TableRow>
@@ -164,14 +195,24 @@ export function Axes({ keywords, current, isApo }: AxesProps) {
                     {axis.target}
                   </TableCell>
                 )}
-                <TableCell
-                  sx={{ color: getValueColor(current, axis.stateSeverity) }}
-                >
-                  {axis.state}
+                <TableCell>
+                  <StatusBadge
+                    text={axis.state}
+                    color={current ? axis.stateColor : undefined}
+                  />
                 </TableCell>
                 {isApo && (
                   <>
-                    <TableCell sx={{ color }}>{axis.errorCode}</TableCell>
+                    <TableCell sx={{ color }}>
+                      {hasValue(axis.errorCode) ? (
+                        <StatusBadge
+                          text={axis.errorCode}
+                          color={current ? axis.errorColor : undefined}
+                        />
+                      ) : (
+                        axis.errorCode
+                      )}
+                    </TableCell>
                     <TableCell
                       sx={{
                         color: getValueColor(current, axis.status.severity),

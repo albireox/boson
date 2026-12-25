@@ -14,11 +14,13 @@ import {
   describeStatusWord,
   getAxes,
   getAxisOffsets,
+  getErrorColor,
   getNetPosition,
   getOffsets,
   getPointing,
   getSlew,
   getSlewProgress,
+  getStateColor,
 } from './values';
 
 const SEXAGESIMAL: AngleFormat = { raUnits: 'hours', style: 'sexagesimal' };
@@ -157,7 +159,7 @@ describe('axes', () => {
       severity: 'error',
     });
     expect(describeStatusWord(1).severity).toBe('warning');
-    expect(describeStatusWord(0)).toEqual({ text: '', severity: 'normal' });
+    expect(describeStatusWord(0)).toEqual({ text: 'OK', severity: 'normal' });
   });
 
   it('shows each axis', () => {
@@ -174,9 +176,31 @@ describe('axes', () => {
     expect(alt).toMatchObject({
       position: NOT_KNOWN,
       target: NO_VALUE,
-      stateSeverity: 'error',
+      stateColor: 'error',
       status: { text: 'Unknown' },
     });
+  });
+
+  it.each([
+    ['Tracking', 'success'],
+    ['Slewing', 'warning'],
+    ['Drifting', 'warning'],
+    ['Halted', 'error'],
+    ['NotAvailable', undefined],
+    ['Unknown', undefined],
+  ])('has a colour for the state %s', (state, color) => {
+    expect(getStateColor(state)).toBe(color);
+  });
+
+  it.each([
+    ['OK', 'success'],
+    ['HaltRequested', undefined],
+    ['NotAvailable', undefined],
+    [NOT_KNOWN, undefined],
+    [NO_VALUE, undefined],
+    ['MaxPos', 'error'],
+  ])('has a colour for the error code %s', (code, color) => {
+    expect(getErrorColor(code)).toBe(color);
   });
 
   it('tells if a controller does not respond', () => {
@@ -190,7 +214,7 @@ describe('axes', () => {
     );
     expect(az.status).toEqual({ text: 'Not responding', severity: 'error' });
     expect(rot).toMatchObject({
-      stateSeverity: 'normal',
+      stateColor: undefined,
       position: NO_VALUE,
       target: NOT_KNOWN,
       errorCode: NO_VALUE,
