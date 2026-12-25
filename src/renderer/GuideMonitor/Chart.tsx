@@ -171,6 +171,7 @@ interface ChartProps {
   series: Series[];
   range: Parameters<typeof getRange>[1];
   medians?: FieldMedian[];
+  limits?: { value: number; color: string }[];
   /** Whether the last iteration is from the current connection. */
   current: boolean;
 }
@@ -178,7 +179,7 @@ interface ChartProps {
 /** One of the plots, with the last values in its title. */
 function Chart(props: ChartProps) {
   const { title, unit = '', decimals, iterations, series, medians } = props;
-  const { current, timeLimits, changes } = props;
+  const { current, timeLimits, changes, limits = [] } = props;
   const theme = useTheme();
   const clipId = React.useId();
 
@@ -325,6 +326,19 @@ function Chart(props: ChartProps) {
                 iterations={iterations}
                 series={item}
                 range={range}
+              />
+            ))}
+            {/* Over the points, which would hide them. */}
+            {limits.map(({ value, color }) => (
+              <ChartsReferenceLine
+                key={value}
+                y={value}
+                lineStyle={{
+                  stroke: color,
+                  strokeDasharray: '6 4',
+                  strokeWidth: 1.5,
+                  shapeRendering: 'geometricPrecision',
+                }}
               />
             ))}
             {medians && (

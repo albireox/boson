@@ -5,14 +5,21 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, Typography, useTheme } from '@mui/material';
+import {
+  Box,
+  FormControlLabel,
+  Switch,
+  Typography,
+  useTheme,
+} from '@mui/material';
 import React from 'react';
 import {
   BosonHeader,
   SegmentedControl,
   WindowTitle,
 } from 'renderer/components';
-import { useIsCurrent, useNow } from 'renderer/hooks';
+import { GUIDE_RMS_LIMITS } from 'renderer/guiderStatus';
+import { useIsCurrent, useNow, useStore } from 'renderer/hooks';
 import Chart, { type Series } from './Chart';
 import {
   getFieldMedians,
@@ -38,6 +45,8 @@ export default function GuideMonitor() {
   const now = useNow(10_000);
   const [timeRange, setTimeRange] = React.useState<TimeRange>('all');
 
+  const [showLimits, setShowLimits] = useStore<boolean>('guider.showRmsLimits');
+
   const timeLimits = getTimeLimits(all, timeRange, now);
   const iterations = all.filter(({ date }) => date >= timeLimits[0]);
   const last = iterations.at(-1);
@@ -47,6 +56,11 @@ export default function GuideMonitor() {
   const changes = iterations.flatMap(({ field, date }, index) =>
     index > 0 && field !== iterations[index - 1].field ? date : []
   );
+
+  const limits = [
+    { value: GUIDE_RMS_LIMITS[0], color: palette.warning.main },
+    { value: GUIDE_RMS_LIMITS[1], color: palette.error.main },
+  ];
 
   const common = {
     iterations,
@@ -92,6 +106,19 @@ export default function GuideMonitor() {
         >
           Exposure #{last?.exposure ?? '?'}, times in UTC
         </Typography>
+        <Box sx={{ pr: 0.5 }}>
+          <FormControlLabel
+            label='RMS limits'
+            control={
+              <Switch
+                checked={showLimits}
+                onChange={(_, checked) => setShowLimits(checked)}
+              />
+            }
+            slotProps={{ typography: { noWrap: true } }}
+            sx={{ ml: 0, gap: 1 }}
+          />
+        </Box>
         <SegmentedControl
           label='Time range'
           options={TIME_RANGES}
@@ -118,7 +145,13 @@ export default function GuideMonitor() {
           title='Guide RMS'
           unit='″'
           decimals={3}
-          range={RMS_RANGE}
+          // Both limits are always visible.
+          range={
+            showLimits
+              ? { ...RMS_RANGE, minimum: GUIDE_RMS_LIMITS[1] }
+              : RMS_RANGE
+          }
+          limits={showLimits ? limits : undefined}
           medians={medians}
           series={[
             {

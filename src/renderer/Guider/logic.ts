@@ -7,7 +7,11 @@
 
 import type { Keyword } from 'renderer/api';
 import type { StatusColor } from 'renderer/components';
-import { getGuiderBits, GuiderStatus } from 'renderer/guiderStatus';
+import {
+  getGuiderBits,
+  GUIDE_RMS_LIMITS,
+  GuiderStatus,
+} from 'renderer/guiderStatus';
 import {
   getBoolean,
   getNumber,
@@ -76,7 +80,7 @@ export function describeFit(
 
   return {
     solved,
-    rms: describe('RMS', getNumber(guideRms, 3), [0.5, 1]),
+    rms: describe('RMS', getNumber(guideRms, 3), GUIDE_RMS_LIMITS),
     fwhm: describe('FWHM', getNumber(astrometryFit, 4), [1.5, 2.5]),
   };
 }

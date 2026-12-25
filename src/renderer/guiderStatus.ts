@@ -19,6 +19,12 @@ export const GuiderStatus = {
   WAITING: 1 << 6,
 } as const;
 
+/**
+ * The limits of the guide RMS, in arcsec. It is good below the first one, and bad above the
+ * second one.
+ */
+export const GUIDE_RMS_LIMITS: [number, number] = [0.5, 1];
+
 export function getGuiderBits(status: Keyword | undefined) {
   // It can be a hexadecimal number, which is received as text.
   return Number(getString(status) ?? NaN);
