@@ -23,6 +23,7 @@ With Tron:
 In both cases:
 
 - To send a command write the name of the actor and the command in a log window, for example `hal status`.
+- A log window can have several tabs, each one with its own actors, reply codes, search, and position. Add one with the button at the top, or with `Cmd+T` (`Ctrl+T` in Linux), and change between them with `Ctrl+Tab`. The label is the list of actors, and can be changed with a double click. The command input is the same for all of them. The tabs, with their actors and codes, are restored when the window opens again.
 - The times in the log are the UTC times at which `boson` received the messages.
 - The other windows are in the side bar of the main window, and in the _Tools_, _TCC_, _Instruments_, and _Scripts_ menus. They show the last value of the keywords that they need. Tron remembers them, but RabbitMQ does not, so in that case they are only known after an actor sends them.
 - The _BOSS monitor_, _Collimate_, and _Mirror status_ windows, and the APOGEE dome flat in the _HAL_ window, are only for APO. The side bar and the menus only have the windows that are available at the observatory of the connection.

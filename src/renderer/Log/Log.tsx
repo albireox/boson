@@ -7,33 +7,91 @@
 
 import { Box, Stack } from '@mui/material';
 import * as React from 'react';
-import { useStore } from 'renderer/hooks';
 import { store } from 'renderer/api';
+import { useStore } from 'renderer/hooks';
+import { isMac } from 'renderer/platform';
 
 import CommandInput from './CommandInput';
 import LogConfigContext, {
-  type LogConfig,
   createLogConfig,
-  defaultLogConfig,
+  type LogConfig,
 } from './LogConfigContext';
 import LogHeader from './header/LogHeader';
+import LogTabBar from './header/LogTabBar';
 import { useReceiveReplies } from './replies';
+import {
+  addTab,
+  closeTab,
+  createTabs,
+  selectNextTab,
+  type StoredLog,
+  toStoredLog,
+  updateTab,
+} from './tabs';
 import MessageViewport, {
   type MessageViewportHandle,
 } from './viewports/MessageViewport';
 
-interface StoredLogConfig {
-  actors: string[];
-  codes: string[];
+/** The options of the preferences used in the new tabs. */
+function getOptions(): Partial<LogConfig> {
+  return {
+    wrap: store.get<boolean>('log.wrap'),
+    highlightCommands: store.get<string>('log.highlightCommands'),
+  };
 }
 
-function parseStoredConfig(sConfig?: StoredLogConfig) {
-  if (!sConfig) return {};
+/** The tabs of the window, which are saved, and the keyboard shortcuts to change them. */
+function useTabs(logId: number) {
+  const key = `log.config.${logId}`;
+  const [saveState] = useStore<boolean>('log.saveState');
+  const [highlightCommands] = useStore<string>('log.highlightCommands');
 
-  return {
-    actors: new Set(sConfig.actors),
-    codes: new Set(sConfig.codes),
-  };
+  const [state, setState] = React.useState(() =>
+    createTabs(store.get<StoredLog | undefined>(key), getOptions())
+  );
+
+  React.useEffect(() => {
+    // We want the active windows to change their highlighting if
+    // highlightCommands changes.
+    setState((current) => ({
+      ...current,
+      tabs: current.tabs.map((tab) => ({
+        ...tab,
+        config: { ...tab.config, highlightCommands },
+      })),
+    }));
+  }, [highlightCommands]);
+
+  React.useEffect(() => {
+    if (saveState) store.set(key, toStoredLog(state));
+  }, [saveState, state, key]);
+
+  const add = React.useCallback(
+    () => setState((current) => addTab(current, getOptions())),
+    []
+  );
+
+  React.useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const { key: name, ctrlKey, metaKey, shiftKey, altKey } = event;
+      const isNew =
+        name.toLowerCase() === 't' &&
+        (isMac ? metaKey && !ctrlKey : ctrlKey && !metaKey) &&
+        !shiftKey &&
+        !altKey;
+      const isNext = name === 'Tab' && ctrlKey && !metaKey && !altKey;
+      if (!isNew && !isNext) return;
+
+      event.preventDefault();
+      if (isNext) {
+        setState((current) => selectNextTab(current, shiftKey ? -1 : 1));
+      } else if (!event.repeat) add();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [add]);
+
+  return { ...state, setState, add };
 }
 
 export interface LogProps {
@@ -45,42 +103,22 @@ export default function Log(props: LogProps) {
 
   useReceiveReplies();
 
-  const [saveState] = useStore<boolean>('log.saveState');
-  const [storedConfig] = useStore<StoredLogConfig | undefined>(
-    `log.config.${logId}`
-  );
+  const { tabs, selected, setState, add } = useTabs(logId);
 
-  const [wrap] = useStore<boolean>('log.wrap');
-  const [highlightCommands] = useStore<string>('log.highlightCommands');
-
-  const initialConfig = {
-    ...defaultLogConfig,
-    ...parseStoredConfig(storedConfig),
-    wrap,
-  };
-
-  const [config, setConfig] = React.useState<LogConfig>(initialConfig);
-
-  const logConfig = createLogConfig(config, setConfig);
-
+  // Of the selected tab.
   const viewportRef = React.useRef<MessageViewportHandle>(null);
 
-  React.useEffect(() => {
-    // We want the active windows to change their highlighting if
-    // highlightCommands changes.
-    setConfig((current) => ({ ...current, highlightCommands }));
-  }, [highlightCommands]);
-
-  React.useEffect(() => {
-    if (!saveState) return;
-
-    const toStoreConfig = {
-      actors: Array.from(config.actors),
-      codes: Array.from(config.codes),
-    };
-
-    store.set(`log.config.${logId}`, toStoreConfig);
-  }, [saveState, config, logId]);
+  const contexts = tabs.map((tab) =>
+    createLogConfig(tab.config, (action) =>
+      setState((current) =>
+        updateTab(current, tab.id, (last) => ({
+          ...last,
+          config: typeof action === 'function' ? action(last.config) : action,
+        }))
+      )
+    )
+  );
+  const selectedIndex = tabs.findIndex((tab) => tab.id === selected);
 
   return (
     <Box
@@ -93,24 +131,53 @@ export default function Log(props: LogProps) {
         overflow: 'hidden',
       }}
     >
-      <LogConfigContext.Provider value={logConfig}>
-        <LogHeader logId={logId} viewportRef={viewportRef} />
-        <Stack
-          direction='column'
-          spacing={1.5}
-          sx={{
-            flexGrow: 1,
-            minHeight: 0,
-            px: 2,
-            pt: 1,
-            pb: 2,
-            overflow: 'hidden',
-          }}
-        >
-          <MessageViewport ref={viewportRef} />
-          <CommandInput viewportRef={viewportRef} />
-        </Stack>
+      <LogConfigContext.Provider value={contexts[selectedIndex]}>
+        <LogHeader
+          logId={logId}
+          tabId={selected}
+          onNewTab={add}
+          viewportRef={viewportRef}
+        />
       </LogConfigContext.Provider>
+      {tabs.length > 1 && (
+        <LogTabBar
+          tabs={tabs}
+          selected={selected}
+          onSelect={(id) =>
+            setState((current) => ({ ...current, selected: id }))
+          }
+          onClose={(id) => setState((current) => closeTab(current, id))}
+          onRename={(id, name) =>
+            setState((current) =>
+              updateTab(current, id, (tab) => ({ ...tab, name }))
+            )
+          }
+        />
+      )}
+      <Stack
+        direction='column'
+        spacing={1.5}
+        sx={{
+          flexGrow: 1,
+          minHeight: 0,
+          px: 2,
+          pt: 1,
+          pb: 2,
+          overflow: 'hidden',
+        }}
+      >
+        <Box sx={{ position: 'relative', flexGrow: 1, minHeight: 0 }}>
+          {tabs.map((tab, index) => (
+            <LogConfigContext.Provider key={tab.id} value={contexts[index]}>
+              <MessageViewport
+                ref={tab.id === selected ? viewportRef : undefined}
+                isActive={tab.id === selected}
+              />
+            </LogConfigContext.Provider>
+          ))}
+        </Box>
+        <CommandInput viewportRef={viewportRef} />
+      </Stack>
     </Box>
   );
 }

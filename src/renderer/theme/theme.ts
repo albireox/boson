@@ -342,6 +342,8 @@ export default function createBosonTheme(mode: Mode) {
             padding: '6px 14px',
             fontSize: 12.5,
             '&.Mui-selected': { color: colors.text },
+            // Outside it would be hidden by the borders of the tabs.
+            '&.Mui-focusVisible': { ...focusRing, outlineOffset: -2 },
           },
         },
       },

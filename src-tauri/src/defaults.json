@@ -67,7 +67,7 @@
     "log": {
       "width": 800,
       "height": 600,
-      "minWidth": 480,
+      "minWidth": 540,
       "minHeight": 400
     },
     "preferences": {

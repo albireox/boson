@@ -1,0 +1,121 @@
+/*
+ *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
+ *  @Date: 2026-12-25
+ *  @Filename: tabs.ts
+ *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
+ */
+
+import { defaultLogConfig, type LogConfig } from './LogConfigContext';
+
+export interface LogTab {
+  /** Only valid while the window is open. */
+  id: number;
+  /** Set by the user. Without one the label depends on the actors. */
+  name: string | null;
+  config: LogConfig;
+}
+
+/** The tabs of a log window. There is always at least one. */
+export interface LogTabs {
+  tabs: LogTab[];
+  selected: number;
+}
+
+interface StoredTab {
+  name?: string | null;
+  actors: string[];
+  codes: string[];
+}
+
+/**
+ * What is saved for each window. `actors` and `codes` are those of the first tab, as in the
+ * versions that did not have tabs. The rest only exists if there are several.
+ */
+export interface StoredLog extends StoredTab {
+  tabs?: StoredTab[];
+  /** The position of the selected one. */
+  selected?: number;
+}
+
+/** `options` are those that are the same in all the new tabs. */
+export function createTabs(
+  stored: StoredLog | undefined,
+  options: Partial<LogConfig>
+): LogTabs {
+  const storedTabs = stored?.tabs?.length ? stored.tabs : [stored];
+  const tabs = storedTabs.map((tab, id) => ({
+    id,
+    name: tab?.name ?? null,
+    config: {
+      ...defaultLogConfig,
+      ...options,
+      ...(tab && { actors: new Set(tab.actors), codes: new Set(tab.codes) }),
+    },
+  }));
+  return { tabs, selected: tabs[stored?.selected ?? 0]?.id ?? 0 };
+}
+
+export function toStoredLog({ tabs, selected }: LogTabs): StoredLog {
+  const storedTabs = tabs.map(({ name, config }) => ({
+    name,
+    actors: Array.from(config.actors),
+    codes: Array.from(config.codes),
+  }));
+  return {
+    ...storedTabs[0],
+    ...(tabs.length > 1 && {
+      tabs: storedTabs,
+      selected: tabs.findIndex((tab) => tab.id === selected),
+    }),
+  };
+}
+
+/** Adds a tab at the end, and selects it. */
+export function addTab(
+  { tabs }: LogTabs,
+  options: Partial<LogConfig>
+): LogTabs {
+  const id = Math.max(...tabs.map((tab) => tab.id)) + 1;
+  const config = { ...defaultLogConfig, ...options };
+  return { tabs: [...tabs, { id, name: null, config }], selected: id };
+}
+
+/** Removes a tab, except if it is the only one. If it was selected, selects the next one. */
+export function closeTab(state: LogTabs, id: number): LogTabs {
+  const index = state.tabs.findIndex((tab) => tab.id === id);
+  if (index === -1 || state.tabs.length === 1) return state;
+
+  const tabs = state.tabs.filter((tab) => tab.id !== id);
+  const next = tabs[Math.min(index, tabs.length - 1)];
+  return { tabs, selected: state.selected === id ? next.id : state.selected };
+}
+
+/** Selects the tab that is some positions after the current one, or before if negative. */
+export function selectNextTab(state: LogTabs, step: number): LogTabs {
+  const { tabs, selected } = state;
+  const index = tabs.findIndex((tab) => tab.id === selected) + step;
+  return { ...state, selected: tabs.at(index % tabs.length)?.id ?? selected };
+}
+
+export function updateTab(
+  state: LogTabs,
+  id: number,
+  update: (tab: LogTab) => LogTab
+): LogTabs {
+  return {
+    ...state,
+    tabs: state.tabs.map((tab) => (tab.id === id ? update(tab) : tab)),
+  };
+}
+
+/** The number of actors in the label of a tab. */
+const MAX_ACTORS = 2;
+
+export function getTabLabel({ name, config }: LogTab) {
+  if (name) return name;
+  const actors = Array.from(config.actors);
+  if (actors.length === 0) return 'All actors';
+  const others = actors.length - MAX_ACTORS;
+  const text = actors.slice(0, MAX_ACTORS).join(', ');
+  return others > 0 ? `${text} +${others}` : text;
+}

@@ -59,10 +59,13 @@ export interface MessageViewportHandle {
 
 interface MessageViewportProps {
   ref?: React.Ref<MessageViewportHandle>;
+  /** Whether its tab is selected. */
+  isActive: boolean;
 }
 
-export default function MessageViewport({ ref }: MessageViewportProps) {
-  const replies = useFilteredReplies();
+export default function MessageViewport(props: MessageViewportProps) {
+  const { ref, isActive } = props;
+  const replies = useFilteredReplies(isActive);
   const theme = useTheme();
   const { config } = useLogConfig();
   const { wrap, searchText, searchUseRegEx, highlightCommands } = config;
@@ -97,7 +100,15 @@ export default function MessageViewport({ ref }: MessageViewportProps) {
   );
 
   return (
-    <Box sx={{ flexGrow: 1, minHeight: 0, '& p': getMessageStyle(wrap) }}>
+    <Box
+      sx={{
+        position: 'absolute',
+        inset: 0,
+        // It keeps its size, so that it stays in the same position.
+        visibility: isActive ? 'visible' : 'hidden',
+        '& p': getMessageStyle(wrap),
+      }}
+    >
       <Virtuoso
         style={{ height: '100%' }}
         scrollerRef={handleScroller}

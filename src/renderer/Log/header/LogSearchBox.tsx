@@ -11,33 +11,20 @@ import React from 'react';
 import { HeaderIconButton, SearchBox } from 'renderer/components';
 import { useLogConfig } from '../useLogConfig';
 
-function SearchingIcons(props: {
+interface SearchingIconsProps {
   value: string;
+  showMatches: boolean;
+  regEx: boolean;
   clear: () => void;
-  onShowMatchesChanged?: (mode: boolean) => void;
-  onRegExChanged?: (mode: boolean) => void;
-}) {
-  const { value, clear, onShowMatchesChanged, onRegExChanged } = props;
+  onShowMatchesChanged: (mode: boolean) => void;
+  onRegExChanged: (mode: boolean) => void;
+}
 
-  const [regEx, setRegEx] = React.useState(false);
-  const [showMatches, setShowMatches] = React.useState(false);
-
-  const handleShowMatches = () => {
-    setShowMatches((current) => {
-      if (onShowMatchesChanged) onShowMatchesChanged(!current);
-      return !current;
-    });
-  };
-
-  const handleRegEx = () => {
-    setRegEx((current) => {
-      if (onRegExChanged) onRegExChanged(!current);
-      return !current;
-    });
-  };
+function SearchingIcons(props: SearchingIconsProps) {
+  const { value, showMatches, regEx, clear } = props;
+  const { onShowMatchesChanged, onRegExChanged } = props;
 
   return (
-    // Hidden instead of unmounted, to remember the options.
     <Stack direction='row' sx={{ display: value === '' ? 'none' : undefined }}>
       <HeaderIconButton
         label='Clear search'
@@ -51,7 +38,7 @@ function SearchingIcons(props: {
         active={showMatches}
         aria-pressed={showMatches}
         sx={{ p: 0.5 }}
-        onClick={handleShowMatches}
+        onClick={() => onShowMatchesChanged(!showMatches)}
       />
       <HeaderIconButton
         label='Use regex'
@@ -59,16 +46,16 @@ function SearchingIcons(props: {
         active={regEx}
         aria-pressed={regEx}
         sx={{ p: 0.5 }}
-        onClick={handleRegEx}
+        onClick={() => onRegExChanged(!regEx)}
       />
     </Stack>
   );
 }
 
 export default function LogSearchBox() {
-  const [value, setValue] = React.useState('');
-
   const { config, setSearchText, setShowMatched, setUseRegEx } = useLogConfig();
+
+  const [value, setValue] = React.useState(config.searchText ?? '');
 
   const handleChange = (
     event: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>
@@ -115,6 +102,8 @@ export default function LogSearchBox() {
       endAdornment={
         <SearchingIcons
           value={value}
+          showMatches={config.searchShowMatched}
+          regEx={config.searchUseRegEx}
           clear={() => setValue('')}
           onShowMatchesChanged={handleShowMatches}
           onRegExChanged={handleRegEx}

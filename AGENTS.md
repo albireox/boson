@@ -39,6 +39,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
     - `keywords.ts` — The keywords used in the window.
   - `App.tsx` — The theme, and which component is shown in each window. The window label (`main`, `preferences`, `log1`, etc.) selects it.
   - `Main/`, `Log/`, `Hal/`, `Guider/`, etc. — One directory per window.
+  - `Log/` — The log windows. `ReplyStore.ts` has the replies, which are the same for all the tabs of the window, and `tabs.ts` the tabs and how they are saved. Only the selected tab filters the new replies.
   - `Fps/layouts/` — The positions of the robots, fiducials, and GFAs at each observatory. Do not edit them: use `scripts/create-fps-layouts.mjs`.
   - `plc/` — The interlocks at APO, used by the interlocks, signals, and MCP windows. `logic.json` has the signals and their logic. Do not edit it: use `scripts/create-interlocks.mjs`. `evaluate.ts` calculates the state of the interlocks, in which a signal can also be unknown, and what prevents something.
   - `tcc/` — The values of the keywords of the TCC, and the conversions of coordinates and times, used by the status and slew windows.

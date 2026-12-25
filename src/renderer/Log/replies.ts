@@ -37,8 +37,11 @@ export function useActors() {
   return React.useSyncExternalStore(replies.subscribe, () => replies.actors);
 }
 
-/** The replies that match the configuration of the log. */
-export function useFilteredReplies() {
+/**
+ * The replies that match the configuration of the log. They are not updated while the tab
+ * is not active, so that only one has to follow the new replies.
+ */
+export function useFilteredReplies(isActive: boolean) {
   const { config } = useLogConfig();
   const [showInternal] = useStore<boolean>('log.showInternal');
   const [filtered, setFiltered] = React.useState<Reply[]>([]);
@@ -54,7 +57,9 @@ export function useFilteredReplies() {
     [codes, actors, searchText, searchShowMatched, searchUseRegEx, showInternal]
   );
 
-  React.useEffect(() => {
+  // Before painting, so that a tab does not show the old ones when it is selected.
+  React.useLayoutEffect(() => {
+    if (!isActive) return undefined;
     const replies = getReplyStore();
 
     const update = (added: Reply[] | null) => {
@@ -70,7 +75,7 @@ export function useFilteredReplies() {
 
     update(null);
     return replies.subscribe(update);
-  }, [filter]);
+  }, [filter, isActive]);
 
   return filtered;
 }

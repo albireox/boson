@@ -12,6 +12,7 @@ import type { MessageViewportHandle } from '../viewports/MessageViewport';
 import { useLogConfig } from '../useLogConfig';
 import ActorButton from './ActorButton';
 import LogSearchBox from './LogSearchBox';
+import NewTabButton from './NewTabButton';
 import ReplyCodeButton from './ReplyCodeButton';
 import ResetButton from './ResetButton';
 import ToBottomButton from './ToBottomButton';
@@ -39,11 +40,14 @@ function ActorInfo(props: ActorInfoProps) {
 
 export interface LogHeaderProps {
   logId: number;
+  /** The selected tab, to which everything else in the header applies. */
+  tabId: number;
+  onNewTab: () => void;
   viewportRef: React.RefObject<MessageViewportHandle | null>;
 }
 
 export default function LogHeader(props: LogHeaderProps) {
-  const { logId, viewportRef } = props;
+  const { logId, tabId, onNewTab, viewportRef } = props;
 
   const { config } = useLogConfig();
   const { actors } = config;
@@ -52,6 +56,7 @@ export default function LogHeader(props: LogHeaderProps) {
     <BosonHeader>
       <WindowTitle sx={{ flexShrink: 0 }}>Log {logId}</WindowTitle>
       <ActorInfo actors={actors} />
+      <NewTabButton onClick={onNewTab} />
       <Box sx={{ flexGrow: 1 }} />
       <ActorButton />
       <ReplyCodeButton />
@@ -62,8 +67,9 @@ export default function LogHeader(props: LogHeaderProps) {
       />
       <WrapButton />
       <ToBottomButton viewportRef={viewportRef} />
-      <Box sx={{ pl: 0.5, minWidth: 0 }}>
-        <LogSearchBox />
+      {/* It gets narrower before the actors are cut. */}
+      <Box sx={{ pl: 0.5, minWidth: 110, flexShrink: 10_000 }}>
+        <LogSearchBox key={tabId} />
       </Box>
     </BosonHeader>
   );
