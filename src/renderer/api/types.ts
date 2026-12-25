@@ -85,6 +85,11 @@ export interface Keyword {
   id: number;
   /** UNIX time, in milliseconds, at which boson received it. */
   date: number;
+  /**
+   * Whether it is a copy of a value sent before boson connected. It is not known when, and
+   * `date` is that of the copy.
+   */
+  isCopy?: boolean;
   /** `<actor>.<keyword>`. */
   name: string;
   values: unknown[];

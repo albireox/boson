@@ -22,6 +22,8 @@ export interface Colors {
   warning: string;
   success: string;
   info: string;
+  /** A camera that is being read. It must not look like a warning. */
+  reading: string;
 }
 
 /**
@@ -41,6 +43,7 @@ export const COLORS: Record<Mode, Colors> = {
     warning: '#E5A93C',
     success: '#4CC47A',
     info: '#6CA8F0',
+    reading: '#F2E750',
   },
   light: {
     background: '#FAFAFA',
@@ -54,5 +57,6 @@ export const COLORS: Record<Mode, Colors> = {
     warning: '#8F5600',
     success: '#1B7A3D',
     info: '#1F63B5',
+    reading: '#B8A000',
   },
 };

@@ -11,6 +11,7 @@ export { default as useFeedback } from './useFeedback';
 export { default as useIsCurrent } from './useIsCurrent';
 export { default as useIsExposing } from './useIsExposing';
 export { default as useIsMacroRunning } from './useIsMacroRunning';
+export { default as useKeywordHistory } from './useKeywordHistory';
 export { useKeyword, useKeywordListener, useKeywords } from './useKeywords';
 export { default as useNow } from './useNow';
 export { default as useObservatory } from './useObservatory';

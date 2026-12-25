@@ -140,6 +140,13 @@
       "minWidth": 400,
       "minHeight": 300
     },
+    "FPS": {
+      "width": 940,
+      "height": 710,
+      "minWidth": 760,
+      "minHeight": 520,
+      "maxWidth": 1400
+    },
     "guider": {
       "width": 965,
       "height": 800,

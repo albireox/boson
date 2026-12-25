@@ -8,6 +8,15 @@
 import '@mui/material/styles';
 
 declare module '@mui/material/styles' {
+  interface Palette {
+    /** See `Colors`. */
+    reading: { main: string };
+  }
+
+  interface PaletteOptions {
+    reading: { main: string };
+  }
+
   interface TypographyVariants {
     /** For buttons, values, and the log. */
     fontFamilyMono: string;

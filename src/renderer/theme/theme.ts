@@ -62,6 +62,7 @@ export default function createBosonTheme(mode: Mode) {
       warning: { main: colors.warning },
       success: { main: colors.success },
       info: { main: colors.info },
+      reading: { main: colors.reading },
       divider: colors.border,
       action: {
         active: colors.textMuted,

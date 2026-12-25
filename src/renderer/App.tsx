@@ -14,6 +14,7 @@ export type ColorMode = 'light' | 'dark' | 'system';
 // Loaded only in the windows that need them. The names are those of the windows in
 // src-tauri/src/windows.rs.
 const WINDOWS: Record<string, React.ComponentType> = {
+  FPS: React.lazy(() => import('./Fps')),
   HAL: React.lazy(() => import('./Hal')),
   alerts: React.lazy(() => import('./Alerts')),
   apogee: React.lazy(() => import('./Apogee')),

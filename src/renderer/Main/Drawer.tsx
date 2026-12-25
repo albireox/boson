@@ -8,6 +8,7 @@
 import { Box, List } from '@mui/material';
 import {
   Crosshair,
+  Hexagon,
   Gauge,
   Images,
   type LucideIcon,
@@ -28,6 +29,7 @@ const WINDOWS: { name: string; text: string; Icon: LucideIcon }[] = [
   { name: 'snapshots', text: 'Snapshots', Icon: Images },
   { name: 'guider', text: 'Guider', Icon: Crosshair },
   { name: 'HAL', text: 'HAL', Icon: Workflow },
+  { name: 'FPS', text: 'FPS', Icon: Hexagon },
   { name: 'status', text: 'Status', Icon: Gauge },
   { name: 'mirrorstatus', text: 'Mirror status', Icon: Rows3 },
   { name: 'chat', text: 'Chat', Icon: MessageSquare },

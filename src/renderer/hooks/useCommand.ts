@@ -13,8 +13,11 @@ import CommandRunner, {
 import useFeedback from './useFeedback';
 
 export interface CommandOptions {
-  /** The command, `<actor> <command>`. */
-  command: string;
+  /**
+   * The command, `<actor> <command>`. Use a function if it depends on what the user
+   * answers in `before`.
+   */
+  command: string | (() => string);
   /** Command that stops this one. */
   abortCommand?: string;
   /**
@@ -58,12 +61,15 @@ export default function useCommand(options: CommandOptions) {
     lastState.current = state;
   }, [state]);
 
+  const getCommand = () => (typeof command === 'string' ? command : command());
+
   const cancel = async () => {
+    const sent = getCommand();
     const accepted = await confirm({
       title: 'Cancel command?',
       message: abortCommand
-        ? `Do you want to cancel "${command}"? This sends "${abortCommand}".`
-        : `Do you want to stop waiting for "${command}"? The actor will continue running it.`,
+        ? `Do you want to cancel "${sent}"? This sends "${abortCommand}".`
+        : `Do you want to stop waiting for "${sent}"? The actor will continue running it.`,
       accept: 'Yes',
       cancel: 'No',
     });
@@ -77,12 +83,12 @@ export default function useCommand(options: CommandOptions) {
     if (requireConfirmation) {
       const accepted = await confirm({
         title: 'Run command?',
-        message: `Do you want to run "${command}"?`,
+        message: `Do you want to run "${getCommand()}"?`,
         accept: 'Yes',
       });
       if (!accepted || lastState.current === 'running') return;
     }
-    await runner.run({ send: () => send(command), before });
+    await runner.run({ send: () => send(getCommand()), before });
   };
 
   const onClick = () => {

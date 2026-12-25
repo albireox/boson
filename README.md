@@ -25,6 +25,7 @@ In both cases:
 - To send a command write the name of the actor and the command in a log window, for example `hal status`.
 - The times in the log are the UTC times at which `boson` received the messages.
 - The other windows are in the side bar of the main window, and in the _Tools_, _TCC_, and _Instruments_ menus. They show the last value of the keywords that they need. Tron remembers them, but RabbitMQ does not, so in that case they are only known after an actor sends them.
+- The _FPS_ window shows the robots, the GFAs, and the power of each sextant as seen from above, with the values of the IEB. Hover over any of them to see its details, or over a state in the list to find the robots that have it. Use the wheel of the mouse, or pinch in a trackpad, to zoom in the diagram, and drag to move it. `jaeger` only sends the positions when someone asks for them, so use the button at the top to update them (it sends `jaeger status`). The buttons below the power table power the robots on or off, and ask for confirmation and whether to include the GFAs.
 - The images of the guider and the snapshots come from the web server of the observatory, which is part of the connection settings. With a tunnel, forward that port as well.
 - The list of users, in the main window, and the chat are provided by the Tron hub, so they are not available with RabbitMQ.
 

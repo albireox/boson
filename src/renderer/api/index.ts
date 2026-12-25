@@ -191,7 +191,8 @@ export async function watchKeywords() {
 
 /**
  * All the values of a keyword since boson started, oldest first. Only for those in
- * `WITH_HISTORY`, in `src-tauri/src/connection/keywords.rs`.
+ * `WITH_HISTORY`, in `src-tauri/src/connection/keywords.rs`. For those in `BY_ELEMENT`
+ * only the last values of each element, for example of each positioner.
  */
 export function getKeywordHistory(name: string) {
   return invoke<Keyword[]>('keyword_history', { name });
