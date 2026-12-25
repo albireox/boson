@@ -7,7 +7,9 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
+import { getSystem } from './systems';
 import {
+  changeFirstCoordinate,
   changeSystem,
   DEFAULT_TARGET,
   describeOptions,
@@ -18,7 +20,7 @@ import {
   type Target,
 } from './target';
 
-const M31 = { pos1: '00:42:44.33', pos2: '+41:16:07.5' };
+const M31 = { pos1: '00:42:44.33', pos2: '+41:16:07.5', isHours: true };
 const get = (target: Partial<Target>, observatory = 'APO') =>
   getSlew({ ...getDefaultTarget(observatory), ...target }, observatory);
 
@@ -27,12 +29,10 @@ describe('slews at APO', () => {
     expect(get(M31).command).toBe(
       'tcc track 10.6847083, 41.2687500 icrs /rotAngle=0.0000 /rotType=object'
     );
+    expect(get({ pos1: '10.5', pos2: '-0:30' }).position).toEqual([10.5, -0.5]);
     expect(
-      get({ pos1: '10.5', pos2: '-0:30', isHours: false }).position
-    ).toEqual([10.5, -0.5]);
-    expect(get({ pos1: '10.5', pos2: '-0:30' }).position).toEqual([
-      157.5, -0.5,
-    ]);
+      get({ pos1: '10.5', pos2: '-0:30', isHours: true }).position
+    ).toEqual([157.5, -0.5]);
   });
 
   it('includes the name without the characters that the TCC does not accept', () => {
@@ -188,7 +188,8 @@ describe('slews at LCO', () => {
 
   it('accepts the hour angle', () => {
     expect(
-      get({ system: 'ha', pos1: '-1:00', pos2: '-29' }, 'LCO').command
+      get({ system: 'ha', pos1: '-1:00', pos2: '-29', isHours: true }, 'LCO')
+        .command
     ).toBe('lcotcc target -15.0000000, -29.0000000 /ha');
   });
 
@@ -237,5 +238,27 @@ describe('describeOptions', () => {
       'Proper motion',
       'Rot wrap negative',
     ]);
+  });
+});
+
+describe('units of the first coordinate', () => {
+  const icrs = getSystem('icrs', 'APO');
+
+  it('is in degrees unless a sexagesimal value is written', () => {
+    let target = changeFirstCoordinate(DEFAULT_TARGET, '157.5', icrs);
+    expect(target).toMatchObject({ pos1: '157.5', isHours: false });
+    target = changeFirstCoordinate(target, '10:', icrs);
+    expect(target.isHours).toBe(true);
+  });
+
+  it('does not change it again if the user selects degrees', () => {
+    const target = { ...DEFAULT_TARGET, pos1: '10:30' };
+    expect(changeFirstCoordinate(target, '10:30:1', icrs).isHours).toBe(false);
+  });
+
+  it('does not use hours for an azimuth or a longitude', () => {
+    const system = getSystem('galactic', 'APO');
+    const target = changeFirstCoordinate(DEFAULT_TARGET, '10:30', system);
+    expect(target.isHours).toBe(false);
   });
 });

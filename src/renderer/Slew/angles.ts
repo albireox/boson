@@ -33,6 +33,11 @@ function splitFields(text: string) {
     : undefined;
 }
 
+/** Whether the text has more than one field, although it may not be complete. */
+export function isSexagesimal(text: string) {
+  return /\d\s*[:hms\s]/i.test(text.trim());
+}
+
 /**
  * A decimal number, or up to three fields for the units, minutes, and seconds. The result
  * is in the same units, hours or degrees.

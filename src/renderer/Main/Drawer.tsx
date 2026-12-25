@@ -41,7 +41,7 @@ const WINDOWS: {
   { name: 'HAL', text: 'HAL', Icon: Workflow },
   { name: 'FPS', text: 'FPS', Icon: Hexagon },
   { name: 'status', text: 'Status', Icon: Gauge },
-  { name: 'slew', text: 'Slew and offset', Icon: Telescope },
+  { name: 'slew', text: 'Slews and offsets', Icon: Telescope },
   { name: 'mirrorstatus', text: 'Mirror status', Icon: Rows3 },
   { name: 'mcp', text: 'MCP', Icon: Lightbulb, observatory: 'APO' },
   { name: 'interlocks', text: 'Interlocks', Icon: Lock, observatory: 'APO' },

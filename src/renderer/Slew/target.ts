@@ -12,7 +12,7 @@
 import type { Keyword } from 'renderer/api';
 import { getNumber } from 'renderer/keywords';
 import { cosd } from 'renderer/tcc';
-import { parseNumber, parseSexagesimal } from './angles';
+import { isSexagesimal, parseNumber, parseSexagesimal } from './angles';
 import type { Position } from './horizontal';
 import { getSystem, type System } from './systems';
 
@@ -76,7 +76,7 @@ export const DEFAULT_TARGET: Target = {
   system: 'icrs',
   pos1: '',
   pos2: '',
-  isHours: true,
+  isHours: false,
   date: '',
   rotation: 'object',
   angle: '0',
@@ -175,6 +175,20 @@ export function getAvailable(target: Target, observatory: string) {
   };
 }
 
+/**
+ * Changes the first coordinate. If the user starts to write a sexagesimal value it is
+ * most likely in hours, and reading it as degrees would be a very different position.
+ */
+export function changeFirstCoordinate(
+  target: Target,
+  pos1: string,
+  system: System
+): Target {
+  const startsSexagesimal =
+    system.isHours && isSexagesimal(pos1) && !isSexagesimal(target.pos1);
+  return { ...target, pos1, isHours: target.isHours || startsSexagesimal };
+}
+
 /** Changes the system, and what is not compatible with the new one. */
 export function changeSystem(
   target: Target,
@@ -186,7 +200,6 @@ export function changeSystem(
   const changed: Target = {
     ...target,
     system: system.name,
-    isHours: system.isHours,
     // The same number would have a different meaning.
     date: '',
   };

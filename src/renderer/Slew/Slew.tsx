@@ -24,7 +24,7 @@ export default function Slew() {
       sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}
     >
       <BosonHeader>
-        <WindowTitle>Slew and offset</WindowTitle>
+        <WindowTitle>Slews and offsets</WindowTitle>
       </BosonHeader>
       <TelescopeBar keywords={keywords} observatory={observatory} />
       <WindowContent sx={{ p: 2 }}>

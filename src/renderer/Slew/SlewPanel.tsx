@@ -28,6 +28,7 @@ import Input from './Input';
 import Options from './Options';
 import { getSystems } from './systems';
 import {
+  changeFirstCoordinate,
   changeSystem,
   DEFAULT_TARGET,
   getAvailable,
@@ -270,6 +271,11 @@ export default function SlewPanel() {
           <Box sx={ROW}>
             <Input
               {...getProps('pos1')}
+              onChange={(value) =>
+                setTarget((current) =>
+                  changeFirstCoordinate(current, value, system)
+                )
+              }
               label={system.axes[0]}
               placeholder={
                 system.isHours && target.isHours ? 'hh:mm:ss' : 'Degrees'
