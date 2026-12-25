@@ -88,6 +88,7 @@
 - The icons in the side bar of the main window are in groups (tools, instruments, and TCC), with the most important ones first, and include BOSS and APOGEE.
 - The state and the error of each axis in the telescope status window are badges with colours, as in the slew window, and the controller is _OK_, instead of empty, if it does not report any problem.
 - The progress of the slews in the telescope status window is in the title of the axes, so the window does not change its height when a slew starts or ends. The columns of the table do not change their width either.
+- The focus plot has a new style, with the number of each camera in its point, colours for the fit and the best focus, and the fitted FWHM and R². The values from a previous exposure or connection are in grey.
 
 ### 🔧 Fixed
 
@@ -113,6 +114,7 @@
 - The BOSS monitor, collimate, and mirror status windows are only available at APO, since they did not work, or were mostly empty, at LCO. The APOGEE dome flat is hidden from the HAL window at LCO, where HAL cannot run it, as are the values in the status window that the TCC there does not send.
 - The circle around the positioner that is being searched in a snapshot is centred on it.
 - The menus that open when the pointer is over a button, such as the list of actors in the log window, do not close while moving the pointer to them.
+- The focus plot does not show a curve if `cherno` could not fit the focus, or a best focus if the fit does not have a minimum.
 
 ### ⚙️ Engineering
 

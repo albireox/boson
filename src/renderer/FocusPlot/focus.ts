@@ -10,6 +10,8 @@ import { getNumber } from 'renderer/keywords';
 
 export interface FocusPoint {
   camera: string;
+  /** The number of the camera, to identify the point. */
+  number: number;
   /** Focus offset, in microns. */
   x: number;
   /** FWHM, in arcsec. */
@@ -25,13 +27,19 @@ export interface FocusFit {
   a: number;
   b: number;
   c: number;
-  /** The offset at the vertex of the parabola. */
+  exposure: number | undefined;
+  /** The offset with the minimum FWHM. The parabola may not have one. */
   offset: number | undefined;
+  /** The FWHM at that offset, in arcsec. */
+  fwhm: number | undefined;
+  r2: number | undefined;
 }
 
 const X_BUFFER = 50;
 const Y_BUFFER = 0.5;
 const CURVE_POINTS = 100;
+/** Sent by cherno for all the values if the fit failed. */
+const FAILED = -999;
 
 /** The data is `exposure, camera, fwhm, offset, camera, fwhm, offset...`. */
 export function parseFocusData(keyword: Keyword | undefined): FocusPoint[] {
@@ -43,7 +51,7 @@ export function parseFocusData(keyword: Keyword | undefined): FocusPoint[] {
     const y = getNumber(keyword, ii + 1);
     const x = getNumber(keyword, ii + 2);
     if (camera === undefined || x === undefined || y === undefined) continue;
-    points.push({ camera: `GFA${camera}`, x, y });
+    points.push({ camera: `GFA${camera}`, number: camera, x, y });
   }
 
   return points;
@@ -74,9 +82,19 @@ export function parseFocusFit(
   const b = getNumber(keyword, 3);
   const c = getNumber(keyword, 4);
   if (a === undefined || b === undefined || c === undefined) return undefined;
+  if ([a, b, c].every((value) => value === FAILED)) return undefined;
 
-  const offset = -b / 2 / a;
-  return { a, b, c, offset: Number.isFinite(offset) ? offset : undefined };
+  // Otherwise it has a maximum. cherno does not correct the focus in that case.
+  const hasMinimum = a > 0;
+  return {
+    a,
+    b,
+    c,
+    exposure: getNumber(keyword, 0),
+    offset: hasMinimum ? -b / 2 / a : undefined,
+    fwhm: hasMinimum ? getNumber(keyword, 1) : undefined,
+    r2: getNumber(keyword, 5),
+  };
 }
 
 export function fitCurve({ a, b, c }: FocusFit, [min, max]: [number, number]) {
