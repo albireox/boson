@@ -8,7 +8,7 @@
 import { Box, Stack } from '@mui/material';
 import React from 'react';
 import { WindowContent } from 'renderer/components';
-import { useKeyword, useStore } from 'renderer/hooks';
+import { useKeyword, useServerChanges, useStore } from 'renderer/hooks';
 import { type ImageOptions, type FitsFrameHandle } from 'renderer/FitsFrame';
 import CameraTable from './CameraTable';
 import GuideBar from './GuideBar';
@@ -16,7 +16,7 @@ import GuiderHeader from './GuiderHeader';
 import GuideTable from './GuideTable';
 import ImageGrid from './ImageGrid';
 
-export default function Guider() {
+function GuiderView() {
   const [options] = useStore<ImageOptions>('guider');
   const bundle = useKeyword('fliswarm.filename_bundle');
 
@@ -64,4 +64,9 @@ export default function Guider() {
       </WindowContent>
     </Box>
   );
+}
+
+export default function Guider() {
+  // The images of other server are not valid.
+  return <GuiderView key={useServerChanges()} />;
 }

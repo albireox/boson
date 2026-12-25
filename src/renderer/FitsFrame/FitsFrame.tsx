@@ -21,7 +21,7 @@ import React from 'react';
 import { fetchFile, openInDs9 } from 'renderer/api';
 import { HeaderIconButton } from 'renderer/components';
 import { useFeedback } from 'renderer/hooks';
-import { getCameraLabel, getSnapshotPath } from './files';
+import { getCameraLabel, getImageLabel, getSnapshotPath } from './files';
 
 /** How to show an image, as it is in the configuration. */
 export interface ImageOptions {
@@ -40,13 +40,16 @@ export interface FitsFrameHandle {
 export interface FitsFrameProps {
   /** The name of the camera, which must be unique in the window. */
   display: string;
-  /** Path of the image in the web server of the observatory, if there is one. */
+  /**
+   * Path of the image in the web server of the observatory. Without one it keeps the
+   * previous image.
+   */
   path: string | null;
   /** The width and height, in pixels. */
   size: number;
   options: ImageOptions;
-  /** Text to show over the image, instead of the name of the camera. */
-  label?: string;
+  /** The camera is not in the last exposure, so the image is from a previous one. */
+  outdated?: boolean;
   selected?: boolean;
   /** Whether it is the only image shown. */
   expanded?: boolean;
@@ -86,7 +89,7 @@ function formatPixel({ x, y, value }: Pixel) {
 
 /** Shows a FITS image. */
 export default function FitsFrame(props: FitsFrameProps) {
-  const { display, path, size, options, label, ref } = props;
+  const { display, path, size, options, outdated, ref } = props;
   const { selected, expanded, hidden, onClick, onExpand } = props;
   const { colormap, scale, scalelim } = options;
 
@@ -95,7 +98,8 @@ export default function FitsFrame(props: FitsFrameProps) {
   const container = React.useRef<HTMLDivElement>(null);
   const viewer = React.useRef<FitsViewer | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const [hasImage, setHasImage] = React.useState(false);
+  /** The path of the image that is visible. */
+  const [shown, setShown] = React.useState<string | null>(null);
   const [pixel, setPixel] = React.useState<Pixel | null>(null);
 
   React.useEffect(() => {
@@ -121,19 +125,21 @@ export default function FitsFrame(props: FitsFrameProps) {
         // There may be a newer image.
         if (!active) return;
         viewer.current?.setImage(readImage(readFits(data)));
-        setHasImage(true);
+        setShown(path);
         setError(null);
       })
       .catch((reason: unknown) => {
         if (!active) return;
         viewer.current?.setImage(null);
-        setHasImage(false);
+        setShown(null);
         setError(reason instanceof Error ? reason.message : String(reason));
       });
     return () => {
       active = false;
     };
   }, [path]);
+
+  const lastPath = path ?? shown;
 
   React.useImperativeHandle(
     ref,
@@ -189,12 +195,13 @@ export default function FitsFrame(props: FitsFrameProps) {
           left: 6,
           maxWidth: 'calc(100% - 12px)',
           px: 0.75,
-          color: 'text.secondary',
+          color: outdated && shown ? 'text.disabled' : 'text.secondary',
           pointerEvents: 'none',
           overflowWrap: 'anywhere',
         }}
       >
-        {label ?? name}
+        {getImageLabel(shown) ?? name}
+        {outdated && (shown ? ' (previous exposure)' : ' (no image)')}
         {error && (
           <Box component='span' sx={{ color: 'error.main' }}>
             {' '}
@@ -210,19 +217,19 @@ export default function FitsFrame(props: FitsFrameProps) {
         onDoubleClick={(event) => event.stopPropagation()}
         sx={{ ...OVERLAY, top: 6, right: 6, opacity: 0 }}
       >
-        {hasImage && (
+        {shown && (
           <HeaderIconButton
             Icon={RotateCcw}
             label={`Reset ${name}`}
             onClick={() => viewer.current?.reset()}
           />
         )}
-        {path && (
+        {lastPath && (
           <HeaderIconButton
             Icon={ExternalLink}
             label={`Open ${name} in DS9`}
             onClick={() => {
-              openInDs9(path).catch(showError);
+              openInDs9(lastPath).catch(showError);
             }}
           />
         )}

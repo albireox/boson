@@ -14,7 +14,6 @@ import {
   FitsFrame,
   type FitsFrameHandle,
 } from 'renderer/FitsFrame';
-import { getImageLabel } from './values';
 
 export const CAMERAS = ['gfa2', 'gfa5'] as const;
 
@@ -40,7 +39,6 @@ export default function Images(props: ImagesProps) {
   return (
     <Stack direction='row' sx={{ justifyContent: 'center' }}>
       {CAMERAS.map((camera) => {
-        const path = getImagePath(bundle, camera);
         return (
           <FitsFrame
             key={camera}
@@ -48,10 +46,9 @@ export default function Images(props: ImagesProps) {
               frames.current[camera] = frame;
             }}
             display={camera}
-            path={path}
+            path={getImagePath(bundle, camera)}
             size={expanded === camera ? size * 2 : size}
             options={{ colormap, scale, scalelim }}
-            label={getImageLabel(path)}
             selected={selected === camera && expanded !== camera}
             hidden={expanded !== null && expanded !== camera}
             onClick={() => onSelect(selected === camera ? null : camera)}

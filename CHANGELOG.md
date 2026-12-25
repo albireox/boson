@@ -125,6 +125,8 @@
   - In the guider window an old status could disable the buttons to guide or to stop, and the axes to correct could be changed without knowing the current ones.
   - Powering the FPS on or off warns if it is not known whether it is moving.
   - The HAL window asks for the status of HAL again after each connection, and not only when it is opened.
+- In the guider and collimate windows the image of a camera that is not in the last exposure looked like a new one. All the images now have the number of their exposure, the guider says which ones are from a previous one, and they are removed when connecting to a different server.
+- The snapshots window could open an old snapshot, from before `boson` connected, instead of the last one.
 
 ### ⚙️ Engineering
 

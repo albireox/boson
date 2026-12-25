@@ -32,6 +32,26 @@ describe('snapshots', () => {
     expect(getFileName('/a/b/1.pdf')).toBe('1.pdf');
   });
 
+  it('puts the snapshots from before connecting first', () => {
+    const copy = (path: string, id: number, name: string) => ({
+      ...keyword([path], id),
+      name,
+      isCopy: true,
+    });
+    const recent = [keyword(['/a/2.pdf'], 1), keyword(['/a/3.pdf'], 2)];
+    expect(getSnapshots([...recent, copy('/a/1.pdf', 3, 'x.z')])).toEqual([
+      '/a/1.pdf',
+      '/a/2.pdf',
+      '/a/3.pdf',
+    ]);
+    // Taken while boson was not connected.
+    expect(getSnapshots([...recent, copy('/a/4.pdf', 3, 'x.y')])).toEqual([
+      '/a/2.pdf',
+      '/a/3.pdf',
+      '/a/4.pdf',
+    ]);
+  });
+
   it('finds positioners', () => {
     expect(matchesPositioner('P0123', '123')).toBe(true);
     expect(matchesPositioner('P0012', '12')).toBe(true);

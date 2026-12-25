@@ -9,7 +9,7 @@ import type { Keyword } from 'renderer/api';
 import { getBoolean, getString } from 'renderer/keywords';
 
 /** Adds the path of the snapshot in a keyword to the list, if it is new. */
-export function addSnapshot(
+function addSnapshot(
   paths: readonly string[],
   keyword: Keyword
 ): readonly string[] {
@@ -17,10 +17,24 @@ export function addSnapshot(
   return !path || paths.includes(path) ? paths : [...paths, path];
 }
 
-/** The paths of the snapshots, oldest first. */
+/**
+ * The paths of the snapshots, oldest first. The server may send a copy of the last value
+ * of a keyword after boson has received newer values of the other one. It is older than
+ * all of them, unless boson had already received that keyword, in which case it was sent
+ * while boson was not connected.
+ */
 export function getSnapshots(keywords: readonly Keyword[]) {
+  const isOldest = (copy: Keyword) =>
+    copy.isCopy === true &&
+    !keywords.some(
+      ({ name, id, isCopy }) => name === copy.name && id < copy.id && !isCopy
+    );
+  const oldest = new Set(keywords.filter(isOldest));
+
   return [...keywords]
-    .sort((a, b) => a.id - b.id)
+    .sort(
+      (a, b) => Number(oldest.has(b)) - Number(oldest.has(a)) || a.id - b.id
+    )
     .reduce(addSnapshot, [] as readonly string[]);
 }
 

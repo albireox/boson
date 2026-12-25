@@ -11,6 +11,7 @@ import type { Keyword } from 'renderer/api';
 import { useWindowSize } from 'renderer/hooks';
 import {
   getImagePath,
+  isMissing,
   type ImageOptions,
   FitsFrame,
   type FitsFrameHandle,
@@ -57,6 +58,7 @@ export default function ImageGrid(props: ImageGridProps) {
           key={camera}
           display={camera}
           path={getImagePath(bundle, camera)}
+          outdated={isMissing(bundle, camera)}
           options={options}
           size={camera === expanded ? gridHeight : size}
           hidden={expanded !== null && camera !== expanded}

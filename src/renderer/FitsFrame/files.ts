@@ -16,9 +16,24 @@ export function getImagePath(bundle: Keyword | undefined, camera: string) {
   return getStrings(bundle).find((path) => path.includes(camera)) ?? null;
 }
 
+/** Whether a guide camera is not in the last exposure, although others are. */
+export function isMissing(bundle: Keyword | undefined, camera: string) {
+  return (
+    getImagePath(bundle, camera) === null &&
+    getImagePath(bundle, 'gfa') !== null
+  );
+}
+
 /** The name of a camera to show in the interface. For example, GFA2n for gfa2n. */
 export function getCameraLabel(camera: string) {
   return camera.replace('gfa', 'GFA');
+}
+
+/** Text for an image, with the camera and the number of the image. */
+export function getImageLabel(path: string | null) {
+  const parts = path?.split('/').at(-1)?.split('-');
+  if (!parts || parts.length < 2) return undefined;
+  return `${getCameraLabel(parts[1])}: ${parts.at(-1)?.split('.')[0]}`;
 }
 
 /** The path of the smaller version of an image, which is the one to show. */

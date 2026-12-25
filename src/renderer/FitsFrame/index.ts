@@ -14,4 +14,4 @@ export {
   default as ImageToolbar,
   type ImageToolbarProps,
 } from './ImageToolbar';
-export { getImagePath } from './files';
+export { getImagePath, isMissing } from './files';

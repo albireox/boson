@@ -6,17 +6,20 @@
  */
 
 import React from 'react';
-import { getKeywordHistory } from 'renderer/api';
+import { getKeywordHistory, type Keyword } from 'renderer/api';
 import { useKeywordListener } from 'renderer/hooks';
-import { addSnapshot, getSnapshots } from './model';
+import { getSnapshots } from './model';
 
 const NAMES = ['jaeger.configuration_snapshot', 'jaeger.snapshot'];
 
 /** The paths of the snapshots since boson started, oldest first. */
 export default function useSnapshots() {
-  const [previous, setPrevious] = React.useState<readonly string[]>([]);
+  const [previous, setPrevious] = React.useState<readonly Keyword[]>([]);
   // Includes the last one before boson started, if the server keeps it.
-  const [recent, addRecent] = React.useReducer(addSnapshot, []);
+  const [recent, addRecent] = React.useReducer(
+    (keywords: readonly Keyword[], keyword: Keyword) => [...keywords, keyword],
+    []
+  );
 
   useKeywordListener(NAMES, addRecent);
 
@@ -24,7 +27,7 @@ export default function useSnapshots() {
     let active = true;
     Promise.all(NAMES.map(getKeywordHistory))
       .then((history) => {
-        if (active) setPrevious(getSnapshots(history.flat()));
+        if (active) setPrevious(history.flat());
       })
       .catch(console.error);
     return () => {
@@ -33,7 +36,7 @@ export default function useSnapshots() {
   }, []);
 
   return React.useMemo(
-    () => [...new Set([...previous, ...recent])],
+    () => getSnapshots([...previous, ...recent]),
     [previous, recent]
   );
 }
