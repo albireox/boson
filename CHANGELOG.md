@@ -14,7 +14,7 @@
   - Connect to the RabbitMQ exchange used by the CLU actors, or to Tron. The type of server is part of the connection profiles.
   - The passwords are stored in the system keychain.
   - Packages for Linux.
-- Automatic updates. The new versions are shown in the main window and are only installed when the user asks for it. Version 0.7.0 also updates to this one.
+- [#50](https://github.com/albireox/boson/pull/50): Automatic updates. The new versions are shown in the main window and are only installed when the user asks for it. Version 0.7.0 also updates to this one.
 
 ### ✨ Improved
 
