@@ -141,49 +141,56 @@ export default function GuideBar() {
           />
         )}
       </Stack>
-      <TextField
-        value={exposureTime}
-        onChange={(event) => {
-          setExposureTime(event.target.value);
-          sessionStorage.setItem(EXPOSURE_TIME_KEY, event.target.value);
-        }}
-        error={!isValid}
-        disabled={guiding}
-        sx={{ width: 80, flexShrink: 0 }}
-        slotProps={{
-          htmlInput: { 'aria-label': 'Exposure time' },
-          input: {
-            endAdornment: <InputAdornment position='end'>s</InputAdornment>,
-          },
-        }}
-      />
-      <Stack direction='row' spacing={1} sx={{ flexShrink: 0 }}>
-        <CommandButton
-          tooltip='Take a single exposure, without guiding'
-          startIcon={<Camera size={15} />}
-          command={`fliswarm talk -c gfa expose ${exposureTime}`}
-          disabled={guiding || areCamerasBusy(exposureState) || !isValid}
-        >
-          Expose
-        </CommandButton>
-        <Button
-          variant='contained'
-          startIcon={<Play size={14} />}
-          disabled={guiding || isStarting || !isValid}
-          onClick={() => void guide()}
-        >
-          Guide
-        </Button>
-        {/* Also if the status is not known, since it must always be possible to stop. */}
-        <Button
-          variant='contained'
-          color='error'
-          startIcon={<Square size={14} />}
-          disabled={isIdle(status)}
-          onClick={() => void send('cherno stop')}
-        >
-          Stop
-        </Button>
+      {/* The input has a label above, so align it with the buttons. */}
+      <Stack
+        direction='row'
+        spacing={1.5}
+        sx={{ flexShrink: 0, alignItems: 'flex-end' }}
+      >
+        <TextField
+          label='Exposure time'
+          value={exposureTime}
+          onChange={(event) => {
+            setExposureTime(event.target.value);
+            sessionStorage.setItem(EXPOSURE_TIME_KEY, event.target.value);
+          }}
+          error={!isValid}
+          disabled={guiding}
+          sx={{ width: 100, flexShrink: 0 }}
+          slotProps={{
+            input: {
+              endAdornment: <InputAdornment position='end'>s</InputAdornment>,
+            },
+          }}
+        />
+        <Stack direction='row' spacing={1} sx={{ flexShrink: 0 }}>
+          <CommandButton
+            tooltip='Take a single exposure, without guiding'
+            startIcon={<Camera size={15} />}
+            command={`fliswarm talk -c gfa expose ${exposureTime}`}
+            disabled={guiding || areCamerasBusy(exposureState) || !isValid}
+          >
+            Expose
+          </CommandButton>
+          <Button
+            variant='contained'
+            startIcon={<Play size={14} />}
+            disabled={guiding || isStarting || !isValid}
+            onClick={() => void guide()}
+          >
+            Guide
+          </Button>
+          {/* Also if the status is not known, since it must always be possible to stop. */}
+          <Button
+            variant='contained'
+            color='error'
+            startIcon={<Square size={14} />}
+            disabled={isIdle(status)}
+            onClick={() => void send('cherno stop')}
+          >
+            Stop
+          </Button>
+        </Stack>
       </Stack>
     </Stack>
   );

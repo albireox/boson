@@ -225,6 +225,7 @@ export default function Exposure(props: ExposureProps) {
               </TextField>
               <TextField
                 label='Reads'
+                title='Number of reads, and the exposure time'
                 value={options.reads}
                 error={!validReads}
                 onChange={(event) => setOption('reads', event.target.value)}

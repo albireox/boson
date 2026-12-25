@@ -145,9 +145,10 @@ export default function Controls(props: ControlsProps) {
           width={130}
         />
         <Field
-          label='Exptime (s)'
+          label='Exposure time (s)'
           value={expTime}
           onChange={setExpTime}
+          width={130}
           isValid={isValidExposureTime}
         />
         <Button
@@ -166,7 +167,7 @@ export default function Controls(props: ControlsProps) {
         placeholder={
           rotPos === undefined
             ? 'The current position of the rotator is not known'
-            : 'Write the angle and time to see the commands'
+            : 'Write the angle and exposure time to see the commands'
         }
       />
       <Failure title='Rotate and expose' sequence={expose} />

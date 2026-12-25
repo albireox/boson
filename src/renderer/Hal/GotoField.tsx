@@ -89,11 +89,11 @@ export default function GotoField({ locked }: { locked: boolean }) {
             disabled={isRunning}
           />
           <Field
-            label='Guider exp'
+            label='Guider exposure time'
             unit='s'
             value={guiderTime}
             onChange={setGuiderTime}
-            width={140}
+            width={188}
           />
           {autoMode ? (
             <Option

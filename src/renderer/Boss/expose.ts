@@ -57,7 +57,7 @@ export function parseExposure(options: ExposeOptions): ExposeResult {
   const isTimeValid = /^\d{1,5}(\.\d{1,2})?$/.test(time) && Number(time) > 0;
   if (flavour !== 'bias' && time !== '' && !isTimeValid) {
     errors.time =
-      'The time must be a positive number of seconds, with up to two decimals';
+      'The exposure time must be a positive number of seconds, with up to two decimals';
   }
 
   if (errors.count) return { errors };
