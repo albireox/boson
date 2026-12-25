@@ -23,16 +23,11 @@ import {
   setPassword,
 } from 'renderer/api';
 import { SegmentedControl } from 'renderer/components';
-import { useStore } from 'renderer/hooks';
+import { useProfiles, useStore } from 'renderer/hooks';
 import ConnectionProfileCard from '../components/ConnectionProfileCard';
 import EditProfileDialog from '../components/EditProfileDialog';
 import Pane from '../components/Pane';
-import type { Profile } from '../components/profile';
-import {
-  completeProfile,
-  getNewPort,
-  SERVER_NAMES,
-} from '../components/profile';
+import { getNewPort, SERVER_NAMES } from 'renderer/profile';
 import { Section, SettingList, SettingRow } from '../components/Section';
 import TextInput, { PortInput } from '../components/TextInput';
 
@@ -153,7 +148,7 @@ function ConnectionDetails() {
 }
 
 function ConnectionProfiles() {
-  const [profiles] = useStore<Record<string, Partial<Profile>>>('profiles');
+  const { profiles } = useProfiles();
   const [openNewProfile, setOpenNewProfile] = React.useState<boolean>(false);
 
   return (
@@ -177,11 +172,7 @@ function ConnectionProfiles() {
         }}
       >
         {Object.entries(profiles).map(([name, profile]) => (
-          <ConnectionProfileCard
-            key={name}
-            profile={completeProfile(profile)}
-            name={name}
-          />
+          <ConnectionProfileCard key={name} profile={profile} name={name} />
         ))}
       </Box>
       <EditProfileDialog

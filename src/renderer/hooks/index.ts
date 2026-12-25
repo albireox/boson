@@ -24,6 +24,7 @@ export { useKeyword, useKeywordListener, useKeywords } from './useKeywords';
 export { default as useNow } from './useNow';
 export { default as useObservatory } from './useObservatory';
 export { default as usePanZoom } from './usePanZoom';
+export { default as useProfiles } from './useProfiles';
 export { default as useServerChanges } from './useServerChanges';
 export { default as useStageStatus } from './useStageStatus';
 export { default as useStore } from './useStore';

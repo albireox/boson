@@ -7,12 +7,12 @@
 
 import { Button, Card, Stack, Typography } from '@mui/material';
 import React from 'react';
-import { connect, store } from 'renderer/api';
+import { store } from 'renderer/api';
 import { StatusBadge } from 'renderer/components';
-import { useStore } from 'renderer/hooks';
+import { useProfiles } from 'renderer/hooks';
 import EditProfileDialog from './EditProfileDialog';
-import type { Profile } from './profile';
-import { SERVER_NAMES } from './profile';
+import type { Profile } from 'renderer/profile';
+import { SERVER_NAMES } from 'renderer/profile';
 
 export type ConnectionProfileCardProps = {
   name: string;
@@ -28,15 +28,10 @@ export default function ConnectionProfileCard(
 
   const [openEdit, setOpenEdit] = React.useState<boolean>(false);
 
-  const [currentProfileName] = useStore<string>('connection.name');
+  const { current, connectWith } = useProfiles();
 
   // The profiles included with boson cannot be deleted, only restored.
   const isDefault = store.hasDefault(`profiles.${name}`);
-
-  const handleUse = () => {
-    store.set('connection', { name, ...profile });
-    connect().catch(console.error);
-  };
 
   return (
     <>
@@ -50,9 +45,7 @@ export default function ConnectionProfileCard(
             <Typography variant='body1' sx={{ fontWeight: 600 }} noWrap>
               {name}
             </Typography>
-            {name === currentProfileName && (
-              <StatusBadge text='Active' color='success' />
-            )}
+            {name === current && <StatusBadge text='Active' color='success' />}
           </Stack>
           <Typography variant='body2' sx={{ color: 'text.secondary', pb: 1 }}>
             {observatory} ({SERVER_NAMES[serverType]})
@@ -82,7 +75,7 @@ export default function ConnectionProfileCard(
           <Button size='small' variant='text' onClick={() => setOpenEdit(true)}>
             Edit
           </Button>
-          <Button size='small' onClick={handleUse}>
+          <Button size='small' onClick={() => connectWith(name)}>
             Use
           </Button>
         </Stack>

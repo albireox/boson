@@ -9,7 +9,7 @@ import { Alert, Badge, Box, Button, Snackbar, Tab, Tabs } from '@mui/material';
 import * as React from 'react';
 import { connect, disconnect, setChatTabSelected } from 'renderer/api';
 import { ChatTab } from '../Chat';
-import { useChatStatus, useConnectionStatus } from '../hooks';
+import { useChatStatus, useConnectionStatus, useFeedback } from '../hooks';
 import Drawer from './Drawer';
 import LoginDialog from './LoginDialog';
 import MainStatus from './MainStatus';
@@ -83,7 +83,8 @@ export default function Main() {
     state === 'reconnecting' ||
     (!showLogin && state === 'authenticationFailed');
 
-  const handleConnect = () => connect().catch(console.error);
+  const { showError } = useFeedback();
+  const handleConnect = () => connect().catch(showError);
   const handleDisconnect = () => disconnect().catch(console.error);
 
   return (

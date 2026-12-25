@@ -23,9 +23,9 @@ import {
   type ServerType,
   store,
 } from 'renderer/api';
-import type { Profile } from './profile';
+import type { Profile } from 'renderer/profile';
 import { parsePort } from './port';
-import { getNewPort, NEW_PROFILE, SERVER_NAMES } from './profile';
+import { getNewPort, NEW_PROFILE, SERVER_NAMES } from 'renderer/profile';
 
 export type EditProfileDialogProps = {
   /** The profile to edit. If missing creates a new one. */

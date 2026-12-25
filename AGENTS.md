@@ -50,6 +50,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
   - `LogFunction/`, `LoopCommands/`, `TestActors/`, `Versions/` — The windows in the _Scripts_ menu, based on scripts of STUI. `LogFunction/EventTracker.ts` finds the events in the replies, and `LoopCommands/LoopRunner.ts` sends the commands of a loop.
   - `keywords.ts` — Functions to read the values of the keywords.
+  - `profile.ts` — The connection profiles, with `hooks/useProfiles.ts`, used by the main window and the preferences.
   - `panZoom.ts` — The part that is visible of something that can be zoomed and moved with the mouse, with `hooks/usePanZoom.ts`. Used by the FPS and snapshots windows. The FITS images have their own in `fits-viewer`.
   - `theme/` — The style of the application. `colors.ts` has the colours for each mode, and `theme.ts` the MUI theme.
   - `components/`, `hooks/` — Shared components and hooks.

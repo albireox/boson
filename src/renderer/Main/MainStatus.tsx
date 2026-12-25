@@ -5,11 +5,20 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, Button, Card, Stack, Typography } from '@mui/material';
+import {
+  Box,
+  Button,
+  Card,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
 import { getVersion } from '@tauri-apps/api/app';
 import * as React from 'react';
 import type { ConnectionState, ConnectionStatus } from 'renderer/api';
 import { StatusBadge, type StatusColor } from 'renderer/components';
+import { useProfiles } from 'renderer/hooks';
 import icon from '/icon.png';
 import { formatElapsedTime } from './elapsed';
 
@@ -43,7 +52,7 @@ function Detail({ label, children }: DetailProps) {
   );
 }
 
-function ElapsedTime({ since }: { since: number | null }) {
+function ElapsedTime({ since }: { since: number }) {
   const [now, setNow] = React.useState(Date.now);
 
   React.useEffect(() => {
@@ -51,7 +60,34 @@ function ElapsedTime({ since }: { since: number | null }) {
     return () => clearInterval(interval);
   }, []);
 
-  return formatElapsedTime(since === null ? 0 : now - since);
+  return formatElapsedTime(now - since);
+}
+
+/**
+ * The profile of the connection. It can only be changed while boson is not connected, so
+ * that a connection in use is not closed by mistake.
+ */
+function Profile({ canChange }: { canChange: boolean }) {
+  const { profiles, current, connectWith } = useProfiles();
+  if (!canChange) return current || '-';
+
+  return (
+    <TextField
+      select
+      fullWidth
+      size='small'
+      // The profile may have been deleted.
+      value={current in profiles ? current : ''}
+      onChange={(event) => connectWith(event.target.value)}
+      slotProps={{ select: { 'aria-label': 'Profile' } }}
+    >
+      {Object.entries(profiles).map(([name, { observatory }]) => (
+        <MenuItem key={name} value={name}>
+          {name.includes(observatory) ? name : `${name} (${observatory})`}
+        </MenuItem>
+      ))}
+    </TextField>
+  );
 }
 
 const STATES: Record<ConnectionState, [string, StatusColor]> = {
@@ -141,6 +177,11 @@ export default function MainStatus(props: MainStatusProps) {
           <Detail label='Status'>
             <StatusBadge text={stateText} color={stateColor} />
           </Detail>
+          <Detail label='Profile'>
+            <Profile
+              canChange={status !== null && status.state !== 'connected'}
+            />
+          </Detail>
           <Detail label='User'>{hasDetails ? status.user : '-'}</Detail>
           <Detail label='Observatory'>
             {hasDetails ? status.observatory : '-'}
@@ -149,7 +190,11 @@ export default function MainStatus(props: MainStatusProps) {
             {hasDetails ? `${status.host}:${status.port}` : '-'}
           </Detail>
           <Detail label='Elapsed'>
-            <ElapsedTime since={status?.connectedAt ?? null} />
+            {status?.state === 'connected' && status.connectedAt !== null ? (
+              <ElapsedTime since={status.connectedAt} />
+            ) : (
+              '-'
+            )}
           </Detail>
           {status?.message && (
             <Typography

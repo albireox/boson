@@ -6,7 +6,7 @@ This is a prototype of the next version, which does not use Electron. It include
 
 ## Usage
 
-When it starts, `boson` connects as `guest` to a RabbitMQ broker in `localhost:5672`. To use a different one open the preferences and change the connection, or add a profile and select _Use_. The passwords are stored in the system keychain.
+When it starts, `boson` connects as `guest` to a RabbitMQ broker in `localhost:5672`. To use a different one select its profile in the main window, which can be changed while `boson` is not connected. The profiles are in the preferences, where they can be added or edited, and _Use_ connects with one of them at any time. The passwords are stored in the system keychain.
 
 Each connection has a type of server, RabbitMQ or Tron, and `boson` works in the same way with both. There are profiles for the Tron hubs at APO and LCO, and to use them with a tunnel in `localhost:9877`.
 
