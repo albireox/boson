@@ -8,7 +8,12 @@
 import { Box, Button, Stack, Tooltip, Typography } from '@mui/material';
 import React from 'react';
 import { StatusBadge, type StatusColor } from 'renderer/components';
-import { type FpsState, getFpsCold, getFpsState } from 'renderer/fpsStatus';
+import {
+  type FpsState,
+  getFpsCold,
+  getFpsState,
+  isFpsMoving,
+} from 'renderer/fpsStatus';
 import { getBoolean, getNumber } from 'renderer/keywords';
 import Details, { type FpsData } from './Details';
 import { formatTime } from './format';
@@ -109,6 +114,23 @@ function Overview({ keywords }: { keywords: Keywords }) {
   );
 }
 
+/** Time to receive the positions after a movement, in milliseconds. */
+const POSITIONS_DELAY = 5000;
+
+/** Whether it has been true for some time. */
+function useDelayed(value: boolean, delay: number) {
+  const [isDelayed, setIsDelayed] = React.useState(false);
+  React.useEffect(() => {
+    if (!value) return undefined;
+    const timer = window.setTimeout(() => setIsDelayed(true), delay);
+    return () => {
+      window.clearTimeout(timer);
+      setIsDelayed(false);
+    };
+  }, [value, delay]);
+  return value && isDelayed;
+}
+
 interface PositionersProps {
   data: FpsData;
   onHighlight: (state: PositionerState | null) => void;
@@ -138,7 +160,12 @@ function Positioners({ data, onHighlight, onSelect }: PositionersProps) {
   }, [layout, positioners]);
 
   const date = getLastDate(positioners);
-  const outdated = areOutdated(positioners, keywords['jaeger.move_time']);
+  // While they move the positions cannot be updated.
+  const outdated = useDelayed(
+    !isFpsMoving(keywords['jaeger.fps_status']) &&
+      areOutdated(positioners, keywords['jaeger.move_time']),
+    POSITIONS_DELAY
+  );
 
   return (
     <Section title='Positioners' note={formatTime(date)}>

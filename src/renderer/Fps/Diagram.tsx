@@ -201,6 +201,12 @@ function getStyles(theme: Theme): CSSObject {
       pointerEvents: 'none',
     },
     '& .dimmed': { opacity: 0.2 },
+    // In steps, since smoothly it would draw the 500 robots 60 times per second.
+    '@keyframes fps-moving': { '50%': { opacity: 0.35 } },
+    '& .robots .tone-info': {
+      animation: 'fps-moving 1.4s steps(4) infinite',
+      '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+    },
     '&:not(.dragging) .robots > g': { cursor: 'pointer' },
     '& .robots > g:hover .beta-border': {
       stroke: theme.palette.text.primary,

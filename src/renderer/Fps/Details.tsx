@@ -106,7 +106,7 @@ export default function Details({ item, data }: { item: Item; data: FpsData }) {
           ['Fibres', position && (position.apogee ? 'APOGEE, BOSS' : 'BOSS')],
           ['CAN', positioner?.can],
           ['Firmware', positioner?.firmware],
-          ['Updated', formatTime(positioner?.date)],
+          ['Updated', formatTime(positioner?.positionDate ?? positioner?.date)],
         ]}
       />
     );

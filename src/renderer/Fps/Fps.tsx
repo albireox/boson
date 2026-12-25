@@ -22,6 +22,7 @@ import {
   useKeywords,
   useNow,
   useObservatory,
+  useServerChanges,
   useWindowSize,
 } from 'renderer/hooks';
 import Details, { type FpsData } from './Details';
@@ -30,8 +31,14 @@ import { getGfa } from './gfas';
 import { getPowerTone, IEB_KEYWORDS } from './ieb';
 import { type Item, getPositionerName, parsePositionerName } from './items';
 import { getLayout, type Layout, SEXTANTS } from './layout';
-import { getPositioners, type PositionerState } from './positioners';
+import {
+  areReported,
+  getMovingPositioners,
+  getPositioners,
+  type PositionerState,
+} from './positioners';
 import SidePanel from './SidePanel';
+import useTrajectory from './useTrajectory';
 
 const HEADER_HEIGHT = 50;
 /** The minimum width of the panel. The diagram is square and uses the rest. */
@@ -56,6 +63,7 @@ function useFpsData(layout: Layout): FpsData {
   const keywords: FpsData['keywords'] = useKeywords(KEYWORDS);
   const statuses = useKeywordHistory('jaeger.positioner_status');
   const cameras = useKeywordHistory('fliswarm.status');
+  const trajectory = useTrajectory();
   const exposures = useKeywordHistory('fliswarm.exposure_state');
   const nodes = useKeywordHistory('fliswarm.node');
   // The cameras that stop sending their status.
@@ -68,7 +76,8 @@ function useFpsData(layout: Layout): FpsData {
     'jaeger.manually_disabled': manually,
     'jaeger.permanently_disabled': permanently,
   } = keywords;
-  const positioners = React.useMemo(
+  const isMoving = isFpsMoving(keywords['jaeger.fps_status']);
+  const lastPositioners = React.useMemo(
     () =>
       getPositioners({
         statuses,
@@ -76,8 +85,19 @@ function useFpsData(layout: Layout): FpsData {
         locked,
         lockedBy,
         disabled: [manually, permanently],
+        trajectory,
       }),
-    [statuses, count, locked, lockedBy, manually, permanently]
+    [statuses, count, locked, lockedBy, manually, permanently, trajectory]
+  );
+  const positioners = React.useMemo(
+    () =>
+      isMoving
+        ? getMovingPositioners(
+            lastPositioners,
+            layout.positioners.map(({ id }) => id)
+          )
+        : lastPositioners,
+    [isMoving, lastPositioners, layout]
   );
 
   const gfas = layout.gfas.map(({ id }) =>
@@ -205,7 +225,7 @@ function FpsView({ layout }: { layout: Layout }) {
             }
             onSelect={select}
           />
-          {positioners.size === 0 && (
+          {!isMoving && !areReported(positioners) && (
             <Paper
               variant='outlined'
               sx={{
@@ -263,6 +283,8 @@ function FpsView({ layout }: { layout: Layout }) {
 
 export default function Fps() {
   const observatory = useObservatory();
+  // The positions of other server are not valid.
+  const server = useServerChanges();
   const layout = getLayout(observatory);
 
   return (
@@ -276,7 +298,7 @@ export default function Fps() {
       }}
     >
       {layout ? (
-        <FpsView key={observatory} layout={layout} />
+        <FpsView key={`${observatory} ${server}`} layout={layout} />
       ) : (
         <>
           <BosonHeader>

@@ -9,10 +9,13 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
 import {
   areOutdated,
+  getLastDate,
+  getMovingPositioners,
   getPositioners,
   parsePositioner,
   type PositionerKeywords,
 } from './positioners';
+import type { DatedTrajectory } from './useTrajectory';
 
 function keyword(
   values: unknown[],
@@ -31,6 +34,18 @@ function keyword(
 }
 
 const READY = '0x6100101';
+
+/** The positioners 1 and 2 have moved, and 3 has not. */
+function move(date: number, options: Partial<DatedTrajectory> = {}) {
+  return {
+    succeeded: true,
+    moved: new Set([1, 2]),
+    positions: new Map([1, 2, 3].map((id) => [id, [50, 90 + id] as const])),
+    date,
+    isCopy: false,
+    ...options,
+  };
+}
 
 interface Status {
   alpha?: number;
@@ -184,6 +199,79 @@ describe('positioners', () => {
     expect(getStates({ statuses, locked: keyword([false], 999) })[2]).toBe(
       'collided'
     );
+  });
+
+  it('uses the positions after a movement', () => {
+    const statuses = [
+      status(1, { bits: '0x6100901' }),
+      status(2),
+      status(3, { disabled: true }),
+    ];
+    const get = (trajectory: DatedTrajectory, rest = {}) =>
+      getPositioners({ statuses, disabled: [], trajectory, ...rest });
+
+    const positioners = get(move(2000));
+    expect(positioners.get(1)).toMatchObject({
+      state: 'ready',
+      alpha: 50,
+      beta: 91,
+      flags: [],
+      firmware: '04.01.21',
+    });
+    // It did not move, so its state is the same.
+    expect(positioners.get(3)).toMatchObject({ state: 'disabled', beta: 93 });
+    expect(getLastDate(positioners)).toBe(2000);
+    expect(areOutdated(positioners, keyword([40], 1500))).toBe(false);
+    expect(areOutdated(positioners, keyword([40], 2500))).toBe(true);
+
+    // The status is newer.
+    expect(get(move(900)).get(2)).toMatchObject({ alpha: 10, beta: 170 });
+    // Disabled before and after the movement.
+    const list = (date: number) => ({ disabled: [keyword([2, 3], date)] });
+    expect(get(move(2000), list(1500)).get(2)?.state).toBe('ready');
+    expect(get(move(2000), list(2500)).get(2)?.state).toBe('disabled');
+    // It failed, so only the positions are known.
+    const failed = get(move(2000, { succeeded: false }));
+    expect(failed.get(1)).toMatchObject({ state: 'collided', alpha: 50 });
+  });
+
+  it('uses the positions after a movement without a status', () => {
+    const get = (options: Partial<DatedTrajectory> = {}, rest = {}) =>
+      getStates({ trajectory: move(2000, options), ...rest });
+
+    expect(get()).toEqual({ 1: 'ready', 2: 'ready', 3: 'unknown' });
+    expect(get({}, { disabled: [keyword([3], 1000)] })[3]).toBe('disabled');
+    // The states may have changed before boson connected.
+    expect(get({ isCopy: true })).toEqual({
+      1: 'unknown',
+      2: 'unknown',
+      3: 'unknown',
+    });
+  });
+
+  it('shows those that may be moving', () => {
+    const statuses = [
+      status(1),
+      status(2, { disabled: true }),
+      status(3, { initialised: false }),
+    ];
+    const positioners = getPositioners({ statuses, disabled: [] });
+    const getMoving = (map: typeof positioners) =>
+      [...getMovingPositioners(map, [7, 8]).values()].map(
+        ({ id, state }) => `${id} ${state}`
+      );
+    expect(getMoving(positioners)).toEqual([
+      '1 moving',
+      '2 disabled',
+      '3 notReady',
+    ]);
+    expect(getMoving(new Map())).toEqual(['7 moving', '8 moving']);
+    // Only the list of those that are disabled is known.
+    const disabled = [keyword([7])];
+    expect(getMoving(getPositioners({ statuses: [], disabled }))).toEqual([
+      '7 disabled',
+      '8 moving',
+    ]);
   });
 
   it('knows if they have moved', () => {

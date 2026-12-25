@@ -8,6 +8,7 @@
 import type { Keyword } from 'renderer/api';
 import { getBoolean, getNumber, getString } from 'renderer/keywords';
 import type { Tone } from './tones';
+import type { DatedTrajectory } from './useTrajectory';
 
 export type PositionerState =
   | 'collided'
@@ -45,8 +46,10 @@ export interface Positioner {
   firmware?: string;
   /** The CAN interface and bus. */
   can?: string;
-  /** UNIX time, in milliseconds, of the last status. */
+  /** UNIX time, in milliseconds, when the state was known. */
   date?: number;
+  /** When the position was known, if it is not from the status. */
+  positionDate?: number;
 }
 
 /**
@@ -148,11 +151,39 @@ export interface PositionerKeywords {
   disabled: readonly (Keyword | undefined)[];
   locked?: Keyword;
   lockedBy?: Keyword;
+  /** The last movement, which may be after the last status. */
+  trajectory?: DatedTrajectory | null;
+}
+
+/** Updates the positioners with the result of a movement, if it is newer. */
+function addTrajectory(
+  positioners: Map<number, Positioner>,
+  { positions, moved, succeeded, date, isCopy }: DatedTrajectory
+) {
+  for (const [id, [alpha, beta]] of positions) {
+    const last = positioners.get(id);
+    if ((last?.date ?? 0) >= date) continue;
+
+    const positioner: Positioner = {
+      ...(last ?? { id, flags: [], state: 'unknown' }),
+      alpha,
+      beta,
+      positionDate: date,
+    };
+    // jaeger knows its position, so it is connected.
+    if (positioner.state === 'missing') positioner.state = 'unknown';
+    // Those that move are not disabled, and after it there are no collisions. Something
+    // may have changed if it was before boson connected.
+    if (succeeded && moved.has(id) && !isCopy) {
+      Object.assign(positioner, { state: 'ready', flags: [], date });
+    }
+    positioners.set(id, positioner);
+  }
 }
 
 /** The positioners reported by jaeger, by their ID. */
 export function getPositioners(keywords: PositionerKeywords) {
-  const { statuses, count, disabled, locked, lockedBy } = keywords;
+  const { statuses, count, disabled, locked, lockedBy, trajectory } = keywords;
 
   const positioners = new Map<number, Positioner>();
   for (const status of statuses) {
@@ -170,6 +201,8 @@ export function getPositioners(keywords: PositionerKeywords) {
       }
     }
   }
+
+  if (trajectory) addTrajectory(positioners, trajectory);
 
   // The lists are sent when a positioner is disabled, but not when it is enabled again,
   // so they only matter if there is not a newer status.
@@ -211,8 +244,46 @@ export function getPositioners(keywords: PositionerKeywords) {
 }
 
 /**
- * Whether the positioners have moved after sending their positions. They are only sent
- * when someone asks for them.
+ * Whether jaeger has reported the positioners. If not, there can still be a few of them,
+ * from the lists of those that are disabled.
+ */
+export function areReported(positioners: ReadonlyMap<number, Positioner>) {
+  return [...positioners.values()].some(
+    ({ state, date, positionDate }) =>
+      state === 'missing' || date !== undefined || positionDate !== undefined
+  );
+}
+
+/**
+ * The positioners while the FPS moves. It is not known which ones do, but it cannot be
+ * those that are disabled or have errors.
+ */
+export function getMovingPositioners(
+  positioners: ReadonlyMap<number, Positioner>,
+  /** Those in the diagram, in case that they have not been reported. */
+  ids: readonly number[]
+): ReadonlyMap<number, Positioner> {
+  const all = [...positioners.values()];
+  if (!areReported(positioners)) {
+    const missing = ids.filter((id) => !positioners.has(id));
+    all.push(
+      ...missing.map((id): Positioner => ({ id, state: 'unknown', flags: [] }))
+    );
+  }
+  return new Map(
+    all.map((positioner) => {
+      const canMove = ['ready', 'unknown'].includes(positioner.state);
+      return [
+        positioner.id,
+        canMove ? { ...positioner, state: 'moving' } : positioner,
+      ];
+    })
+  );
+}
+
+/**
+ * Whether the positioners have moved after the last positions that are known, for example
+ * if the movement failed.
  */
 export function areOutdated(
   positioners: ReadonlyMap<number, Positioner>,
@@ -224,10 +295,11 @@ export function areOutdated(
   return last !== undefined && move.date > last;
 }
 
-/** When the positions were sent. */
+/** When the positions were known. */
 export function getLastDate(positioners: ReadonlyMap<number, Positioner>) {
   let last: number | undefined;
-  for (const { date } of positioners.values()) {
+  for (const positioner of positioners.values()) {
+    const date = positioner.positionDate ?? positioner.date;
     if (date !== undefined && date > (last ?? 0)) last = date;
   }
   return last;
