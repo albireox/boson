@@ -15,7 +15,7 @@ export type FilterConfig = Pick<
 >;
 
 /** The level under which each code is shown. */
-function getLevel(code: ReplyCode) {
+export function getLevel(code: ReplyCode) {
   switch (code) {
     case 's':
     case '>':

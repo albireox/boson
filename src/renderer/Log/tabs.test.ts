@@ -6,11 +6,13 @@
  */
 
 import { describe, expect, it } from 'vite-plus/test';
+import type { Reply, ReplyCode } from 'renderer/api';
 import {
   addTab,
   closeTab,
   createTabs,
   getTabLabel,
+  getTabsWithErrors,
   type LogTabs,
   selectNextTab,
   toStoredLog,
@@ -108,5 +110,32 @@ describe('tabs of the log', () => {
     expect(get(['hal', 'tcc'])).toBe('hal, tcc');
     expect(get(['hal', 'tcc', 'boss', 'mcp'])).toBe('hal, tcc +2');
     expect(get(['hal'], 'Night')).toBe('Night');
+  });
+
+  it('finds the tabs with errors', () => {
+    const reply = (code: ReplyCode, sender = 'hal', internal = false) =>
+      ({ id: 1, date: 1, code, sender, internal, text: 'abc' }) as Reply;
+    const tab = (actors: string[], codes = ['i', 'e']) => ({ actors, codes });
+    const { tabs } = createTabs(
+      {
+        ...tab([]),
+        tabs: [tab([]), tab(['hal']), tab(['tcc']), tab([], ['i'])],
+      },
+      {}
+    );
+    const get = (...replies: Reply[]) =>
+      getTabsWithErrors(tabs, replies, false);
+
+    expect(get()).toEqual([]);
+    expect(get(reply('i'), reply('w'), reply(':'))).toEqual([]);
+    expect(get(reply('i'), reply('e'))).toEqual([0, 1]);
+    // Those that failed are also errors.
+    expect(get(reply('f', 'tcc'))).toEqual([0, 2]);
+    expect(get(reply('!', 'tcc'), reply('e'))).toEqual([0, 1, 2]);
+    // It is hidden in the log.
+    expect(get(reply('f', 'hal', true))).toEqual([]);
+    expect(getTabsWithErrors(tabs, [reply('f', 'hal', true)], true)).toEqual([
+      0, 1,
+    ]);
   });
 });

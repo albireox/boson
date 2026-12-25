@@ -5,6 +5,8 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
+import type { Reply } from 'renderer/api';
+import { createFilter, getLevel } from './filter';
 import { defaultLogConfig, type LogConfig } from './LogConfigContext';
 
 export interface LogTab {
@@ -106,6 +108,19 @@ export function updateTab(
     ...state,
     tabs: state.tabs.map((tab) => (tab.id === id ? update(tab) : tab)),
   };
+}
+
+/** The tabs in which a reply that is an error would be shown. */
+export function getTabsWithErrors(
+  tabs: readonly LogTab[],
+  replies: readonly Reply[],
+  showInternal: boolean
+) {
+  const errors = replies.filter((reply) => getLevel(reply.code) === 'e');
+  if (errors.length === 0) return [];
+  return tabs
+    .filter(({ config }) => errors.some(createFilter(config, showInternal)))
+    .map((tab) => tab.id);
 }
 
 /** The number of actors in the label of a tab. */

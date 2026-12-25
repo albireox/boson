@@ -13,7 +13,7 @@ import {
   Tab,
   Tabs,
 } from '@mui/material';
-import { X } from 'lucide-react';
+import { CircleAlert, X } from 'lucide-react';
 import React from 'react';
 import { getTabLabel, type LogTab } from '../tabs';
 
@@ -54,6 +54,8 @@ function Rename({ tab, anchorEl, onRename, onClose }: RenameProps) {
 interface LogTabBarProps {
   tabs: readonly LogTab[];
   selected: number;
+  /** Those that have errors that the user has not seen. */
+  withErrors: ReadonlySet<number>;
   onSelect: (id: number) => void;
   onClose: (id: number) => void;
   onRename: (id: number, name: string | null) => void;
@@ -61,7 +63,8 @@ interface LogTabBarProps {
 
 /** The tabs of the window, if there are several. Double-click on one to rename it. */
 export default function LogTabBar(props: LogTabBarProps) {
-  const { tabs, selected, onSelect, onClose, onRename } = props;
+  const { tabs, selected, withErrors } = props;
+  const { onSelect, onClose, onRename } = props;
   const [renaming, setRenaming] = React.useState<{
     id: number;
     anchorEl: HTMLElement;
@@ -80,24 +83,47 @@ export default function LogTabBar(props: LogTabBarProps) {
       >
         {tabs.map((tab) => {
           const label = getTabLabel(tab);
+          const hasErrors = withErrors.has(tab.id);
+          const actors = Array.from(tab.config.actors).join(', ');
           return (
             <Tab
               key={tab.id}
               value={tab.id}
               // It has a button inside.
               component='div'
-              title={Array.from(tab.config.actors).join(', ') || undefined}
+              title={
+                [actors, hasErrors && 'New errors']
+                  .filter(Boolean)
+                  .join('\n') || undefined
+              }
               label={
                 <Box
                   component='span'
-                  sx={{
-                    maxWidth: 160,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
+                  sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}
                 >
-                  {label}
+                  {hasErrors && (
+                    <Box
+                      component='span'
+                      sx={{ display: 'flex', color: 'error.main' }}
+                    >
+                      <CircleAlert
+                        size={13}
+                        role='img'
+                        aria-label='New errors'
+                      />
+                    </Box>
+                  )}
+                  <Box
+                    component='span'
+                    sx={{
+                      maxWidth: 160,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {label}
+                  </Box>
                 </Box>
               }
               iconPosition='end'

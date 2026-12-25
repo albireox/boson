@@ -50,6 +50,15 @@ export default class ReplyStore {
     this.notify(trim ? null : added);
   }
 
+  /** The replies received after one, by its identifier. */
+  getAfter(id: number) {
+    const count = this.replies.length;
+    let start = count;
+    // They are normally only a few.
+    while (start > 0 && this.replies[start - 1].id > id) start -= 1;
+    return this.replies.slice(start);
+  }
+
   clear() {
     this.replies = [];
     this.notify(null);

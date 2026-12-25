@@ -70,4 +70,13 @@ describe('ReplyStore', () => {
     expect(replies.replies).toEqual([]);
     expect(replies.actors).toEqual(['hal', 'jaeger']);
   });
+
+  it('returns the replies after one', () => {
+    const replies = new ReplyStore(10);
+    expect(replies.getAfter(0)).toEqual([]);
+    replies.add([1, 2, 5].map((id) => makeReply(id)));
+    expect(ids(replies.getAfter(0))).toEqual([1, 2, 5]);
+    expect(ids(replies.getAfter(3))).toEqual([5]);
+    expect(ids(replies.getAfter(5))).toEqual([]);
+  });
 });

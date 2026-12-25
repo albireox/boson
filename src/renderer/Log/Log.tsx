@@ -18,7 +18,7 @@ import LogConfigContext, {
 } from './LogConfigContext';
 import LogHeader from './header/LogHeader';
 import LogTabBar from './header/LogTabBar';
-import { useReceiveReplies } from './replies';
+import { useReceiveReplies, useTabsWithErrors } from './replies';
 import {
   addTab,
   closeTab,
@@ -105,6 +105,8 @@ export default function Log(props: LogProps) {
 
   const { tabs, selected, setState, add } = useTabs(logId);
 
+  const withErrors = useTabsWithErrors({ tabs, selected });
+
   // Of the selected tab.
   const viewportRef = React.useRef<MessageViewportHandle>(null);
 
@@ -143,6 +145,7 @@ export default function Log(props: LogProps) {
         <LogTabBar
           tabs={tabs}
           selected={selected}
+          withErrors={withErrors}
           onSelect={(id) =>
             setState((current) => ({ ...current, selected: id }))
           }
