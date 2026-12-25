@@ -66,7 +66,7 @@
 - The FPS window shows the ID of the configuration next to its status when the robots are configured.
 - A button in the FPS window to go back to all the positioners when one is selected.
 - The tables in the _Signals_ and _Fiducials_ windows have the same style as the others.
-- The windows in the _Tools_, _TCC_, _Instruments_, and _Scripts_ menus are in alphabetical order.
+- The windows in the _Tools_, _TCC_, _Instruments_, and _Scripts_ menus are in alphabetical order, and those that are only for APO are hidden at LCO.
 
 ### 🔧 Fixed
 
@@ -80,7 +80,7 @@
   - With the option to sync the stages in the HAL window, the commands did not use the stages shown.
   - The APOGEE window exposed without moving the dither if the position was not valid. Now it does not expose.
   - The status window did not show the hour angle at LCO.
-- [#44](https://github.com/albireox/boson/pull/44): The status, mirror status, and collimate windows did not show the values of the telescope at LCO.
+- [#44](https://github.com/albireox/boson/pull/44): The status window did not show the values of the telescope at LCO.
 - [#45](https://github.com/albireox/boson/pull/45): The log sometimes hid the last line, or stopped scrolling when it was at the bottom. Now it only stops if the user scrolls up, and sending a command always goes to the bottom.
 - [#53](https://github.com/albireox/boson/pull/53):
   - The boresight offset in Y in the status window was the velocity in X, and some angles were shown with 60 seconds.
@@ -88,6 +88,7 @@
   - With Tron, the APOGEE window did not show the vacuum, LN2, and temperature alarms, or the power of the array.
   - The LN2 pressure in the BOSS monitor window was not visible if it was over 10.5 psi.
   - Many labels and notes were not grey as intended.
+- The BOSS, BOSS monitor, collimate, and mirror status windows are only available at APO, since they did not work, or were mostly empty, at LCO. The APOGEE dome flat is hidden from the HAL window at LCO, where HAL cannot run it.
 - The circle around the positioner that is being searched in a snapshot is centred on it.
 - The menus that open when the pointer is over a button, such as the list of actors in the log window, do not close while moving the pointer to them.
 

@@ -10,7 +10,12 @@ import { useTheme } from '@mui/material/styles';
 import { LineChart } from '@mui/x-charts/LineChart';
 import { Eraser } from 'lucide-react';
 import React from 'react';
-import { BosonHeader, Value, WindowTitle } from 'renderer/components';
+import {
+  BosonHeader,
+  ObservatoryWindow,
+  Value,
+  WindowTitle,
+} from 'renderer/components';
 import { useIsCurrent, useKeywords, useNow } from 'renderer/hooks';
 import { getNumber } from 'renderer/keywords';
 import { getRange, getTimes, resample, TIME_RANGE } from './data';
@@ -167,7 +172,7 @@ function Chart(props: ChartProps) {
 }
 
 /** The temperatures and pressure of the BOSS cameras in the last half an hour. */
-export default function BossMonitor() {
+function BossMonitorView() {
   const keywords = useKeywords([
     'boss.SP1R0CCDTempRead',
     'boss.SP1R0CCDTempNom',
@@ -195,15 +200,7 @@ export default function BossMonitor() {
   });
 
   return (
-    <Box
-      component='main'
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        overflow: 'hidden',
-      }}
-    >
+    <>
       <BosonHeader>
         <WindowTitle sx={{ flexGrow: 1 }}>BOSS monitor</WindowTitle>
         <Typography variant='caption' color='textSecondary' sx={{ pr: 1 }}>
@@ -279,6 +276,15 @@ export default function BossMonitor() {
           ]}
         />
       </Box>
-    </Box>
+    </>
+  );
+}
+
+/** At LCO the spectrograph is controlled by `yao`, which has other keywords. */
+export default function BossMonitor() {
+  return (
+    <ObservatoryWindow title='BOSS monitor' observatory='APO'>
+      <BossMonitorView />
+    </ObservatoryWindow>
   );
 }

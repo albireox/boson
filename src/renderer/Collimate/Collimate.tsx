@@ -7,8 +7,8 @@
 
 import { Box, Chip, Stack } from '@mui/material';
 import React from 'react';
-import { WindowContent } from 'renderer/components';
-import { useObservatory, useTccKeywords } from 'renderer/hooks';
+import { ObservatoryWindow, WindowContent } from 'renderer/components';
+import { useKeywords } from 'renderer/hooks';
 import type { FitsFrameHandle } from 'renderer/FitsFrame';
 import { getAxes, getRotatorPosition } from './values';
 import Controls from './Controls';
@@ -25,9 +25,8 @@ const STATE_COLORS: Record<string, 'warning' | 'error' | undefined> = {
   Halted: 'error',
 };
 
-export default function Collimate() {
-  const observatory = useObservatory();
-  const keywords = useTccKeywords([
+function CollimateView() {
+  const keywords = useKeywords([
     'fliswarm.filename_bundle',
     'tcc.AxisCmdState',
     'tcc.AxePos',
@@ -58,10 +57,7 @@ export default function Collimate() {
   };
 
   return (
-    <Box
-      component='main'
-      sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}
-    >
+    <>
       <Header
         bundle={bundle}
         onZoom={(direction) => forSelected((frame) => frame.zoom(direction))}
@@ -111,15 +107,19 @@ export default function Collimate() {
                 offset={offset}
               />
             </Box>
-            {/* The angles of the cameras are only valid for the telescope at APO. */}
-            <MirrorPlot
-              rotPos={
-                observatory === 'LCO' ? undefined : getRotatorPosition(axePos)
-              }
-            />
+            <MirrorPlot rotPos={getRotatorPosition(axePos)} />
           </Stack>
         </Stack>
       </WindowContent>
-    </Box>
+    </>
+  );
+}
+
+/** The commands, and the angles of the cameras, are those of the telescope at APO. */
+export default function Collimate() {
+  return (
+    <ObservatoryWindow title='Collimate' observatory='APO'>
+      <CollimateView />
+    </ObservatoryWindow>
   );
 }

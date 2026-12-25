@@ -9,7 +9,7 @@ import { Box, Stack } from '@mui/material';
 import React from 'react';
 import { sendCommand } from 'renderer/api';
 import { BosonHeader, WindowContent, WindowTitle } from 'renderer/components';
-import { useIsMacroRunning, useKeyword } from 'renderer/hooks';
+import { useIsMacroRunning, useKeyword, useObservatory } from 'renderer/hooks';
 import { getString } from 'renderer/keywords';
 import ApogeeDomeFlat from './ApogeeDomeFlat';
 import AutoPilot from './AutoPilot';
@@ -22,6 +22,7 @@ import StopExposures from './StopExposures';
 
 export default function Hal() {
   const macro = getAutoPilotMacroName(getString(useKeyword('hal.version')));
+  const observatory = useObservatory();
   const locked = useIsMacroRunning(macro);
 
   React.useEffect(() => {
@@ -44,7 +45,8 @@ export default function Hal() {
           <AutoPilot macro={macro} />
           <GotoField locked={locked} />
           <Expose locked={locked} />
-          <ApogeeDomeFlat locked={locked} />
+          {/* The macro needs the gang connector and the flat field petals of APO. */}
+          {observatory !== 'LCO' && <ApogeeDomeFlat locked={locked} />}
           <Scripts locked={locked} />
         </Stack>
       </WindowContent>

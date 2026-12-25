@@ -54,6 +54,17 @@ const WINDOWS: [&str; 24] = [
     "test_actors",
     "versions",
 ];
+/// The windows that are only useful at APO, which use `ObservatoryWindow` in the front-end.
+const APO_WINDOWS: [&str; 8] = [
+    "boss",
+    "bossmonitor",
+    "collimate",
+    "fiducials",
+    "interlocks",
+    "mcp",
+    "mirrorstatus",
+    "signals",
+];
 /// Used for the windows without a minimum width or height.
 const MIN_SIZE: f64 = 400.0;
 const MAX_LOG_WINDOWS: usize = 100;
@@ -149,6 +160,11 @@ pub fn restore(app: &AppHandle) -> Result<()> {
 
 pub fn exists(name: &str) -> bool {
     WINDOWS.contains(&name)
+}
+
+/// Whether the window is only useful at APO.
+pub fn is_only_apo(name: &str) -> bool {
+    APO_WINDOWS.contains(&name)
 }
 
 /// The key of the default parameters of a window. The log windows share the same ones.
@@ -491,6 +507,14 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    #[test]
+    fn windows_only_for_apo_exist() {
+        for name in APO_WINDOWS {
+            assert!(exists(name), "{name}");
+        }
+        assert!(!is_only_apo(MAIN));
     }
 
     #[test]
