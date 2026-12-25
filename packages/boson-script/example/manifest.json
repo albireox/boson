@@ -1,0 +1,6 @@
+{
+  "apiVersion": 1,
+  "name": "Ping",
+  "actors": ["tcc"],
+  "window": { "width": 520, "height": 560, "minWidth": 440, "minHeight": 440 }
+}

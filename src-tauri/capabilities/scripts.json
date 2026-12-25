@@ -1,0 +1,22 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "scripts",
+  "description": "Permissions for the windows of the external scripts. They cannot send events, since they could be used to pretend that an actor has sent something",
+  "windows": [
+    "script-*"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize",
+    "allow-check-command",
+    "allow-connection-status",
+    "allow-script-info",
+    "allow-send-command",
+    "allow-set-content-height",
+    "allow-sleep",
+    "allow-store-load",
+    "allow-watch-keywords"
+  ]
+}

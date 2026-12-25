@@ -8,6 +8,7 @@
 //! Commands available to the front-end. See `src/renderer/api`.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use anyhow::Context;
 use percent_encoding::percent_decode;
@@ -20,6 +21,7 @@ use tauri_plugin_notification::NotificationExt;
 use crate::connection::{
     Client, CommandResult, ConnectionSettings, ConnectionStatus, Keyword, Reply,
 };
+use crate::scripts::{self, ScriptInfo, Scripts};
 use crate::secrets::Secrets;
 use crate::sounds::{SoundEvent, Sounds};
 use crate::store::Store;
@@ -140,10 +142,16 @@ pub async fn set_password(
 
 #[tauri::command]
 pub async fn send_command(
+    window: WebviewWindow,
     client: State<'_, Client>,
+    scripts: State<'_, Scripts>,
     command: String,
     internal: bool,
 ) -> Result<CommandResult> {
+    let label = window.label();
+    scripts.check_command(label, &client.status().observatory, &command)?;
+    // The log always shows what the scripts do.
+    let internal = internal && !scripts::is_script(label);
     Ok(client.send_command(&command, internal).await?)
 }
 
@@ -267,4 +275,32 @@ pub fn update_status(updates: State<Updates>) -> UpdateStatus {
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> Result<()> {
     Ok(updates::install(&app).await?)
+}
+
+/// The script in this window.
+#[tauri::command]
+pub fn script_info(window: WebviewWindow, scripts: State<Scripts>) -> Result<ScriptInfo> {
+    Ok(scripts.info(window.label())?)
+}
+
+/// Fails if this window cannot send a command. Used in the dry runs of the scripts.
+#[tauri::command]
+pub fn check_command(
+    window: WebviewWindow,
+    client: State<Client>,
+    scripts: State<Scripts>,
+    command: &str,
+) -> Result<()> {
+    Ok(scripts.check_command(
+        window.label(),
+        &client.status().observatory,
+        command,
+    )?)
+}
+
+/// Waits some time, in milliseconds. The timers of the windows that are not visible can be
+/// delayed.
+#[tauri::command]
+pub async fn sleep(duration: u64) {
+    tokio::time::sleep(Duration::from_millis(duration)).await;
 }

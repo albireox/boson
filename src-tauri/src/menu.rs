@@ -10,13 +10,13 @@
 use serde_json::json;
 use tauri::menu::{
     CheckMenuItem, CheckMenuItemBuilder, Menu, MenuBuilder, MenuEvent, MenuItemBuilder,
-    MenuItemKind, Submenu, SubmenuBuilder,
+    MenuItemKind, PredefinedMenuItem, Submenu, SubmenuBuilder,
 };
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::connection::Client;
 use crate::store::Store;
-use crate::{CLEAR_REPLIES_EVENT, commands, updates, windows};
+use crate::{CLEAR_REPLIES_EVENT, commands, scripts, updates, windows};
 
 const PREFERENCES: &str = "preferences";
 const CHECK_UPDATES: &str = "check-updates";
@@ -26,6 +26,7 @@ const MUTED_KEY: &str = "audio.muted";
 const CLEAR_LOGS: &str = "clear-logs";
 const NEW_LOG: &str = "new-log";
 const MAIN_WINDOW: &str = "main-window";
+const SCRIPTS: &str = "scripts";
 const RELOAD: &str = "reload";
 #[cfg(debug_assertions)]
 const DEV_TOOLS: &str = "dev-tools";
@@ -137,7 +138,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .text("bossmonitor", "BOSS monitor")
         .build()?;
 
-    let scripts = SubmenuBuilder::new(app, "Scripts")
+    let scripts = SubmenuBuilder::with_id(app, SCRIPTS, "Scripts")
         .text("versions", "Get versions")
         .text("function_log", "Log function")
         .text("loop_commands", "Loop commands")
@@ -173,6 +174,21 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &window,
         ])
         .build()
+}
+
+/// Adds the external scripts to their menu, after those included in boson.
+pub fn add_scripts(app: &AppHandle, scripts: &[(String, String)]) -> tauri::Result<()> {
+    let menu = app.menu().and_then(|menu| menu.get(SCRIPTS));
+    let Some(menu) = menu.as_ref().and_then(|menu| menu.as_submenu()) else {
+        return Ok(());
+    };
+    if !scripts.is_empty() {
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+    }
+    for (label, name) in scripts {
+        menu.append(&MenuItemBuilder::with_id(label, name).build(app)?)?;
+    }
+    Ok(())
 }
 
 /// Updates the items that depend on the configuration.
@@ -273,7 +289,7 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
             Ok(())
         }
         // The ID of the items that open a window is its name.
-        name if windows::exists(name) => windows::open(app, name),
+        name if windows::exists(name) || scripts::is_script(name) => windows::open(app, name),
         _ => Ok(()),
     };
 

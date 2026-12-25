@@ -103,3 +103,12 @@ export interface CommandResult {
   succeeded: boolean;
   error: string | null;
 }
+
+/** An external script. See `src-tauri/src/scripts/mod.rs`. */
+export interface ScriptInfo {
+  name: string;
+  /** Where it can be used. Empty if it is in all of them. */
+  observatories: string[];
+  /** The address of the code. */
+  url: string;
+}

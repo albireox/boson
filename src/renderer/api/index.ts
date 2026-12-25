@@ -17,6 +17,7 @@ import type {
   ConnectionStatus,
   Keyword,
   Reply,
+  ScriptInfo,
   UpdateStatus,
 } from './types';
 
@@ -248,4 +249,22 @@ export async function addSound(file: File) {
 /** Opens or focuses a window. `log` always opens a new log window. */
 export function openWindow(name: string) {
   invoke('open_window', { name }).catch(console.error);
+}
+
+/** The external script of this window. */
+export function getScriptInfo() {
+  return invoke<ScriptInfo>('script_info');
+}
+
+/** Fails if the external script of this window cannot send a command. */
+export async function checkCommand(command: string) {
+  await invoke('check_command', { command });
+}
+
+/**
+ * Waits some time, in milliseconds. Unlike the timers, it is not delayed if the window is
+ * not visible.
+ */
+export async function sleep(duration: number) {
+  await invoke('sleep', { duration });
 }

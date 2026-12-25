@@ -11,6 +11,7 @@
 //! - [`store`]: persistent configuration.
 //! - `files`: files in the web server of the observatory.
 //! - `secrets`: passwords, kept in the system keychain.
+//! - `scripts`: external scripts, and what they can do.
 //! - `windows` and `menu`: window management.
 //! - `commands`: functions that the front-end can call.
 
@@ -19,6 +20,7 @@ pub mod connection;
 mod files;
 mod fit;
 mod menu;
+mod scripts;
 mod secrets;
 mod sounds;
 pub mod store;
@@ -31,6 +33,7 @@ use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
 use crate::connection::{Client, ConnectionState, Event};
+use crate::scripts::Scripts;
 use crate::secrets::Secrets;
 use crate::sounds::Sounds;
 use crate::store::Store;
@@ -57,6 +60,9 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_notification::init())
+        .register_uri_scheme_protocol(scripts::PROTOCOL, |context, request| {
+            scripts::serve(&context, request.uri().path())
+        })
         .menu(menu::build)
         .on_menu_event(menu::handle_event)
         .invoke_handler(tauri::generate_handler![
@@ -83,6 +89,9 @@ pub fn run() {
             commands::add_sound,
             commands::update_status,
             commands::install_update,
+            commands::script_info,
+            commands::check_command,
+            commands::sleep,
         ])
         .setup(|app| Ok(setup(app.handle())?))
         .build(tauri::generate_context!())
@@ -155,6 +164,9 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
         }
     });
 
+    let scripts = Scripts::new(config_dir.join("scripts"));
+    menu::add_scripts(app, &scripts.list())?;
+    app.manage(scripts);
     app.manage(store);
     app.manage(sounds);
     app.manage(client);

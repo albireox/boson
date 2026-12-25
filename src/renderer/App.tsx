@@ -40,6 +40,8 @@ const WINDOWS: Record<string, React.ComponentType> = {
   versions: React.lazy(() => import('./Versions')),
 };
 
+const ExternalScript = React.lazy(() => import('./ExternalScript'));
+
 /** The contents of the window, which depend on its label. */
 function View() {
   const { label } = getCurrentWindow();
@@ -49,7 +51,8 @@ function View() {
     return <Log logId={parseInt(label.slice(3), 10)} />;
   }
 
-  const Window = WINDOWS[label];
+  // Those of the external scripts are script-<id>.
+  const Window = label.startsWith('script-') ? ExternalScript : WINDOWS[label];
   return (
     <React.Suspense fallback={null}>
       <Window />

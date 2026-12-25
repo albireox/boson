@@ -25,13 +25,14 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `src/updates.rs` — Updates of the application, from the GitHub releases.
   - `src/secrets.rs` — Passwords, stored in the system keychain.
   - `src/windows.rs`, `src/menu.rs` — Window management and the application menu.
+  - `src/scripts/` — The external scripts. `mod.rs` finds them and serves their files, and `policy.rs` decides which commands they can send.
   - `src/fit.rs` — The height of the windows that follow the size of their contents.
   - `sounds/` — The sound files included in the application.
   - `tests/broker.rs` — Tests of the client against a RabbitMQ broker.
   - `tests/tron.rs` — Tests of the client against a simulated Tron hub.
   - `.cargo/config.toml`, `scripts/sign-and-run.sh` — Sign the development application in macOS, if `BOSON_SIGNING_IDENTITY` is set, so that the keychain does not ask for permission after each change. Do not write the name of a certificate in the repository.
   - `tauri.release.conf.json` — Changes to the configuration for the releases, which need the key that signs the updates.
-  - `tauri.conf.json`, `capabilities/` — Tauri configuration, including the content security policy, and the permissions of the windows.
+  - `tauri.conf.json`, `capabilities/` — Tauri configuration, including the content security policy, and the permissions of the windows. `capabilities/scripts.json` has those of the external scripts, and `default.json` those of the rest.
 - `src/renderer/` — The front-end.
   - `api/` — The only interface with the back-end.
     - `keywords.ts` — The keywords used in the window.
@@ -40,12 +41,14 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `Fps/layouts/` — The positions of the robots, fiducials, and GFAs at each observatory. Do not edit them: use `scripts/create-fps-layouts.mjs`.
   - `plc/` — The interlocks at APO, used by the interlocks, signals, and MCP windows. `logic.json` has the signals and their logic. Do not edit it: use `scripts/create-interlocks.mjs`. `evaluate.ts` calculates the state of the interlocks, in which a signal can also be unknown, and what prevents something.
   - `tcc/` — The values of the keywords of the TCC, and the conversions of coordinates and times, used by the status and slew windows.
+  - `ExternalScript/` — The window of an external script. `loadScript.ts` loads its code, and `ScriptRunner.ts` runs it.
   - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
   - `LogFunction/`, `LoopCommands/`, `TestActors/`, `Versions/` — The windows in the _Scripts_ menu, based on scripts of STUI. `LogFunction/EventTracker.ts` finds the events in the replies, and `LoopCommands/LoopRunner.ts` sends the commands of a loop.
   - `keywords.ts` — Functions to read the values of the keywords.
   - `panZoom.ts` — The part that is visible of something that can be zoomed and moved with the mouse, with `hooks/usePanZoom.ts`. Used by the FPS and snapshots windows. The FITS images have their own in `fits-viewer`.
   - `theme/` — The style of the application. `colors.ts` has the colours for each mode, and `theme.ts` the MUI theme.
   - `components/`, `hooks/` — Shared components and hooks.
+- `packages/boson-script/` — The interface for the external scripts, and an example. See its `README.md`.
 - `packages/fits-viewer/` — Library to read and show FITS images. See its `README.md`.
 - `resources/` — The sources of the icons (`icon.svg`, and `icon-small.svg` for 16 and 32 pixels) and of the background of the DMG. The images created from them are in `src-tauri/icons/`, `public/icon.png`, and `DMGBackground.png`. The previous icons are in `legacy/`.
 - `scripts/create-fps-layouts.mjs` — Creates the layouts of the FPS window from a copy of [fps_calibrations](https://github.com/sdss/fps_calibrations). Run it when robots are replaced, since their IDs change.
@@ -79,6 +82,8 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Never install an update, or restart the application, unless the user asks for it. Do not change the public key of the updates or the identifier of the application, since the existing installations could not be updated.
 - Do not block the event loop. The keychain can block, so use `spawn_blocking`.
 - Report the errors that the user can solve with a message that they can understand (for example, `tcc is not connected`). Use `log` for everything else, and never log passwords.
+- To add a function for the front-end, add it also in `build.rs` and `capabilities/default.json`. Add it to `capabilities/scripts.json` only if the external scripts need it and it cannot be used to bypass their limits.
+- The external scripts cannot move the telescope or the robots, or take the semaphore of the MCP, even by asking other actor. They can get the status of the robots and stop them. Do not add a permission to `GRANTED`, in `scripts/policy.rs`, unless the user asks for it. For the actors that can do it, the policy has the commands that are allowed, and not those that are forbidden. Check them against the parsers of the actors. When adding an actor to `defaults.json` check also what it can move.
 - Use `anyhow` for errors. `unsafe` code is forbidden.
 - Passwords go only in the keychain, never in the configuration. The front-end can set them but not read them.
 
@@ -97,7 +102,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - The style is defined in the MUI theme, not in the windows or in CSS files. To change how a type of component looks edit `theme/theme.ts`, and use `sx` only for the layout. Do not write colours or font names outside `theme/`: use the ones in the theme (for example, `text.secondary` or `fontFamilyMono`), so that both the light and dark modes work.
 - Use `@mui/x-charts` for the plots, and `Table` from MUI for the tables. Do not use libraries that need a license.
 - The content security policy does not allow external resources, `eval`, or WebAssembly. Files in `public` or loaded in other ways must be part of the application.
-- To add a window, add its name in `windows.rs`, `menu.rs`, and `App.tsx`, and its size in `defaults.json`.
+- To add a window, add its name in `windows.rs`, `menu.rs`, `App.tsx`, and `capabilities/default.json`, and its size in `defaults.json`.
 - The windows in the _Tools_, _TCC_, _Instruments_, and _Scripts_ menus are in alphabetical order, ignoring the case. _New log window_ is an action, so it goes first in _Tools_, before a separator.
 - When designing a new window, or changing the contents of one, evaluate its minimum and maximum sizes, and do not copy them from another window. Try it with realistic data (long values, full tables, and both observatories) at the smallest size, where nothing can be cut or overlap, and at the largest, where there cannot be empty space. Set `minWidth`, `minHeight`, and, if needed, `maxWidth` in `defaults.json`, and mention the sizes chosen, and why, in the final response.
 - A window cannot have empty space around its contents. If they have a height of their own put them in `WindowContent`, which sets the maximum height of the window, and set `maxWidth` in `defaults.json`. The `minWidth` must be enough to show them without cutting them. The maximum size does not apply to those that can use all the space, such as the log and the plots.
@@ -110,6 +115,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Prefer the existing components in `components/` to new ones. The icons are from `lucide-react`, and the buttons that only have an icon need a label (see `HeaderIconButton`).
 - Check the changes in the interface in both modes, and with the minimum size of the window.
 - Put the logic that does not depend on React in its own module so that it can be tested, as in `Log/filter.ts`.
+- The external scripts depend on `packages/boson-script/index.d.ts`. A change that is not compatible with the existing scripts needs a new `API_VERSION` in `scripts/mod.rs`.
 - `packages/fits-viewer` must work outside boson: it cannot import anything from `src`, or depend on React, MUI, or Tauri. It must also be small, so discuss it with the user before adding dependencies.
 - The windows that are only for one observatory use `ObservatoryWindow`, which says so in the other one, and are hidden from the side bar of the main window (`Main/Drawer.tsx`) and, with `APO_WINDOWS` in `windows.rs`, from the menu.
 - The MCP window only controls the lamps, the petals, and the acknowledgement of a restart. Do not add commands that move the axes, brakes, or counterweights, or that take the semaphore, unless the user asks for it.
