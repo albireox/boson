@@ -49,7 +49,7 @@ const Bubble = React.memo(function Bubble({
         }}
       >
         {first && (
-          <Typography variant='caption' color='text.secondary' sx={{ px: 0.5 }}>
+          <Typography variant='caption' color='textSecondary' sx={{ px: 0.5 }}>
             {author}
           </Typography>
         )}
@@ -96,10 +96,7 @@ export default function MessageList({ messages }: { messages: Message[] }) {
       {/* Keeps the first messages at the top when there are only a few. */}
       <Box sx={{ mb: 'auto' }}>
         {grouped.length === 0 && (
-          <Typography
-            color='text.secondary'
-            sx={{ textAlign: 'center', py: 3 }}
-          >
+          <Typography color='textSecondary' sx={{ textAlign: 'center', py: 3 }}>
             No messages yet
           </Typography>
         )}

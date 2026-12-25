@@ -34,6 +34,12 @@
   - The slews also have a sound when they finish at LCO, and the offsets, including those of the guider, do not have one.
   - The alerts only have a sound when they start or their severity changes, but not when they end or are acknowledged. They also have it if only the errors are enabled.
   - The files are added and selected in the preferences. The files added in previous versions are not imported.
+- [#53](https://github.com/albireox/boson/pull/53): The telescope status, APOGEE, BOSS, BOSS monitor, and alerts windows have the same style as the others, and more information:
+  - Telescope status: the UTC time, the instrument, and the progress of the slews.
+  - APOGEE: the progress of the exposure and the time remaining.
+  - BOSS: the temperatures, pressures, and humidity of the spectrograph, and which ones are out of range.
+  - BOSS monitor: the last values, and the times in UTC.
+  - Alerts: the severity, when they started, and who acknowledged or disabled them. A button asks for the current alerts.
 
 ### 🔧 Fixed
 
@@ -49,6 +55,12 @@
   - The status window did not show the hour angle at LCO.
 - [#44](https://github.com/albireox/boson/pull/44): The status, mirror status, and collimate windows did not show the values of the telescope at LCO.
 - [#45](https://github.com/albireox/boson/pull/45): The log sometimes hid the last line, or stopped scrolling when it was at the bottom. Now it only stops if the user scrolls up, and sending a command always goes to the bottom.
+- [#53](https://github.com/albireox/boson/pull/53):
+  - The boresight offset in Y in the status window was the velocity in X, and some angles were shown with 60 seconds.
+  - The status window did not show the controllers that do not respond, and restarted the progress of a slew when it was opened.
+  - With Tron, the APOGEE window did not show the vacuum, LN2, and temperature alarms, or the power of the array.
+  - The LN2 pressure in the BOSS monitor window was not visible if it was over 10.5 psi.
+  - Many labels and notes were not grey as intended.
 - The menus that open when the pointer is over a button, such as the list of actors in the log window, do not close while moving the pointer to them.
 
 ### ⚙️ Engineering

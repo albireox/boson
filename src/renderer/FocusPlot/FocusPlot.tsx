@@ -64,7 +64,7 @@ export default function FocusPlot() {
       </BosonHeader>
       <Typography
         variant='caption'
-        color='text.secondary'
+        color='textSecondary'
         sx={{ px: 2, pt: 1, textAlign: 'right' }}
       >
         {fit?.offset === undefined

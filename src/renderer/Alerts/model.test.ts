@@ -16,6 +16,7 @@ import {
   getEnableCommand,
   getInstrumentNames,
   parseRules,
+  parseValue,
   sortAlerts,
   updateAlerts,
 } from './model';
@@ -46,6 +47,36 @@ describe('updateAlerts', () => {
     });
     // The time does not change if nothing else does.
     expect(updateAlerts(alerts, alert(values, 9))).toBe(alerts);
+  });
+
+  it('gets when it was triggered', () => {
+    const time = Date.UTC(2026, 11, 24, 6, 20, 1);
+    expect(parseValue('at 2026-12-24 06:20:01 UT found T-Bar')).toEqual({
+      value: 'T-Bar',
+      time,
+    });
+    expect(parseValue('at 2026-12-24 06:20:01; last seen 543 sec ago')).toEqual(
+      { value: 'last seen 543 sec ago', time }
+    );
+    expect(parseValue('at None UT found 1')).toEqual({
+      value: 'at None UT found 1',
+    });
+
+    const triggered = (text: string) => [
+      'a.b',
+      'warn',
+      `at 2026-12-24 ${text} UT found 1`,
+      'enabled',
+      'noack',
+      -1,
+    ];
+    let alerts = updateAlerts({}, alert(triggered('06:20:01'), 5));
+    expect(alerts['a.b']).toMatchObject({ value: '1', timestamp: time });
+    alerts = updateAlerts(alerts, alert(triggered('06:20:03'), 9));
+    expect(alerts['a.b'].timestamp).toBe(time + 2000);
+
+    const copy = { ...alert(values, 5), isCopy: true };
+    expect(updateAlerts({}, copy)['a.b'].timestamp).toBe(0);
   });
 
   it('removes the alerts that are over', () => {
@@ -111,10 +142,10 @@ describe('commands', () => {
     );
     expect(rules.map((r) => getClearRuleCommand(r).command)).toEqual([
       'alerts instrumentState instrument=boss up',
-      'alerts enable id=a.b severity=warn',
       'alerts enable id=c.d severity=critical',
+      'alerts enable id=a.b severity=warn',
     ]);
-    expect(rules[1]).toMatchObject({ issuer: 'APO.Jose' });
+    expect(rules[2]).toMatchObject({ issuer: 'APO.Jose' });
   });
 
   it('parses rules split in several values', () => {

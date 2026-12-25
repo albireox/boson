@@ -8,6 +8,9 @@
 import type { Keyword } from 'renderer/api';
 import { getString, getStrings } from 'renderer/keywords';
 
+/** Makes the actor send all the alerts. Tron does not remember their details. */
+export const STATUS_COMMAND = 'alerts status';
+
 /** Most severe first. */
 export const SEVERITIES = [
   'critical',
@@ -26,8 +29,10 @@ export interface Alert {
   isEnabled: boolean;
   isAcknowledged: boolean;
   acknowledger: string | null;
-  /** UNIX time, in milliseconds, of the last change. Zero if not known. */
+  /** UNIX time, in milliseconds, when it was triggered. Zero if not known. */
   timestamp: number;
+  /** Whether the time is the one in the alert. */
+  hasTime: boolean;
 }
 
 export type Alerts = Readonly<Record<string, Alert>>;
@@ -64,6 +69,22 @@ function createUnknownAlert(alertId: string): Alert {
     isAcknowledged: false,
     acknowledger: null,
     timestamp: 0,
+    hasTime: false,
+  };
+}
+
+/**
+ * The time and the value are in the same text (see `keywordFmt` in `alerts_main.py` of
+ * twistedAlertsActor), such as `at 2026-12-24 10:00:00 UT found 1`.
+ */
+export function parseValue(text: string) {
+  const match = /^at (\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)(?: UT found|;)\s*/.exec(
+    text
+  );
+  if (!match) return { value: text };
+  return {
+    value: text.slice(match[0].length),
+    time: Date.parse(`${match[1]}T${match[2]}Z`),
   };
 }
 
@@ -74,14 +95,17 @@ function parseAlert(keyword: Keyword): Alert | null {
   );
   if (keyword.values.length < 6 || !alertId || !severity) return null;
 
+  const parsed = parseValue(value ?? '?');
   return {
     alertId,
     severity: severity.toLowerCase(),
-    value: value ?? '?',
+    value: parsed.value,
     isEnabled: enabled?.toLowerCase() === 'enabled',
     isAcknowledged: ack?.toLowerCase() === 'ack',
     acknowledger: getString(keyword, 5) ?? null,
-    timestamp: keyword.date,
+    // It is not known when a copy was sent.
+    timestamp: parsed.time ?? (keyword.isCopy ? 0 : keyword.date),
+    hasTime: parsed.time !== undefined,
   };
 }
 
@@ -89,6 +113,8 @@ function isSame(a: Alert, b: Alert) {
   return (
     a.severity === b.severity &&
     a.value === b.value &&
+    // Only if the alert says it, since otherwise it is when it was received.
+    (a.timestamp === b.timestamp || !b.hasTime) &&
     a.isEnabled === b.isEnabled &&
     a.isAcknowledged === b.isAcknowledged &&
     a.acknowledger === b.acknowledger
@@ -115,12 +141,14 @@ export function updateAlerts(alerts: Alerts, keyword: Keyword): Alerts {
   return next;
 }
 
+function getSeverityOrder(severity: string) {
+  const index = SEVERITIES.indexOf(severity);
+  return index < 0 ? SEVERITIES.length : index;
+}
+
 /** By severity, then oldest first. */
 export function sortAlerts(alerts: Alerts) {
-  const order = (alert: Alert) => {
-    const index = SEVERITIES.indexOf(alert.severity);
-    return index < 0 ? SEVERITIES.length : index;
-  };
+  const order = (alert: Alert) => getSeverityOrder(alert.severity);
   return Object.values(alerts).sort(
     (a, b) =>
       order(a) - order(b) ||
@@ -186,7 +214,7 @@ export function parseRules(
     ...instruments,
     ...[...rules.values()].sort(
       (a, b) =>
-        b.severity.localeCompare(a.severity) ||
+        getSeverityOrder(a.severity) - getSeverityOrder(b.severity) ||
         a.alertId.localeCompare(b.alertId)
     ),
   ];

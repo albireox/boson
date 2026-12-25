@@ -10,13 +10,19 @@ import {
   Button,
   IconButton,
   MenuItem,
+  Stack,
   TextField,
   Tooltip,
 } from '@mui/material';
 import { X } from 'lucide-react';
 import React from 'react';
 import { sendCommand } from 'renderer/api';
-import { WindowContent } from 'renderer/components';
+import {
+  getValueColor,
+  Panel,
+  Value,
+  WindowContent,
+} from 'renderer/components';
 import { useIsCurrent, useKeywordListener, useKeywords } from 'renderer/hooks';
 import { STOP_EXPOSURE } from '../commands';
 import {
@@ -34,8 +40,6 @@ import { runSequence } from '../sequence';
 import { isApogeeExposing } from '../status';
 import useDeviceCommand from '../useDeviceCommand';
 import { toNumber } from '../values';
-import Row from './Row';
-import Value, { getValueColor } from './Value';
 
 const STOP_MESSAGES = {
   running: 'stop running',
@@ -108,8 +112,8 @@ export default function Exposure(props: ExposureProps) {
   const estimate = !validReads
     ? ''
     : timePerRead === null
-      ? '? sec'
-      : `${Math.round(Number(options.reads) * timePerRead)} sec`;
+      ? '? s'
+      : `${Math.round(Number(options.reads) * timePerRead)} s`;
 
   const expose = async () => {
     if (running.current) return;
@@ -149,25 +153,29 @@ export default function Exposure(props: ExposureProps) {
 
   return (
     <>
-      <WindowContent sx={{ px: 2, py: 1 }}>
-        {children}
+      <WindowContent sx={{ px: 2, py: 1.5 }}>
+        <Stack spacing={1.5}>
+          {children}
 
-        <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
-          <Row label='Dither'>
-            <TextField
-              select
-              value={options.dither}
-              onChange={(event) => setOption('dither', event.target.value)}
-              slotProps={{ htmlInput: { 'aria-label': 'Dither' } }}
-              sx={[{ width: 170 }, inputColor('dither', isCurrent(position))]}
-            >
-              <MenuItem value='A'>{namedLabel('A', 0)}</MenuItem>
-              <MenuItem value='B'>{namedLabel('B', 1)}</MenuItem>
-              <MenuItem value='Any'>Any</MenuItem>
-            </TextField>
-            {options.dither === 'Any' && (
-              <>
+          <Panel title='New exposure'>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
+              <TextField
+                select
+                label='Dither'
+                value={options.dither}
+                onChange={(event) => setOption('dither', event.target.value)}
+                sx={[
+                  { flex: '2 1 170px' },
+                  inputColor('dither', isCurrent(position)),
+                ]}
+              >
+                <MenuItem value='A'>{namedLabel('A', 0)}</MenuItem>
+                <MenuItem value='B'>{namedLabel('B', 1)}</MenuItem>
+                <MenuItem value='Any'>Any</MenuItem>
+              </TextField>
+              {options.dither === 'Any' && (
                 <TextField
+                  label='Position (pixels)'
                   value={options.position}
                   error={!isValidPosition(options.position, range)}
                   onChange={(event) =>
@@ -185,53 +193,62 @@ export default function Exposure(props: ExposureProps) {
                     },
                   }}
                   sx={[
-                    { width: 80 },
+                    { flex: '1 1 120px' },
                     inputColor('position', isCurrent(position)),
                   ]}
                 />
-                <Value current>pixels</Value>
-              </>
-            )}
-          </Row>
-          <Row label='Exp type'>
-            <TextField
-              select
-              value={options.type}
-              onChange={(event) => setOption('type', event.target.value)}
-              slotProps={{ htmlInput: { 'aria-label': 'Exposure type' } }}
-              sx={[{ width: 170 }, inputColor('type', isCurrent(exposure))]}
-            >
-              {types.map((type) => (
-                <MenuItem key={type} value={type}>
-                  {type}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Row>
-          <Row label='Num reads'>
-            <TextField
-              value={options.reads}
-              error={!validReads}
-              onChange={(event) => setOption('reads', event.target.value)}
-              slotProps={{
-                htmlInput: {
-                  'aria-label': 'Number of reads',
-                  inputMode: 'numeric',
-                },
-              }}
-              sx={[{ width: 80 }, inputColor('reads', isCurrent(exposure))]}
-            />
-            <Value current={isCurrent(readTime)}>{estimate}</Value>
-          </Row>
-          <Row label='Comment'>
-            <TextField
-              fullWidth
-              value={comment}
-              onChange={(event) => setComment(event.target.value)}
-              slotProps={{ htmlInput: { 'aria-label': 'Comment' } }}
-            />
-          </Row>
-        </Box>
+              )}
+              <TextField
+                select
+                label='Type'
+                value={options.type}
+                onChange={(event) => setOption('type', event.target.value)}
+                sx={[
+                  { flex: '2 1 130px' },
+                  inputColor('type', isCurrent(exposure)),
+                ]}
+              >
+                {types.map((type) => (
+                  <MenuItem key={type} value={type}>
+                    {type}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                label='Reads'
+                value={options.reads}
+                error={!validReads}
+                onChange={(event) => setOption('reads', event.target.value)}
+                slotProps={{
+                  htmlInput: {
+                    'aria-label': 'Number of reads',
+                    inputMode: 'numeric',
+                  },
+                  input: {
+                    endAdornment: (
+                      <Value
+                        current={isCurrent(readTime)}
+                        sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+                      >
+                        {estimate}
+                      </Value>
+                    ),
+                  },
+                }}
+                sx={[
+                  { flex: '1 1 140px' },
+                  inputColor('reads', isCurrent(exposure)),
+                ]}
+              />
+              <TextField
+                label='Comment'
+                value={comment}
+                onChange={(event) => setComment(event.target.value)}
+                sx={{ flex: '1 1 100%' }}
+              />
+            </Box>
+          </Panel>
+        </Stack>
       </WindowContent>
 
       <Box
@@ -269,6 +286,7 @@ export default function Exposure(props: ExposureProps) {
           Expose
         </Button>
         <Button
+          color={exposing ? 'error' : 'primary'}
           disabled={!exposing || stop.isRunning}
           onClick={() => void stop.run(STOP_EXPOSURE, STOP_MESSAGES)}
         >

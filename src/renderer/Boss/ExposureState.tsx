@@ -5,13 +5,17 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, LinearProgress, Typography } from '@mui/material';
-import { useIsCurrent, useKeyword, useNow } from 'renderer/hooks';
+import { LinearProgress } from '@mui/material';
+import { Field, Panel, Value } from 'renderer/components';
+import { useIsCurrent, useKeywords, useNow } from 'renderer/hooks';
+import { getString } from 'renderer/keywords';
 import { getExposureProgress } from './status';
 
 export default function ExposureState() {
-  const keyword = useKeyword('boss.exposureState');
+  const keywords = useKeywords(['boss.exposureState', 'boss.exposureId']);
+  const keyword = keywords['boss.exposureState'];
   const current = useIsCurrent()(keyword);
+  const exposureId = getString(keywords['boss.exposureId']);
 
   const counting = getExposureProgress(keyword?.values, 0).counting;
   const now = useNow(counting ? 100 : null);
@@ -21,38 +25,23 @@ export default function ExposureState() {
   );
 
   return (
-    <Box
-      sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minHeight: 24 }}
-    >
-      <Typography
-        variant='body2'
+    <Panel title='Exposure' note={exposureId && `Last: ${exposureId}`}>
+      <Field label='Status'>
+        <Value current={current} severity={paused ? 'warning' : 'normal'}>
+          {label}
+          {timed && `, ${remaining.toFixed(1)} s remaining`}
+        </Value>
+      </Field>
+      {/* Always in the window, so that its height does not change. */}
+      <LinearProgress
+        variant='determinate'
+        aria-label='Exposure progress'
+        value={timed ? percent : 0}
         sx={{
-          fontFamily: 'fontFamilyMono',
-          color: !current
-            ? 'text.disabled'
-            : paused
-              ? 'warning.main'
-              : 'text.primary',
+          mt: 0.75,
+          '& .MuiLinearProgress-bar': { transition: 'none' },
         }}
-      >
-        {label}
-      </Typography>
-      {timed && (
-        <>
-          <LinearProgress
-            variant='determinate'
-            aria-label='Exposure progress'
-            value={percent}
-            sx={{
-              flexGrow: 1,
-              '& .MuiLinearProgress-bar': { transition: 'none' },
-            }}
-          />
-          <Typography variant='caption' color='text.secondary' noWrap>
-            {remaining.toFixed(1)} sec
-          </Typography>
-        </>
-      )}
-    </Box>
+      />
+    </Panel>
   );
 }

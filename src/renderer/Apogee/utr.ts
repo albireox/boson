@@ -48,3 +48,28 @@ export function utrReducer(state: UtrState, keyword: Keyword): UtrState {
     read: { state: toText(values[1]), readNum, nReads, keyword },
   };
 }
+
+/** How far the exposure has gone, and the time that it needs to finish, in seconds. */
+export function getExposureProgress(
+  read: UtrState['read'],
+  readTime: number,
+  /** The time since the current read started, if it is reading. */
+  elapsed: number
+) {
+  if (!read || read.nReads <= 0) return { percent: 0, remaining: 0 };
+
+  const isReading = read.state.toLowerCase() === 'reading';
+  const progress = isReading && readTime > 0 ? elapsed / readTime : 0;
+  const done = isReading ? read.readNum - 1 + progress : read.readNum;
+  const left = Math.max(0, read.nReads - done);
+  return {
+    percent: Math.max(0, Math.min(100, (done / read.nReads) * 100)),
+    remaining: left * Math.max(0, readTime),
+  };
+}
+
+/** `m:ss` */
+export function formatDuration(seconds: number) {
+  const total = Math.ceil(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}

@@ -160,7 +160,7 @@ function SnapshotsView({ connected }: { connected: boolean }) {
             searchText={searchText}
           />
         ) : (
-          <Typography color='text.secondary' sx={{ p: 3, textAlign: 'center' }}>
+          <Typography color='textSecondary' sx={{ p: 3, textAlign: 'center' }}>
             No snapshots yet
           </Typography>
         )}

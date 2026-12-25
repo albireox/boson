@@ -5,95 +5,116 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, LinearProgress, Typography } from '@mui/material';
-import React from 'react';
+import { Box } from '@mui/material';
 import type { Keyword } from 'renderer/api';
+import { Field, Panel, Value } from 'renderer/components';
 import { useNow, useObservatory } from 'renderer/hooks';
-import { LONGITUDES, lmst, toShortHms, toSjd, toTai } from './convert';
-import {
-  getNetPosition,
-  getPointing,
-  getSlew,
-  getSlewProgress,
-} from './values';
-import { Field, Section } from './Section';
+import { LONGITUDES, lmst, toShortHms, toSjd, toTai, toUtc } from './convert';
+import { getNetPosition, getPointing, NA } from './values';
 
 interface Props {
   keywords: Record<string, Keyword | undefined>;
+  /** Whether the values are reliable. */
+  current: boolean;
 }
 
-export function NetPosition({ keywords }: Props) {
-  const position = getNetPosition(keywords);
+interface ItemProps {
+  label: string;
+  value: string;
+  unit?: string;
+  current?: boolean;
+}
 
+function Item({ label, value, unit, current }: ItemProps) {
   return (
-    <Section title='Net position'>
-      <Field label='Name' value={position.name} />
-      <Field
-        label={position.labels[0]}
-        value={position.pos1}
-        unit={position.pos1Unit}
-      />
-      <Field label={position.labels[1]} value={position.pos2} unit={`°'"`} />
-      <Field label='Coord. system' value={position.system} />
-      <Field
-        label='Rot'
-        value={position.rotator}
-        unit={`° ${position.rotatorType}`}
-      />
-    </Section>
+    <Field label={label}>
+      <Value current={current}>
+        {value}
+        {unit && value !== NA && (
+          <Box component='span' sx={{ color: 'text.secondary' }}>
+            {` ${unit}`}
+          </Box>
+        )}
+      </Value>
+    </Field>
   );
 }
 
-export function Pointing({ keywords }: Props) {
+export function NetPosition({ keywords, current }: Props) {
+  const position = getNetPosition(keywords);
+
+  return (
+    <Panel title='Net position'>
+      <Item label='Name' value={position.name} current={current} />
+      <Item
+        label={position.labels[0]}
+        value={position.pos1}
+        unit={position.pos1Unit}
+        current={current}
+      />
+      <Item
+        label={position.labels[1]}
+        value={position.pos2}
+        unit={`°'"`}
+        current={current}
+      />
+      <Item label='Coord. system' value={position.system} current={current} />
+      <Item
+        label='Rot'
+        value={position.rotator}
+        unit={`° ${position.rotatorType}`.trim()}
+        current={current}
+      />
+    </Panel>
+  );
+}
+
+export function Pointing({ keywords, current }: Props) {
   const observatory = useObservatory();
   const seconds = useNow(1000) / 1000;
   const pointing = getPointing(keywords, observatory);
   const longitude = observatory === 'LCO' ? LONGITUDES.LCO : LONGITUDES.APO;
 
-  return (
-    <Section title='Pointing and time' columns={2}>
-      <Field label='HA' value={pointing.hourAngle} unit='hms' />
-      <Field
-        label='LMST'
-        value={toShortHms(lmst(seconds, longitude))}
-        unit='hms'
-      />
-      <Field label='Airmass' value={pointing.airmass} />
-      <Field label='TAI' value={toTai(seconds)} />
-      <Field label='ZD' value={pointing.zenithDistance} unit='°' />
-      <Field label='SJD' value={toSjd(seconds)} unit='days' />
-      <Field label='Focus' value={pointing.focus} unit='μm' />
-      <Field label='Scale' value={pointing.scale} unit='1e6' />
-    </Section>
-  );
-}
-
-function SlewBar({ duration }: { duration: number }) {
-  // Mounted when the slew starts.
-  const [start] = React.useState(() => Date.now());
-  const now = useNow(100);
-  const { percent, remaining } = getSlewProgress(
-    (now - start) / 1000,
-    duration
-  );
+  // From the telescope and from the clock.
+  const telescope: ItemProps[] = [
+    { label: 'HA', value: pointing.hourAngle, unit: 'hms' },
+    { label: 'Airmass', value: pointing.airmass },
+    { label: 'ZD', value: pointing.zenithDistance, unit: '°' },
+    { label: 'Focus', value: pointing.focus, unit: 'μm' },
+    { label: 'Scale', value: pointing.scale, unit: '×1e6' },
+  ];
+  const clock: ItemProps[] = [
+    { label: 'LMST', value: toShortHms(lmst(seconds, longitude)), unit: 'hms' },
+    { label: 'UTC', value: toUtc(seconds) },
+    { label: 'TAI', value: toTai(seconds) },
+    { label: 'SJD', value: toSjd(seconds).toString() },
+  ];
 
   return (
-    <>
-      <Typography variant='caption' component='p'>
-        Slew progress: {remaining}s remaining
-      </Typography>
-      <LinearProgress variant='determinate' value={percent} />
-    </>
-  );
-}
-
-export function Slew({ keywords }: Props) {
-  const { visible, duration } = getSlew(keywords);
-  if (!visible) return null;
-
-  return (
-    <Box sx={{ px: 2, pt: 1 }}>
-      <SlewBar duration={duration} />
-    </Box>
+    <Panel title='Pointing and time'>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr)',
+          columnGap: 4,
+        }}
+      >
+        <div>
+          {telescope.map((item) => (
+            <Item key={item.label} {...item} current={current} />
+          ))}
+        </div>
+        <div>
+          {clock.map((item) => (
+            <Item key={item.label} {...item} />
+          ))}
+          <Item
+            label='Instrument'
+            value={pointing.instrument}
+            current={current}
+          />
+        </div>
+      </Box>
+    </Panel>
   );
 }

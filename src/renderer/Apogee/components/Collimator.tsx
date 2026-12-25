@@ -8,6 +8,7 @@
 import { Box, Button, MenuItem, TextField, Typography } from '@mui/material';
 import { Minus, Plus } from 'lucide-react';
 import React from 'react';
+import { Value } from 'renderer/components';
 import { useIsCurrent, useKeywords } from 'renderer/hooks';
 import { getCollimatorMoveCommand } from '../commands';
 import { getCollimatorState } from '../status';
@@ -15,7 +16,6 @@ import useDeviceCommand from '../useDeviceCommand';
 import { toNumber } from '../values';
 import Row from './Row';
 import Section from './Section';
-import Value from './Value';
 
 const AXES = [
   {
@@ -90,11 +90,11 @@ function Axis({ config, value, current, onMessage }: AxisProps) {
         disabled={isRunning}
         onChange={(event) => setIncrement(event.target.value)}
         slotProps={{ htmlInput: { 'aria-label': `${label} step` } }}
-        sx={{ width: 100 }}
+        sx={{ width: 116 }}
       >
         {increments.map((item) => (
           <MenuItem key={item} value={item}>
-            <Typography variant='caption'>
+            <Typography variant='value'>
               {item} {units}
             </Typography>
           </MenuItem>

@@ -6,12 +6,12 @@
  */
 
 import { Box, Button } from '@mui/material';
+import { getValueColor } from 'renderer/components';
 import { useIsCurrent, useKeyword } from 'renderer/hooks';
 import { getFpiShutterCommand } from '../commands';
 import { isFpiShutterOpen } from '../status';
 import useDeviceCommand, { getVerbMessages } from '../useDeviceCommand';
 import Row from './Row';
-import { getValueColor } from './Value';
 
 export default function FpiShutter(props: {
   onMessage: (message: string) => void;
@@ -24,7 +24,7 @@ export default function FpiShutter(props: {
   const isOpen = current ? isFpiShutterOpen(position?.values) : null;
 
   return (
-    <Box sx={{ borderTop: 1, borderColor: 'divider', py: 0.5 }}>
+    <Box sx={{ borderTop: 1, borderColor: 'divider', px: 2, py: 0.5 }}>
       <Row label='FPI shutter'>
         <Button
           size='small'

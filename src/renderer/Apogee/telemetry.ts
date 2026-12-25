@@ -5,7 +5,13 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { type Severity, toNumber, toText, getWorstSeverity } from './values';
+import {
+  type Severity,
+  toNumber,
+  toText,
+  getWorstSeverity,
+  toBoolean,
+} from './values';
 
 export const TELEMETRY_KEYWORDS = [
   'apogee.arrayPower',
@@ -56,8 +62,10 @@ export function getTelemetry(
   const first = (name: Name) => values[name]?.[0];
   const all = (name: Name) => values[name] ?? [];
 
-  const power = first('apogee.arrayPower');
-  const hasPower = typeof power === 'boolean';
+  // With Tron these are numbers or text.
+  const power = toBoolean(first('apogee.arrayPower'));
+  const vacuumAlarm = toBoolean(first('apogee.vacuumAlarm'));
+  const ln2Alarm = toBoolean(first('apogee.ln2Alarm'));
 
   const rows: TelemetryRow[] = [
     {
@@ -65,7 +73,7 @@ export function getTelemetry(
       current: formatSignificant(first('apogee.vacuum')),
       threshold: formatSignificant(first('apogee.vacuumThreshold')),
       units: 'Torr',
-      severity: first('apogee.vacuumAlarm') === true ? 'error' : 'normal',
+      severity: vacuumAlarm ? 'error' : 'normal',
       keywords: [
         'apogee.vacuum',
         'apogee.vacuumAlarm',
@@ -85,12 +93,12 @@ export function getTelemetry(
       current: format(first('apogee.ln2Level'), 0),
       threshold: format(first('apogee.ln2Threshold'), 0),
       units: '%',
-      severity: first('apogee.ln2Alarm') === true ? 'error' : 'normal',
+      severity: ln2Alarm ? 'error' : 'normal',
       keywords: ['apogee.ln2Level', 'apogee.ln2Alarm', 'apogee.ln2Threshold'],
     },
     {
       sensor: 'Array power',
-      current: hasPower ? (power ? 'On' : 'Off') : '?',
+      current: power === null ? '?' : power ? 'On' : 'Off',
       threshold: '',
       units: '',
       severity: power === false ? 'warning' : 'normal',
@@ -114,7 +122,7 @@ export function getTelemetry(
         threshold: format(thresholds[index], 1),
         units: 'K',
         severity:
-          temps[index] != null && alarms[index] === true ? 'error' : 'normal',
+          temps[index] != null && toBoolean(alarms[index]) ? 'error' : 'normal',
         keywords: [
           'apogee.tempNames',
           'apogee.temps',
@@ -132,9 +140,9 @@ export function getTelemetry(
   // Without the alarms we cannot say that everything is fine.
   const known =
     names.length > 0 &&
-    hasPower &&
-    typeof first('apogee.vacuumAlarm') === 'boolean' &&
-    typeof first('apogee.ln2Alarm') === 'boolean';
+    power !== null &&
+    vacuumAlarm !== null &&
+    ln2Alarm !== null;
   const summary =
     severity === 'error'
       ? 'Bad'

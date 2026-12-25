@@ -7,7 +7,7 @@
 
 import { Box, Typography } from '@mui/material';
 
-export const LABEL_WIDTH = 108;
+export const LABEL_WIDTH = 92;
 
 /** A label with its value or controls. */
 export default function Row(props: {
@@ -21,11 +21,10 @@ export default function Row(props: {
         gridTemplateColumns: `${LABEL_WIDTH}px minmax(0, 1fr)`,
         columnGap: 1,
         alignItems: 'center',
-        minHeight: 30,
-        py: 0.25,
+        minHeight: 28,
       }}
     >
-      <Typography variant='overline' color='text.secondary' noWrap>
+      <Typography variant='body2' color='textSecondary' noWrap>
         {props.label}
       </Typography>
       <Box

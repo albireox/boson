@@ -33,6 +33,29 @@ describe('telemetry', () => {
     ]);
   });
 
+  it('accepts the values sent by Tron', () => {
+    const values = {
+      'apogee.vacuumAlarm': [0],
+      'apogee.ln2Alarm': [0],
+      'apogee.arrayPower': ['on'],
+      'apogee.tempNames': ['a', 'b'],
+      'apogee.temps': [77, 78],
+      'apogee.tempAlarms': [0, 0],
+      'apogee.tempThresholds': [80, 80],
+    };
+    expect(getTelemetry(values).summary).toBe('OK');
+    for (const alarm of [
+      { 'apogee.vacuumAlarm': [1] },
+      { 'apogee.ln2Alarm': [1] },
+      { 'apogee.tempAlarms': [0, 1] },
+    ]) {
+      expect(getTelemetry({ ...values, ...alarm }).summary).toBe('Bad');
+    }
+    expect(
+      getTelemetry({ ...values, 'apogee.arrayPower': ['off'] }).summary
+    ).toBe('Warning');
+  });
+
   it('warns about inconsistent temperatures', () => {
     const telemetry = getTelemetry({ 'apogee.tempNames': ['a'] });
     expect(telemetry.summary).toBe('Warning');

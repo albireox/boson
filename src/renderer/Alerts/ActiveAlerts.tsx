@@ -6,6 +6,7 @@
  */
 
 import {
+  Box,
   FormControlLabel,
   MenuItem,
   Switch,
@@ -14,10 +15,11 @@ import {
   TableCell,
   TableHead,
   TableRow,
+  Typography,
 } from '@mui/material';
 import { EllipsisVertical } from 'lucide-react';
 import React from 'react';
-import { HeaderIconButton } from 'renderer/components';
+import { HeaderIconButton, Panel, StatusBadge } from 'renderer/components';
 import { useFeedback, useKeywordListener } from 'renderer/hooks';
 import {
   getAckCommand,
@@ -27,16 +29,22 @@ import {
   updateAlerts,
 } from './model';
 import RowMenu, { useRowMenu } from './RowMenu';
-import Section from './Section';
-import { getSeverityColor } from './severity';
+import { getSeverityColor, getSeverityLabel } from './severity';
 
+/** The UTC time, or the date if it is not today. */
 function formatTime(timestamp: number) {
-  if (!timestamp) return '?';
-  return new Date(timestamp).toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
+  if (!timestamp) return '-';
+  const [day, time] = new Date(timestamp).toISOString().split('T');
+  const isToday = new Date().toISOString().startsWith(day);
+  return isToday ? time.slice(0, 8) : `${day.slice(5)} ${time.slice(0, 5)}`;
+}
+
+/** Whether somebody has already done something about it. */
+function getState(alert: Alert) {
+  if (!alert.isEnabled) return 'Disabled';
+  if (!alert.isAcknowledged) return '-';
+  const { acknowledger } = alert;
+  return acknowledger && acknowledger !== '-1' ? acknowledger : 'Yes';
 }
 
 export default function ActiveAlerts() {
@@ -76,8 +84,10 @@ export default function ActiveAlerts() {
   };
 
   return (
-    <Section
+    <Panel
       title='Active alerts'
+      note={sorted.length > 0 && sorted.length}
+      flush
       actions={
         <FormControlLabel
           sx={{ mr: 0, gap: 1 }}
@@ -94,13 +104,11 @@ export default function ActiveAlerts() {
       <Table>
         <TableHead>
           <TableRow>
-            <TableCell padding='checkbox' />
             <TableCell>Severity</TableCell>
-            <TableCell>Alert ID</TableCell>
-            <TableCell>Ack</TableCell>
-            <TableCell>Enabled</TableCell>
-            <TableCell>Time</TableCell>
-            <TableCell>Value</TableCell>
+            <TableCell>Alert</TableCell>
+            <TableCell>Since (UTC)</TableCell>
+            <TableCell>Acknowledged</TableCell>
+            <TableCell />
           </TableRow>
         </TableHead>
         <TableBody>
@@ -110,15 +118,51 @@ export default function ActiveAlerts() {
               hover
               onContextMenu={(event) => open(event, item)}
               sx={{
-                '& td': item.isEnabled
-                  ? {}
-                  : {
-                      color: 'text.disabled',
-                      textDecoration: 'line-through',
-                    },
+                '& td': { color: item.isEnabled ? undefined : 'text.disabled' },
               }}
             >
-              <TableCell padding='checkbox'>
+              <TableCell>
+                <StatusBadge
+                  text={getSeverityLabel(item.severity)}
+                  color={
+                    item.isEnabled ? getSeverityColor(item.severity) : undefined
+                  }
+                />
+              </TableCell>
+              <TableCell sx={{ width: '100%', overflowWrap: 'anywhere' }}>
+                <Box
+                  component='span'
+                  sx={{
+                    textDecoration: item.isEnabled ? undefined : 'line-through',
+                  }}
+                >
+                  {/* If it does not fit, continue it after a dot. */}
+                  {item.alertId.split('.').map((part, index) => (
+                    <React.Fragment key={index}>
+                      {index > 0 && (
+                        <>
+                          .<wbr />
+                        </>
+                      )}
+                      {part}
+                    </React.Fragment>
+                  ))}
+                </Box>
+                {item.value !== '?' && (
+                  <Typography
+                    variant='caption'
+                    component='div'
+                    color={item.isEnabled ? 'textSecondary' : 'inherit'}
+                  >
+                    {item.value}
+                  </Typography>
+                )}
+              </TableCell>
+              <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                {formatTime(item.timestamp)}
+              </TableCell>
+              <TableCell>{getState(item)}</TableCell>
+              <TableCell align='right'>
                 <HeaderIconButton
                   Icon={EllipsisVertical}
                   label={`Actions for ${item.alertId}`}
@@ -126,26 +170,14 @@ export default function ActiveAlerts() {
                   onClick={(event) => open(event, item)}
                 />
               </TableCell>
-              <TableCell sx={{ color: getSeverityColor(item.severity) }}>
-                {item.severity}
-              </TableCell>
-              <TableCell sx={{ overflowWrap: 'anywhere', minWidth: 110 }}>
-                {item.alertId}
-              </TableCell>
-              <TableCell>{item.isAcknowledged ? 'Yes' : 'No'}</TableCell>
-              <TableCell>{item.isEnabled ? 'Yes' : 'No'}</TableCell>
-              <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                {formatTime(item.timestamp)}
-              </TableCell>
-              <TableCell sx={{ minWidth: 140 }}>{item.value}</TableCell>
             </TableRow>
           ))}
           {shown.length === 0 && (
             <TableRow>
               <TableCell
-                colSpan={7}
+                colSpan={5}
                 align='center'
-                sx={{ color: 'text.secondary' }}
+                sx={{ py: 1.5, color: 'text.secondary' }}
               >
                 No active alerts
               </TableCell>
@@ -168,6 +200,6 @@ export default function ActiveAlerts() {
           ]
         )}
       </RowMenu>
-    </Section>
+    </Panel>
   );
 }

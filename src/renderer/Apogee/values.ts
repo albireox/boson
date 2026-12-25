@@ -7,7 +7,9 @@
 
 // Reading of the values reported by the actors, and how severe they are.
 
-export type Severity = 'normal' | 'warning' | 'error';
+import type { Severity } from 'renderer/components';
+
+export type { Severity };
 
 const TRUE = ['1', 'true', 'on', 'open', 'yes', 'available'];
 const FALSE = ['0', 'false', 'off', 'closed', 'no', 'unavailable'];

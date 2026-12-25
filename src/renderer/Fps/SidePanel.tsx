@@ -72,11 +72,11 @@ function Section({ title, note, children }: SectionProps) {
           pb: 0.5,
         }}
       >
-        <Typography variant='overline' component='h2' color='text.secondary'>
+        <Typography variant='overline' component='h2' color='textSecondary'>
           {title}
         </Typography>
         {note && (
-          <Typography variant='caption' color='text.secondary'>
+          <Typography variant='caption' color='textSecondary'>
             {note}
           </Typography>
         )}
@@ -248,7 +248,7 @@ function Power({ keywords }: { keywords: Keywords }) {
       >
         <span />
         {SEXTANTS.map((sextant) => (
-          <Typography key={sextant} variant='caption' color='text.secondary'>
+          <Typography key={sextant} variant='caption' color='textSecondary'>
             {sextant}
           </Typography>
         ))}

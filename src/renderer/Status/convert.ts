@@ -31,14 +31,18 @@ function wrapCentred(angle: number) {
   return wrapped > 180 ? wrapped - 360 : wrapped;
 }
 
+/** Rounds before separating the units, so that there are never 60 seconds. */
 function sexagesimal(value: number, decimals: number) {
-  const sign = value < 0 ? '-' : '';
-  const absolute = Math.abs(value);
-  const units = Math.trunc(absolute);
-  const minutes = Math.trunc((absolute - units) * 60);
-  const seconds = (absolute - units - minutes / 60) * 3600;
-  const pad = (item: number | string) => item.toString().padStart(2, '0');
-  return `${sign}${pad(units)}:${pad(minutes)}:${pad(seconds.toFixed(decimals))}`;
+  const scale = 10 ** decimals;
+  const total = Math.round(Math.abs(value) * 3600 * scale);
+  const units = Math.floor(total / (3600 * scale));
+  const minutes = Math.floor(total / (60 * scale)) % 60;
+  const seconds = ((total % (60 * scale)) / scale).toFixed(decimals);
+
+  const sign = value < 0 && total > 0 ? '-' : '';
+  const pad = (item: number) => item.toString().padStart(2, '0');
+  const width = decimals > 0 ? decimals + 3 : 2;
+  return `${sign}${pad(units)}:${pad(minutes)}:${seconds.padStart(width, '0')}`;
 }
 
 /** `dd:mm:ss.ss` */
@@ -86,11 +90,13 @@ const julianDay = (unixSeconds: number) => unixSeconds / 86400 + 2440587.5;
 const taiSeconds = (unixSeconds: number) =>
   (julianDay(unixSeconds) - 2400000.5) * 86400 + TAI_MINUS_UTC;
 
+/** `YYYY-MM-DD HH:MM:SS` */
+export const toUtc = (unixSeconds: number) =>
+  new Date(unixSeconds * 1000).toISOString().slice(0, 19).replace('T', ' ');
+
 /** `YYYY-MM-DD HH:MM:SS` in TAI. */
-export function toTai(unixSeconds: number) {
-  const date = new Date((taiSeconds(unixSeconds) - 40587 * 86400) * 1000);
-  return date.toISOString().slice(0, 19).replace('T', ' ');
-}
+export const toTai = (unixSeconds: number) =>
+  toUtc(taiSeconds(unixSeconds) - 40587 * 86400);
 
 export const toSjd = (unixSeconds: number) =>
   Math.trunc(taiSeconds(unixSeconds) / 86400 + 0.3);

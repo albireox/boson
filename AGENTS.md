@@ -94,6 +94,8 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - All the windows need an area at the top, over all their width and that does not scroll, to move them (`data-tauri-drag-region`), since in macOS they do not have a title bar. `BosonHeader` already has it, and the title in it is a `WindowTitle`. The dialogs cover it, so their titles have it too.
 - In the text of the interface the acronyms are always in upper case (GFA2, HAL, DS9), even if the names used in the commands and files are not (`gfa2`).
 - The interface is grey, with thin borders instead of shadows. Colours are only for the state of something (for example, an error). Use the sans font for titles, labels, and to read, and the monospaced one for buttons and values.
+- Use `Panel` for the groups in a window, `Field` for a label and its value, and `Value` or `getValueColor` for the values, which are grey if they are not current.
+- In `Typography` the grey colour is `color='textSecondary'`. MUI 9 ignores `color='text.secondary'` there without an error, although it is valid in `sx`.
 - Prefer the existing components in `components/` to new ones. The icons are from `lucide-react`, and the buttons that only have an icon need a label (see `HeaderIconButton`).
 - Check the changes in the interface in both modes, and with the minimum size of the window.
 - Put the logic that does not depend on React in its own module so that it can be tested, as in `Log/filter.ts`.

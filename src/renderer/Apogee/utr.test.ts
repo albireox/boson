@@ -7,7 +7,12 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
-import { initialUtrState, utrReducer } from './utr';
+import {
+  formatDuration,
+  getExposureProgress,
+  initialUtrState,
+  utrReducer,
+} from './utr';
 
 describe('UTR reads', () => {
   const keyword = (name: string, ...values: unknown[]): Keyword => ({
@@ -38,5 +43,27 @@ describe('UTR reads', () => {
       initialUtrState
     );
     expect(utr.read).toBe(null);
+  });
+
+  it('computes the time left', () => {
+    const utr = utrReducer(initialUtrState, read(3)).read!;
+    expect(getExposureProgress(utr, 10, 5)).toEqual({
+      percent: 25,
+      remaining: 75,
+    });
+    expect(getExposureProgress({ ...utr, state: 'Done' }, 10, 0)).toEqual({
+      percent: 30,
+      remaining: 70,
+    });
+    expect(getExposureProgress(utr, 0, 0).remaining).toBe(0);
+    expect(getExposureProgress(null, 10, 0)).toEqual({
+      percent: 0,
+      remaining: 0,
+    });
+    expect([59.2, 75, 600].map(formatDuration)).toEqual([
+      '1:00',
+      '1:15',
+      '10:00',
+    ]);
   });
 });

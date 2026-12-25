@@ -64,7 +64,7 @@ export default function MirrorPlot({ rotPos }: { rotPos: number | undefined }) {
   return (
     <Box sx={{ width: SIZE, maxWidth: '100%', textAlign: 'center' }}>
       <Typography variant='body2'>GFA2 ang: {angle} deg</Typography>
-      <Typography variant='caption' color='text.secondary' component='p'>
+      <Typography variant='caption' color='textSecondary' component='p'>
         View from focal plane to sky
       </Typography>
       <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, my: 0.5 }}>
@@ -81,7 +81,7 @@ export default function MirrorPlot({ rotPos }: { rotPos: number | undefined }) {
           {rotPos !== undefined && <Cameras rotPos={rotPos} />}
         </ChartsContainer>
       </Box>
-      <Typography variant='caption' color='text.secondary' component='p'>
+      <Typography variant='caption' color='textSecondary' component='p'>
         +x mirror → · +y mirror ↑ · ■ GFA2 · ▲ GFA5
       </Typography>
     </Box>

@@ -112,7 +112,7 @@ function MirrorState({ title, keyword }: { title: string; keyword?: Keyword }) {
         <Typography variant='body2'>
           {title} state: {mirror.state}
         </Typography>
-        <Typography variant='caption' color='text.secondary'>
+        <Typography variant='caption' color='textSecondary'>
           {mirror.active
             ? [`${mirror.remaining}s remaining`, iterations]
                 .filter(Boolean)

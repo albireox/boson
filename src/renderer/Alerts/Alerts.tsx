@@ -6,10 +6,17 @@
  */
 
 import { Box, Stack } from '@mui/material';
-import { BosonHeader, WindowContent, WindowTitle } from 'renderer/components';
+import { RefreshCw } from 'lucide-react';
+import {
+  BosonHeader,
+  CommandIconButton,
+  WindowContent,
+  WindowTitle,
+} from 'renderer/components';
+import { useServerChanges } from 'renderer/hooks';
 import ActiveAlerts from './ActiveAlerts';
 import DisabledRules from './DisabledRules';
-import { useServerChanges } from 'renderer/hooks';
+import { STATUS_COMMAND } from './model';
 
 export default function Alerts() {
   const server = useServerChanges();
@@ -25,11 +32,17 @@ export default function Alerts() {
       }}
     >
       <BosonHeader>
-        <WindowTitle>Alerts</WindowTitle>
+        <WindowTitle sx={{ flexGrow: 1 }}>Alerts</WindowTitle>
+        <CommandIconButton
+          Icon={RefreshCw}
+          label='Update the alerts'
+          runningLabel='Updating the alerts'
+          command={STATUS_COMMAND}
+        />
       </BosonHeader>
       {/* The alerts of other server are not valid. */}
-      <WindowContent sx={{ p: 2 }}>
-        <Stack key={server} spacing={2.5}>
+      <WindowContent sx={{ px: 2, py: 1.5 }}>
+        <Stack key={server} spacing={1.5}>
           <ActiveAlerts />
           <DisabledRules />
         </Stack>

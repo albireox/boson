@@ -7,7 +7,7 @@
 
 // What to show about the BOSS spectrograph, from the values of its keywords.
 
-export type Severity = 'normal' | 'warning' | 'error';
+import type { Severity } from 'renderer/components';
 
 export interface State {
   label: string;

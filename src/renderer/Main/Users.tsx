@@ -37,7 +37,7 @@ function UserCard({ user, isMe }: { user: User; isMe: boolean }) {
       </Avatar>
       <Box sx={{ flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
         <Typography variant='body1'>{user.name}</Typography>
-        <Typography variant='caption' color='text.secondary' component='p'>
+        <Typography variant='caption' color='textSecondary' component='p'>
           {details.join(' · ')}
         </Typography>
       </Box>
@@ -71,7 +71,7 @@ export default function Users({ status }: { status: ConnectionStatus | null }) {
 
   if (list.length === 0) {
     return (
-      <Typography color='text.secondary' sx={{ textAlign: 'center', py: 3 }}>
+      <Typography color='textSecondary' sx={{ textAlign: 'center', py: 3 }}>
         {connected
           ? 'The server has not reported any users'
           : 'boson is not connected'}

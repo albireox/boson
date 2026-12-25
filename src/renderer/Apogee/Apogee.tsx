@@ -7,7 +7,7 @@
 
 import { Box } from '@mui/material';
 import React from 'react';
-import { BosonHeader, WindowTitle } from 'renderer/components';
+import { BosonHeader, Panel, WindowTitle } from 'renderer/components';
 import CalBox from './components/CalBox';
 import Collimator from './components/Collimator';
 import Exposure from './components/Exposure';
@@ -35,11 +35,13 @@ export default function Apogee() {
       </BosonHeader>
       <Exposure message={message} onMessage={setMessage}>
         <ExposureStatus />
-        <Telemetry />
-        <Shutter onMessage={setMessage} />
-        <CalBox onMessage={setMessage} />
-        <Collimator onMessage={setMessage} />
-        <FpiShutter onMessage={setMessage} />
+        <Panel title='Instrument' flush>
+          <Telemetry />
+          <Shutter onMessage={setMessage} />
+          <CalBox onMessage={setMessage} />
+          <Collimator onMessage={setMessage} />
+          <FpiShutter onMessage={setMessage} />
+        </Panel>
       </Exposure>
     </Box>
   );

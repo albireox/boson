@@ -63,6 +63,8 @@ export default function createBosonTheme(mode: Mode) {
       success: { main: colors.success },
       info: { main: colors.info },
       reading: { main: colors.reading },
+      redCamera: { main: colors.redCamera },
+      blueCamera: { main: colors.blueCamera },
       divider: colors.border,
       action: {
         active: colors.textMuted,
@@ -87,6 +89,7 @@ export default function createBosonTheme(mode: Mode) {
       body1: { fontSize: 15, lineHeight: 1.45, letterSpacing: 0 },
       body2: { fontSize: 14, lineHeight: 1.45, letterSpacing: 0 },
       caption: { fontFamily: MONO, fontSize: 11.5, letterSpacing: 0 },
+      value: { fontFamily: MONO, fontSize: 12.5, lineHeight: 1.45 },
       overline: LABEL,
       button: {
         fontFamily: MONO,
