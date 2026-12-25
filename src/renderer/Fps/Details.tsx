@@ -7,7 +7,7 @@
 
 import { Box, Stack, Typography } from '@mui/material';
 import { formatTime } from './format';
-import { type Fvc, FVC_SENSORS } from './fvc';
+import type { Fvc } from './fvc';
 import type { Gfa } from './gfas';
 import { getPowerTone, type Keywords } from './ieb';
 import { getPositionerName, type Item } from './items';
@@ -137,7 +137,7 @@ export default function Details({ item, data }: { item: Item; data: FpsData }) {
   }
 
   if (item.kind === 'fvc') {
-    const temperatures = keywords['jaeger.fvc_temperature'];
+    const temperature = getNumber(keywords['jaeger.fvc_temperature']);
     return (
       <Card
         title='FVC'
@@ -148,10 +148,7 @@ export default function Details({ item, data }: { item: Item; data: FpsData }) {
           ['CCD', format(fvc.ccdTemperature, 1, ' °C')],
           ['Base', format(fvc.baseTemperature, 1, ' °C')],
           ['Cooler', format(fvc.coolerPower, 0, '%')],
-          ...FVC_SENSORS.map(({ label }, index): Row => [
-            label,
-            format(getNumber(temperatures, index), 1, ' °C'),
-          ]),
+          ['IEB', format(temperature, 1, ' °C')],
           ['Camera power', formatPower(fvc.power)],
           ['NUC power', formatPower(fvc.computerPower)],
           ['NUC', fvc.computer.text, fvc.computer.tone],

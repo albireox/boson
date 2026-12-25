@@ -24,19 +24,13 @@ const MAX_NODE_AGE = 12 * 60 * 1000;
 /**
  * The keywords of jaeger with the values of the IEB of the FVC, which is not the one of the
  * FPS. They are only sent by `jaeger fvc status`, and not by `jaeger status`.
+ * Only the first temperature is used, that of the IEB: the other sensors are not connected.
  */
 export const FVC_KEYWORDS = [
   'jaeger.fvc_temperature',
   'jaeger.fvc_power_camera',
   'jaeger.fvc_power_nuc',
 ];
-
-/** See `etc/fvc.yaml` in jaeger, which does not say what the last two measure. */
-export const FVC_SENSORS = [
-  { name: 'RTD1', label: 'IEB' },
-  { name: 'RTD2', label: 'RTD2' },
-  { name: 'RTD3', label: 'RTD3' },
-] as const;
 
 export interface Fvc extends Camera {
   /** In seconds, while it is exposing. */

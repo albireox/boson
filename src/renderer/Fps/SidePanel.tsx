@@ -23,7 +23,6 @@ import {
 import { getBoolean, getNumber } from 'renderer/keywords';
 import Details, { type FpsData } from './Details';
 import { formatTime } from './format';
-import { FVC_SENSORS } from './fvc';
 import {
   getActiveAlerts,
   getAlertTone,
@@ -410,7 +409,7 @@ function Sensors({ keywords, currentKeywords }: KeywordsProps) {
 }
 
 /**
- * Report the power and the temperatures of the IEB of the FVC, and whether its NUC responds.
+ * Report the power and the temperature of the IEB of the FVC, and whether its NUC responds.
  * The second one is for all the NUCs, since `fliswarm status` cannot select one.
  */
 const FVC_STATUS_COMMANDS = ['jaeger fvc status', 'fliswarm status'] as const;
@@ -440,7 +439,7 @@ function FvcSection({ data }: { data: FpsData }) {
       action={
         <CommandIconButton
           Icon={RefreshCw}
-          label='Update the power, the temperatures of the IEB, and the NUC'
+          label='Update the power, the temperature of the IEB, and the NUC'
           runningLabel='Updating the FVC'
           command={FVC_STATUS_COMMANDS}
         />
@@ -467,14 +466,11 @@ function FvcSection({ data }: { data: FpsData }) {
         value={format(fvc.baseTemperature, 1, '°C')}
         color={cameraColor}
       />
-      {FVC_SENSORS.map((sensor, index) => (
-        <Value
-          key={sensor.name}
-          label={sensor.label}
-          value={format(getNumber(keywords[name], index), 1, '°C')}
-          color={isCurrent ? undefined : 'text.disabled'}
-        />
-      ))}
+      <Value
+        label='IEB'
+        value={format(getNumber(keywords[name]), 1, '°C')}
+        color={isCurrent ? undefined : 'text.disabled'}
+      />
       <Value
         label='Camera power'
         value={formatPower(fvc.power)}
