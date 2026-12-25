@@ -134,6 +134,12 @@
       "minWidth": 600,
       "minHeight": 500
     },
+    "fiducials": {
+      "width": 1160,
+      "height": 720,
+      "minWidth": 1020,
+      "minHeight": 540
+    },
     "focus_plot": {
       "width": 500,
       "height": 350,

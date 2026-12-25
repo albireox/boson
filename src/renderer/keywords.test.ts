@@ -5,8 +5,9 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
+import type { Keyword } from 'renderer/api';
 import { describe, expect, it } from 'vite-plus/test';
-import { getTccKeyword, parseStatusWord } from './keywords';
+import { getFlag, getTccKeyword, parseStatusWord } from './keywords';
 
 describe('keywords of the TCC', () => {
   it('uses the names of lcotcc at LCO', () => {
@@ -33,5 +34,20 @@ describe('parseStatusWord', () => {
     expect(parseStatusWord(8192)).toBe(8192);
     expect(parseStatusWord(-1)).toBeUndefined();
     expect(parseStatusWord(null)).toBeUndefined();
+  });
+});
+
+function toKeyword(...values: Keyword['values']): Keyword {
+  return { id: 1, date: 1, name: 'mcp.x', values, commander: null, code: 'i' };
+}
+
+describe('getFlag', () => {
+  it('reads booleans, numbers, and text', () => {
+    expect(getFlag(toKeyword(true))).toBe(true);
+    expect(getFlag(toKeyword(0, 1), 1)).toBe(true);
+    expect(getFlag(toKeyword('false'))).toBe(false);
+    expect(getFlag(toKeyword('?'))).toBeUndefined();
+    expect(getFlag(toKeyword())).toBeUndefined();
+    expect(getFlag(undefined)).toBeUndefined();
   });
 });

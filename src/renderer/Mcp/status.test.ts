@@ -11,7 +11,6 @@ import {
   describePetals,
   getAlive,
   getCounterweights,
-  getFlag,
   getGang,
   getInstrument,
   getLamp,
@@ -27,17 +26,6 @@ const keyword = (...values: unknown[]): Keyword => ({
   values,
   commander: null,
   code: 'i',
-});
-
-describe('getFlag', () => {
-  it('reads booleans, numbers, and text', () => {
-    expect(getFlag(keyword(true))).toBe(true);
-    expect(getFlag(keyword(0, 1), 1)).toBe(true);
-    expect(getFlag(keyword('false'))).toBe(false);
-    expect(getFlag(keyword('?'))).toBeUndefined();
-    expect(getFlag(keyword())).toBeUndefined();
-    expect(getFlag(undefined)).toBeUndefined();
-  });
 });
 
 describe('petals', () => {

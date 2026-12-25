@@ -20,6 +20,7 @@
   - _MCP_, with a diagram of the flat field petals and lamps, buttons to control them, and the state of the axes, the counterweights, the windscreen, and the gang connector.
   - _Interlocks_, with the state of each axis and what prevents moving it, diagrams of the stop buttons and the telescope, and the logic of each interlock.
   - _Signals_, opened from the previous one, with a list of all the signals of the interlocks that can be searched.
+- [#57](https://github.com/albireox/boson/pull/57): A window with the fiducials crossed by the telescope at APO, ported from STUI. It has plots of the error of each axis over time or position, and shows which errors were corrected by the MCP and which ones were too large.
 - A discreet sound for the new chat messages, unless the chat window has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat.
 
 ### ✨ Improved

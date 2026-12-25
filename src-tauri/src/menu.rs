@@ -118,6 +118,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .text("mirrorstatus", "Mirror status")
         .text("mcp", "MCP")
         .text("interlocks", "Interlocks")
+        .text("fiducials", "Fiducials")
         .build()?;
 
     let instruments = SubmenuBuilder::new(app, "Instruments")

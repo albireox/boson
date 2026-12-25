@@ -28,6 +28,14 @@ export function getBoolean(keyword: Keyword | undefined, index = 0) {
   return typeof value === 'boolean' ? value : undefined;
 }
 
+/** A boolean, which can also be sent as 0 or 1. */
+export function getFlag(keyword: Keyword | undefined, index = 0) {
+  const value = keyword?.values[index];
+  const text = String(value).toLowerCase();
+  if (['true', '1', 't'].includes(text)) return true;
+  return ['false', '0', 'f'].includes(text) ? false : undefined;
+}
+
 /** A word in which each bit is a flag. It may be written in hexadecimal. */
 export function parseStatusWord(value: unknown) {
   const word =

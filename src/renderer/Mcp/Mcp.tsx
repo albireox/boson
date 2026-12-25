@@ -21,7 +21,7 @@ import {
   WindowTitle,
 } from 'renderer/components';
 import { useIsCurrent, useKeywords, useNow } from 'renderer/hooks';
-import { getNumber, getString } from 'renderer/keywords';
+import { getFlag, getNumber, getString } from 'renderer/keywords';
 import { type Interlocks, STATUS_COMMAND, useInterlocks } from 'renderer/plc';
 import { ACKNOWLEDGE_COMMAND } from './commands';
 import Counterweights from './Counterweights';
@@ -30,7 +30,6 @@ import FlatField from './FlatField';
 import {
   getAlive,
   getCounterweights,
-  getFlag,
   getGang,
   getInstrument,
   getLamp,
@@ -98,9 +97,14 @@ function Axes({ keywords, interlocks }: AxesProps) {
     <Panel
       title='Axes'
       actions={
-        <Button size='small' onClick={() => openWindow('interlocks')}>
-          Interlocks
-        </Button>
+        <Stack direction='row' spacing={0.75}>
+          <Button size='small' onClick={() => openWindow('fiducials')}>
+            Fiducials
+          </Button>
+          <Button size='small' onClick={() => openWindow('interlocks')}>
+            Interlocks
+          </Button>
+        </Stack>
       }
     >
       {AXES.map(({ title, name, brake }, index) => {
