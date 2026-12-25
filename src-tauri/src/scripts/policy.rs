@@ -119,10 +119,13 @@ fn is_safe(actor: &str, words: &[&str]) -> bool {
     match (actor, words) {
         // Common to all the actors.
         (_, ["ping" | "version" | "help" | "status"]) => true,
-        // See `src/renderer/Mcp/commands.ts`.
+        // The lamps and the petals. See `src/renderer/Mcp/commands.ts`. HAL writes them with a
+        // dot (`ff.on`, in `hal/macros/apogee_dome_flat.py`).
         ("mcp", [verb]) => matches!(
-            *verb,
+            verb.replace('.', "_").as_str(),
             "info"
+                | "ff_on"
+                | "ff_off"
                 | "ffl_on"
                 | "ffl_off"
                 | "ne_on"
@@ -140,9 +143,13 @@ fn is_safe(actor: &str, words: &[&str]) -> bool {
         ("tcc" | "lcotcc", ["show" | "broadcast" | "convert", ..]) => true,
         ("tcc" | "lcotcc", ["axis" | "device", "status"]) => true,
         ("tcc" | "lcotcc", ["set", value]) => is_focus(value),
+        // The flat field lamp at LCO.
+        ("lcotcc", ["ff", "on" | "off" | "status"]) => true,
         // See `hal/actor/commands`. The bypasses skip checks that are done before moving.
         ("hal", ["status", "--full"]) => true,
         ("hal", ["expose", ..] | ["abort-exposures"]) => true,
+        // It only uses the petals, the lamps, and the shutter, and exposes.
+        ("hal", ["calibrations", "apogee-dome-flat"]) => true,
         ("hal", ["script", "list" | "running" | "get-steps", ..]) => true,
         ("cherno", ["stop"]) => true,
         // See `jaeger/actor/commands`. Stopping the robots is always allowed.
@@ -221,6 +228,14 @@ mod tests {
             "lcotcc show status",
             "lcotcc device status",
             "lcotcc set focus=10",
+            "lcotcc ff on",
+            "lcotcc ff off",
+            "mcp ff.on",
+            "mcp ff.off",
+            "mcp ffs.open",
+            "mcp ffs.close",
+            "hal expose --count 2 --no-boss",
+            "hal calibrations apogee-dome-flat",
             "jaeger status",
             "jaeger status 10 235 --quiet",
             "jaeger stop",
@@ -229,6 +244,26 @@ mod tests {
             "jaeger snapshot",
         ] {
             assert!(is_allowed(command), "{command}");
+        }
+    }
+
+    #[test]
+    fn allows_exposures_lamps_and_shutters() {
+        let mut manifest = manifest(&[]);
+        for actor in ["yao", "apogee", "apogeecal", "apogeefpi", "lcolamps"] {
+            manifest.actors.push(actor.to_string());
+        }
+        for command in [
+            "boss exposure science --itime=900",
+            "yao expose 900",
+            "yao mech open shutter",
+            "apogee expose nreads=47",
+            "apogee shutter open",
+            "apogeecal shutterOpen",
+            "apogeefpi shutter open",
+            "lcolamps on HeAr",
+        ] {
+            check(&manifest, "APO", command).unwrap();
         }
     }
 
