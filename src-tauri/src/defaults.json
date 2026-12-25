@@ -96,8 +96,8 @@
       "maxWidth": 800
     },
     "alerts": {
-      "width": 600,
-      "height": 400,
+      "width": 720,
+      "height": 450,
       "minWidth": 600,
       "minHeight": 300,
       "maxWidth": 900
@@ -105,13 +105,13 @@
     "apogee": {
       "width": 480,
       "height": 800,
-      "minWidth": 400,
+      "minWidth": 450,
       "minHeight": 440,
       "maxWidth": 600
     },
     "boss": {
       "width": 450,
-      "height": 400,
+      "height": 730,
       "minWidth": 400,
       "minHeight": 300,
       "maxWidth": 520

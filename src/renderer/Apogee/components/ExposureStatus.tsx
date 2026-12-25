@@ -5,19 +5,29 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, LinearProgress } from '@mui/material';
+import { LinearProgress } from '@mui/material';
 import React from 'react';
+import { Panel, Value } from 'renderer/components';
 import {
   useIsCurrent,
   useKeywordListener,
   useKeywords,
   useNow,
 } from 'renderer/hooks';
-import { getDitherPosition, getDitherState, getExposureText } from '../status';
-import { initialUtrState, utrReducer } from '../utr';
+import {
+  getDitherPosition,
+  getDitherState,
+  getExposureText,
+  isApogeeExposing,
+} from '../status';
+import {
+  formatDuration,
+  getExposureProgress,
+  initialUtrState,
+  utrReducer,
+} from '../utr';
 import { toNumber } from '../values';
 import Row from './Row';
-import Value from './Value';
 
 /** The exposure, its reads, and the dither. */
 export default function ExposureStatus() {
@@ -46,43 +56,35 @@ export default function ExposureStatus() {
     ? Math.min(duration, Math.max(0, (now - read.keyword.date) / 1000))
     : 0;
 
+  const exposing =
+    isCurrent(exposure) &&
+    isCurrent(read?.keyword) &&
+    isApogeeExposing(exposure?.values);
+  const { percent, remaining } = getExposureProgress(
+    exposing ? read : null,
+    duration,
+    elapsed
+  );
+
   const pixels = getDitherPosition(position?.values, indexer?.values);
   const state = getDitherState(indexer?.values, limits?.values);
 
   return (
-    <>
-      <Row label='Exp status'>
+    <Panel
+      title='Exposure'
+      note={remaining > 0 && `${formatDuration(remaining)} remaining`}
+    >
+      <Row label='Status'>
         <Value current={isCurrent(exposure)}>
           {getExposureText(exposure?.values)}
         </Value>
       </Row>
-
       <Row label='UTR read'>
         <Value current={isCurrent(read?.keyword)}>
-          {read
-            ? `${read.state} ${read.readNum} of ${read.nReads}${
-                timed ? `: ${Math.floor(duration)} sec` : ''
-              }`
-            : '?'}
+          {read ? `${read.state} ${read.readNum} of ${read.nReads}` : '?'}
+          {timed && `: ${elapsed.toFixed(1)} of ${duration.toFixed(1)} s`}
         </Value>
-        {timed && (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <LinearProgress
-              variant='determinate'
-              aria-label='Read progress'
-              value={(elapsed / duration) * 100}
-              sx={{
-                width: 72,
-                '& .MuiLinearProgress-bar': { transition: 'none' },
-              }}
-            />
-            <Value current={isCurrent(readTime)}>
-              {elapsed.toFixed(1)} sec
-            </Value>
-          </Box>
-        )}
       </Row>
-
       <Row label='Dither'>
         <Value current={isCurrent(position)} severity={pixels.severity}>
           {pixels.text}
@@ -94,6 +96,13 @@ export default function ExposureStatus() {
           {state.text}
         </Value>
       </Row>
-    </>
+      {/* Always in the window, so that its height does not change. */}
+      <LinearProgress
+        variant='determinate'
+        aria-label='Exposure progress'
+        value={percent}
+        sx={{ mt: 0.75, '& .MuiLinearProgress-bar': { transition: 'none' } }}
+      />
+    </Panel>
   );
 }

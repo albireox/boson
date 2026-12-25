@@ -22,14 +22,7 @@ import {
   getDownInstrumentCommand,
   SEVERITIES,
 } from './model';
-
-const SEVERITY_LABELS: Record<string, string> = {
-  critical: 'Critical',
-  serious: 'Serious',
-  warn: 'Warn',
-  apogeediskwarn: 'APOGEE disk warn',
-  info: 'Info',
-};
+import { getSeverityLabel } from './severity';
 
 interface DialogProps {
   open: boolean;
@@ -127,7 +120,7 @@ export function AddRuleDialog({ open, onClose }: DialogProps) {
       >
         {SEVERITIES.filter((value) => value !== 'ok').map((value) => (
           <MenuItem key={value} value={value}>
-            {SEVERITY_LABELS[value]}
+            {getSeverityLabel(value)}
           </MenuItem>
         ))}
       </TextField>

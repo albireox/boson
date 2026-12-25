@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
 import {
+  NA,
   describeStatusWord,
   getAxes,
   getAxisOffsets,
@@ -33,18 +34,40 @@ describe('net position', () => {
     const position = [83.633, 0, 0, 22.0145, 0, 0];
     expect(
       getNetPosition(keywords({ ObjSys: ['ICRS'], ObjNetPos: position }))
-    ).toMatchObject({ pos1: '05:34:31.92', pos1Unit: 'hms' });
+    ).toMatchObject({
+      pos1: '05:34:31.92',
+      pos1Unit: 'hms',
+      system: 'ICRS',
+    });
     expect(
       getNetPosition(keywords({ ObjSys: ['Mount'], ObjNetPos: position }))
     ).toMatchObject({ pos1: '83:37:58.80', labels: ['Az', 'Alt'] });
   });
 
   it('accepts missing values', () => {
-    expect(getNetPosition({})).toMatchObject({ pos1: 'N/A', name: 'N/A' });
+    expect(getNetPosition({})).toMatchObject({ pos1: NA, name: NA });
     expect(getNetPosition(keywords({ ObjSys: [null] }))).toMatchObject({
       system: 'None',
       labels: ['', ''],
     });
+  });
+});
+
+describe('coordinate system', () => {
+  const getSystem = (...values: unknown[]) =>
+    getNetPosition(keywords({ ObjSys: values })).system;
+
+  it('has the equinox', () => {
+    expect(getSystem('FK5', 2000)).toBe('FK5 J2000.0');
+    expect(getSystem('FK4', 1950)).toBe('FK4 B1950.0');
+    expect(getSystem('ICRS', 0)).toBe('ICRS');
+    expect(getSystem('Obs', 0)).toBe('Obs');
+  });
+
+  it('has the angle of the rotator', () => {
+    expect(
+      getNetPosition(keywords({ RotPos: [12.3456, 0, 1], RotType: ['Obj'] }))
+    ).toMatchObject({ rotator: '12.35', rotatorType: 'Obj' });
   });
 });
 
@@ -60,15 +83,23 @@ describe('offsets', () => {
   it('does not rotate without the angle', () => {
     expect(
       getOffsets(keywords({ ...values, ObjInstAng: [null] })).rotated
-    ).toEqual({ x: '??:??:??', y: '??:??:??' });
+    ).toEqual({ x: NA, y: NA });
+  });
+
+  it('gets the positions of the boresight', () => {
+    const boresight = keywords({ Boresight: [0.01, 9, 1, -0.02, 9, 1] });
+    expect(getOffsets(boresight).boresight).toEqual({
+      x: '00:00:36.00',
+      y: '-00:01:12.00',
+    });
   });
 
   it('takes one of every three values of the axis offsets', () => {
     const offset = keywords({ GuideOff: [1, 0, 0, 2, 0, 0, null, 0, 0] });
     expect(getAxisOffsets(offset['tcc.GuideOff'])).toEqual([
-      '01:00:0.00',
-      '02:00:0.00',
-      'N/A',
+      '01:00:00.00',
+      '02:00:00.00',
+      NA,
     ]);
   });
 });
@@ -83,11 +114,11 @@ describe('axes', () => {
 
   it('describes the bits, with errors over warnings', () => {
     expect(describeStatusWord(8192 + 1)).toEqual({
-      text: 'Motor control buffer empty, Stop button',
+      text: 'Stop button, Motor control buffer empty',
       severity: 'error',
     });
     expect(describeStatusWord(1).severity).toBe('warning');
-    expect(describeStatusWord(0)).toEqual({ text: '', severity: undefined });
+    expect(describeStatusWord(0)).toEqual({ text: '', severity: 'normal' });
   });
 
   it('shows each axis', () => {
@@ -102,9 +133,27 @@ describe('axes', () => {
     expect(az).toMatchObject({ position: '121.0', target: '121.0' });
     expect(az.status.severity).toBe('error');
     expect(alt).toMatchObject({
-      position: 'N/A',
+      position: NA,
       target: '',
       stateSeverity: 'error',
+      status: { text: NA },
+    });
+  });
+
+  it('tells if a controller does not respond', () => {
+    const [az, , rot] = getAxes(
+      keywords({
+        AxisCmdState: ['Tracking', 'Tracking', 'NotAvailable'],
+        AxisErrCode: ['OK', 'OK', 'NotAvailable'],
+        AzStat: [null, null, null, null],
+        RotStat: [null, null, null, null],
+      })
+    );
+    expect(az.status).toEqual({ text: 'Not responding', severity: 'error' });
+    expect(rot).toMatchObject({
+      stateSeverity: 'normal',
+      errorCode: '',
+      status: { text: '' },
     });
   });
 });
@@ -112,9 +161,9 @@ describe('axes', () => {
 describe('pointing', () => {
   it('does not compute anything without the position', () => {
     expect(getPointing({}, 'APO')).toMatchObject({
-      hourAngle: 'N/A',
-      airmass: 'N/A',
-      zenithDistance: 'N/A',
+      hourAngle: NA,
+      airmass: NA,
+      zenithDistance: NA,
     });
   });
 
@@ -125,8 +174,8 @@ describe('pointing', () => {
       'lcotcc.tccHA': ha,
     };
     expect(getPointing(values, 'APO').hourAngle).toMatch(/^-04:40:30/);
-    expect(getPointing(values, 'LCO').hourAngle).toBe('-01:02:0.00');
-    expect(getPointing({}, 'LCO').hourAngle).toBe('N/A');
+    expect(getPointing(values, 'LCO').hourAngle).toBe('-01:02:00');
+    expect(getPointing({}, 'LCO').hourAngle).toBe(NA);
   });
 
   it('computes the values', () => {
@@ -146,15 +195,19 @@ describe('pointing', () => {
 describe('slew', () => {
   it('is shown while an axis slews', () => {
     const values = { AxisCmdState: ['Slewing', 'Tracking', 'Tracking'] };
-    expect(getSlew(keywords({ ...values, SlewDuration: [20] }))).toEqual({
-      visible: true,
-      duration: 20,
-    });
+    const slew = keywords({ ...values, SlewDuration: [20] });
+    expect(getSlew(slew)).toEqual({ visible: true, start: 0, duration: 20 });
+
+    const end = { ...slew['tcc.SlewDuration'], values: [], date: 5 };
+    expect(getSlew({ ...slew, 'tcc.SlewEnd': end }).visible).toBe(false);
+
+    const next = { ...slew['tcc.SlewDuration'], date: 9 };
     expect(
-      getSlew(
-        keywords({ ...values, SlewDuration: [20], SlewSuperseded: [true] })
-      ).visible
-    ).toBe(false);
+      getSlew({ ...slew, 'tcc.SlewEnd': end, 'tcc.SlewDuration': next })
+    ).toMatchObject({ visible: true, start: 9 });
+
+    const copy = { ...slew['tcc.SlewDuration'], isCopy: true };
+    expect(getSlew({ ...slew, 'tcc.SlewDuration': copy }).visible).toBe(false);
   });
 
   it('is not shown if the duration is not known', () => {

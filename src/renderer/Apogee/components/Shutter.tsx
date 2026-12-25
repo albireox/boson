@@ -6,6 +6,7 @@
  */
 
 import { Button, Checkbox } from '@mui/material';
+import { getValueColor } from 'renderer/components';
 import { useIsCurrent, useKeywords, useObservatory } from 'renderer/hooks';
 import { getColdShutterCommand, getLedCommand } from '../commands';
 import {
@@ -19,7 +20,6 @@ import useDeviceCommand, { getVerbMessages } from '../useDeviceCommand';
 import useLastValid from '../useLastValid';
 import Row from './Row';
 import Section from './Section';
-import { getValueColor } from './Value';
 
 const LED_MESSAGES = {
   running: 'LED command running',

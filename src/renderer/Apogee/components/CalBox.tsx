@@ -7,6 +7,7 @@
 
 import { Button, Checkbox, FormControlLabel } from '@mui/material';
 import React from 'react';
+import { getValueColor, Value } from 'renderer/components';
 import { useIsCurrent, useKeywords } from 'renderer/hooks';
 import { getCalShutterCommand, getCalSourceCommand } from '../commands';
 import { getCalBoxSummary, getSourceNames, getSourceStates } from '../status';
@@ -15,7 +16,6 @@ import useLastValid from '../useLastValid';
 import { toBoolean } from '../values';
 import Row from './Row';
 import Section from './Section';
-import Value, { getValueColor } from './Value';
 
 export default function CalBox(props: {
   onMessage: (message: string) => void;

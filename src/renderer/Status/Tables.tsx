@@ -6,88 +6,125 @@
  */
 
 import {
+  Box,
+  LinearProgress,
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
 } from '@mui/material';
 import type { Keyword } from 'renderer/api';
-import { getAxes, getAxisOffsets, getOffsets } from './values';
+import { getValueColor, Panel } from 'renderer/components';
+import { useNow } from 'renderer/hooks';
+import {
+  getAxes,
+  getAxisOffsets,
+  getOffsets,
+  getSlew,
+  getSlewProgress,
+} from './values';
 
 interface Props {
   keywords: Record<string, Keyword | undefined>;
+  /** Whether the values are reliable. */
+  current: boolean;
 }
 
-const NOWRAP = { '& td, & th': { whiteSpace: 'nowrap' } };
+interface OffsetTableProps {
+  headers: string[];
+  rows: [label: string, values: string[]][];
+  current: boolean;
+}
 
-export function Offsets({ keywords }: Props) {
-  const { labels, object, rotated, boresight } = getOffsets(keywords);
-  const calib = getAxisOffsets(keywords['tcc.CalibOff']);
-  const guide = getAxisOffsets(keywords['tcc.GuideOff']);
-  const dms = (value: string) => `${value}°'"`;
-
+function OffsetTable({ headers, rows, current }: OffsetTableProps) {
   return (
-    <>
-      <TableContainer>
-        <Table sx={NOWRAP}>
-          <TableHead>
-            <TableRow>
-              <TableCell>Offset</TableCell>
-              <TableCell>Object arc</TableCell>
-              <TableCell>Object (X, Y)</TableCell>
-              <TableCell>Boresight</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {(['x', 'y'] as const).map((axis, index) => (
-              <TableRow key={axis}>
-                <TableCell>
-                  {labels[index]} / {axis.toUpperCase()}
-                </TableCell>
-                <TableCell>{dms(object[axis])}</TableCell>
-                <TableCell>{dms(rotated[axis])}</TableCell>
-                <TableCell>{dms(boresight[axis])}</TableCell>
-              </TableRow>
+    <Table sx={{ '& td, & th': { whiteSpace: 'nowrap' } }}>
+      <TableHead>
+        <TableRow>
+          <TableCell />
+          {headers.map((header) => (
+            <TableCell key={header} align='right'>
+              {header}
+            </TableCell>
+          ))}
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {rows.map(([label, values], row) => (
+          <TableRow key={row}>
+            <TableCell sx={{ color: 'text.secondary' }}>{label}</TableCell>
+            {headers.map((header, index) => (
+              <TableCell
+                key={header}
+                align='right'
+                sx={{ color: getValueColor(current) }}
+              >
+                {values[index]}
+              </TableCell>
             ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-      <TableContainer>
-        <Table sx={NOWRAP}>
-          <TableHead>
-            <TableRow>
-              <TableCell>Offset</TableCell>
-              <TableCell>Az</TableCell>
-              <TableCell>Alt</TableCell>
-              <TableCell>Rot</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {[['Calib off', calib] as const, ['Guide off', guide] as const].map(
-              ([label, values]) => (
-                <TableRow key={label}>
-                  <TableCell>{label}</TableCell>
-                  {values.map((value, index) => (
-                    <TableCell key={index}>{dms(value)}</TableCell>
-                  ))}
-                </TableRow>
-              )
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
-    </>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
-const getColor = (severity: 'error' | 'warning' | undefined) =>
-  severity ? `${severity}.main` : undefined;
+export function Offsets({ keywords, current }: Props) {
+  const { labels, object, rotated, boresight } = getOffsets(keywords);
 
-export function Axes({ keywords }: Props) {
   return (
-    <TableContainer>
+    <Panel title='Offsets' note={`° ' "`} flush>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+        }}
+      >
+        <OffsetTable
+          headers={['Object arc', 'Object (X, Y)', 'Boresight']}
+          rows={[
+            [`${labels[0]} / X`, [object.x, rotated.x, boresight.x]],
+            [`${labels[1]} / Y`, [object.y, rotated.y, boresight.y]],
+          ]}
+          current={current}
+        />
+        <OffsetTable
+          headers={['Az', 'Alt', 'Rot']}
+          rows={[
+            ['Calibration', getAxisOffsets(keywords['tcc.CalibOff'])],
+            ['Guide', getAxisOffsets(keywords['tcc.GuideOff'])],
+          ]}
+          current={current}
+        />
+      </Box>
+    </Panel>
+  );
+}
+
+export function Axes({ keywords, current }: Props) {
+  const slew = getSlew(keywords);
+  const isSlewing = slew.visible && current;
+  const now = useNow(isSlewing ? 100 : null);
+  const { percent, remaining } = getSlewProgress(
+    (now - slew.start) / 1000,
+    slew.duration
+  );
+
+  return (
+    <Panel
+      title='Axes'
+      note={isSlewing && `Slewing: ${remaining} s remaining`}
+      flush
+    >
+      {isSlewing && (
+        <LinearProgress
+          variant='determinate'
+          aria-label='Slew progress'
+          value={percent}
+          sx={{ mx: 2, mb: 1 }}
+        />
+      )}
       <Table>
         <TableHead>
           <TableRow>
@@ -96,26 +133,39 @@ export function Axes({ keywords }: Props) {
             <TableCell align='right'>Target (°)</TableCell>
             <TableCell>State</TableCell>
             <TableCell>Error</TableCell>
-            <TableCell sx={{ width: '40%' }}>Status</TableCell>
+            <TableCell sx={{ width: '40%' }}>Controller</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
-          {getAxes(keywords).map((axis) => (
-            <TableRow key={axis.name}>
-              <TableCell>{axis.name}</TableCell>
-              <TableCell align='right'>{axis.position}</TableCell>
-              <TableCell align='right'>{axis.target}</TableCell>
-              <TableCell sx={{ color: getColor(axis.stateSeverity) }}>
-                {axis.state}
-              </TableCell>
-              <TableCell>{axis.errorCode}</TableCell>
-              <TableCell sx={{ color: getColor(axis.status.severity) }}>
-                {axis.status.text}
-              </TableCell>
-            </TableRow>
-          ))}
+          {getAxes(keywords).map((axis) => {
+            const color = getValueColor(current);
+            return (
+              <TableRow key={axis.name}>
+                <TableCell sx={{ color: 'text.secondary' }}>
+                  {axis.name}
+                </TableCell>
+                <TableCell align='right' sx={{ color }}>
+                  {axis.position}
+                </TableCell>
+                <TableCell align='right' sx={{ color }}>
+                  {axis.target}
+                </TableCell>
+                <TableCell
+                  sx={{ color: getValueColor(current, axis.stateSeverity) }}
+                >
+                  {axis.state}
+                </TableCell>
+                <TableCell sx={{ color }}>{axis.errorCode}</TableCell>
+                <TableCell
+                  sx={{ color: getValueColor(current, axis.status.severity) }}
+                >
+                  {axis.status.text}
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
-    </TableContainer>
+    </Panel>
   );
 }

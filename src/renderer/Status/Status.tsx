@@ -7,13 +7,17 @@
 
 import { Box, Stack } from '@mui/material';
 import { BosonHeader, WindowContent, WindowTitle } from 'renderer/components';
-import { useTccKeywords } from 'renderer/hooks';
-import { NetPosition, Pointing, Slew } from './Position';
-import { STATUS_KEYWORDS } from './values';
+import { useConnectionStatus, useTccKeywords } from 'renderer/hooks';
+import { NetPosition, Pointing } from './Position';
 import { Axes, Offsets } from './Tables';
+import { STATUS_KEYWORDS } from './values';
 
 export default function Status() {
   const keywords = useTccKeywords(STATUS_KEYWORDS);
+  const props = {
+    keywords,
+    current: useConnectionStatus()?.state === 'connected',
+  };
 
   return (
     <Box
@@ -23,22 +27,23 @@ export default function Status() {
       <BosonHeader>
         <WindowTitle>Telescope status</WindowTitle>
       </BosonHeader>
-      <WindowContent sx={{ pb: 1 }}>
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          sx={{ borderBottom: 1, borderColor: 'divider' }}
-        >
-          <Box sx={{ flex: 2, minWidth: 0 }}>
-            <NetPosition keywords={keywords} />
+      <WindowContent sx={{ px: 2, py: 1.5 }}>
+        <Stack spacing={1.5}>
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 1.5,
+              gridTemplateColumns: {
+                xs: 'minmax(0, 1fr)',
+                md: 'minmax(0, 2fr) minmax(0, 3fr)',
+              },
+            }}
+          >
+            <NetPosition {...props} />
+            <Pointing {...props} />
           </Box>
-          <Box sx={{ flex: 3, minWidth: 0 }}>
-            <Pointing keywords={keywords} />
-          </Box>
-        </Stack>
-        <Slew keywords={keywords} />
-        <Stack spacing={1.5} sx={{ px: 1, pt: 1 }}>
-          <Offsets keywords={keywords} />
-          <Axes keywords={keywords} />
+          <Offsets {...props} />
+          <Axes {...props} />
         </Stack>
       </WindowContent>
     </Box>

@@ -101,3 +101,20 @@ export function resample(
   values.push(end <= from ? null : held);
   return values;
 }
+
+/** A range of an axis that also has all the values, rounded to multiples of `step`. */
+export function getRange(
+  [min, max]: readonly [number, number],
+  values: readonly (number | null)[],
+  step: number
+): [number, number] {
+  let range: [number, number] = [min, max];
+  for (const value of values) {
+    if (value === null) continue;
+    if (value < range[0]) range = [Math.floor(value / step) * step, range[1]];
+    // With some space, so that the line is not over the border.
+    if (value >= range[1])
+      range = [range[0], (Math.floor(value / step) + 1) * step];
+  }
+  return range;
+}

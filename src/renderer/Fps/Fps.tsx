@@ -304,7 +304,7 @@ export default function Fps() {
           <BosonHeader>
             <WindowTitle>FPS</WindowTitle>
           </BosonHeader>
-          <Typography color='text.secondary' sx={{ p: 3, textAlign: 'center' }}>
+          <Typography color='textSecondary' sx={{ p: 3, textAlign: 'center' }}>
             There is not a diagram for {observatory}
           </Typography>
         </>

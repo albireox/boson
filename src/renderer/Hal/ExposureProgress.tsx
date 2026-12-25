@@ -34,7 +34,7 @@ export default function ExposureProgress(props: ExposureProgressProps) {
 
   return (
     <Stack direction='row' spacing={1.5} sx={{ alignItems: 'center' }}>
-      <Typography variant='caption' color='text.secondary' sx={{ width: 56 }}>
+      <Typography variant='caption' color='textSecondary' sx={{ width: 56 }}>
         {label}
       </Typography>
       <Box sx={{ flexGrow: 1 }}>
@@ -46,7 +46,7 @@ export default function ExposureProgress(props: ExposureProgressProps) {
       </Box>
       <Typography
         variant='caption'
-        color='text.secondary'
+        color='textSecondary'
         sx={{ whiteSpace: 'nowrap' }}
       >
         {`${Math.round(left)}s (${state.current}/${state.count})`}

@@ -12,10 +12,10 @@ import {
   TableHead,
   TableRow,
 } from '@mui/material';
+import { getValueColor } from 'renderer/components';
 import { useIsCurrent, useKeywords } from 'renderer/hooks';
 import { getTelemetry, TELEMETRY_KEYWORDS } from '../telemetry';
 import Section from './Section';
-import { getValueColor } from './Value';
 
 export default function Telemetry() {
   const keywords = useKeywords(TELEMETRY_KEYWORDS);
@@ -38,8 +38,14 @@ export default function Telemetry() {
       name='telemetry'
       summary={{ text: summary, severity }}
       current={current}
+      flush
     >
-      <Table>
+      <Table
+        sx={{
+          '& tr > :first-of-type': { pl: 2 },
+          '& tbody > tr:last-of-type > td': { borderBottom: 0 },
+        }}
+      >
         <TableHead>
           <TableRow>
             <TableCell>Sensor</TableCell>
@@ -63,7 +69,7 @@ export default function Telemetry() {
                 <TableCell align='right' sx={{ color }}>
                   {row.threshold}
                 </TableCell>
-                <TableCell sx={{ color: getValueColor(rowCurrent) }}>
+                <TableCell sx={{ color: 'text.secondary' }}>
                   {row.units}
                 </TableCell>
               </TableRow>

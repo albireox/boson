@@ -24,6 +24,9 @@ export interface Colors {
   info: string;
   /** A camera that is being read. It must not look like a warning. */
   reading: string;
+  /** The lines of the BOSS cameras in the plots, which are not the state of anything. */
+  redCamera: string;
+  blueCamera: string;
 }
 
 /**
@@ -44,6 +47,8 @@ export const COLORS: Record<Mode, Colors> = {
     success: '#4CC47A',
     info: '#6CA8F0',
     reading: '#F2E750',
+    redCamera: '#D55181',
+    blueCamera: '#3987E5',
   },
   light: {
     background: '#FAFAFA',
@@ -58,5 +63,7 @@ export const COLORS: Record<Mode, Colors> = {
     success: '#1B7A3D',
     info: '#1F63B5',
     reading: '#B8A000',
+    redCamera: '#C23A72',
+    blueCamera: '#2A78D6',
   },
 };

@@ -17,7 +17,7 @@ import {
 } from '@mui/material';
 import { EllipsisVertical } from 'lucide-react';
 import React from 'react';
-import { HeaderIconButton } from 'renderer/components';
+import { HeaderIconButton, Panel, StatusBadge } from 'renderer/components';
 import { useFeedback, useKeywords } from 'renderer/hooks';
 import {
   getClearRuleCommand,
@@ -27,8 +27,7 @@ import {
 } from './model';
 import { AddRuleDialog, DownInstrumentDialog } from './AlertDialogs';
 import RowMenu, { useRowMenu } from './RowMenu';
-import Section from './Section';
-import { getSeverityColor } from './severity';
+import { getSeverityColor, getSeverityLabel } from './severity';
 
 export default function DisabledRules() {
   const { send } = useFeedback();
@@ -48,8 +47,10 @@ export default function DisabledRules() {
   );
 
   return (
-    <Section
+    <Panel
       title='Disabled alert rules'
+      note={rules.length > 0 && rules.length}
+      flush
       actions={
         <Stack direction='row' spacing={1}>
           <Button size='small' onClick={() => setDialog('rule')}>
@@ -64,17 +65,15 @@ export default function DisabledRules() {
       <Table>
         <TableHead>
           <TableRow>
-            <TableCell padding='checkbox' />
-            <TableCell>Type</TableCell>
             <TableCell>Severity</TableCell>
-            <TableCell>ID / instrument</TableCell>
-            <TableCell>Issuer</TableCell>
+            <TableCell>Alert or instrument</TableCell>
+            <TableCell>Disabled by</TableCell>
+            <TableCell />
           </TableRow>
         </TableHead>
         <TableBody>
           {rules.map((rule) => {
             const isRule = rule.kind === 'rule';
-            const severity = isRule ? rule.severity : 'critical';
             const name = isRule ? rule.alertId : rule.instrument;
             return (
               <TableRow
@@ -82,7 +81,21 @@ export default function DisabledRules() {
                 hover
                 onContextMenu={(event) => open(event, rule)}
               >
-                <TableCell padding='checkbox'>
+                <TableCell>
+                  {isRule ? (
+                    <StatusBadge
+                      text={getSeverityLabel(rule.severity)}
+                      color={getSeverityColor(rule.severity)}
+                    />
+                  ) : (
+                    <StatusBadge text='Down' color='error' />
+                  )}
+                </TableCell>
+                <TableCell sx={{ width: '100%', overflowWrap: 'anywhere' }}>
+                  {name}
+                </TableCell>
+                <TableCell>{(isRule && rule.issuer) || '-'}</TableCell>
+                <TableCell align='right'>
                   <HeaderIconButton
                     Icon={EllipsisVertical}
                     label={`Actions for ${name}`}
@@ -90,21 +103,15 @@ export default function DisabledRules() {
                     onClick={(event) => open(event, rule)}
                   />
                 </TableCell>
-                <TableCell>{isRule ? 'Rule' : 'Down'}</TableCell>
-                <TableCell sx={{ color: getSeverityColor(severity) }}>
-                  {severity}
-                </TableCell>
-                <TableCell sx={{ overflowWrap: 'anywhere' }}>{name}</TableCell>
-                <TableCell>{(isRule && rule.issuer) || '?'}</TableCell>
               </TableRow>
             );
           })}
           {rules.length === 0 && (
             <TableRow>
               <TableCell
-                colSpan={5}
+                colSpan={4}
                 align='center'
-                sx={{ color: 'text.secondary' }}
+                sx={{ py: 1.5, color: 'text.secondary' }}
               >
                 No disabled alert rules
               </TableCell>
@@ -131,6 +138,6 @@ export default function DisabledRules() {
         onClose={() => setDialog(null)}
         instruments={getInstrumentNames(keywords['alerts.instrumentNames'])}
       />
-    </Section>
+    </Panel>
   );
 }

@@ -33,7 +33,7 @@ type File = { data: Uint8Array } | { error: string };
 
 function Message({ children }: { children: React.ReactNode }) {
   return (
-    <Typography color='text.secondary' sx={{ p: 3, textAlign: 'center' }}>
+    <Typography color='textSecondary' sx={{ p: 3, textAlign: 'center' }}>
       {children}
     </Typography>
   );

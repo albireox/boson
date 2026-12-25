@@ -91,10 +91,10 @@ export default function DesignPanel() {
         sx={{ width: 130, '& input': { color } }}
       />
       <Stack sx={{ flexGrow: 1, minWidth: 0 }}>
-        <Typography variant='caption' color='text.secondary'>
+        <Typography variant='caption' color='textSecondary'>
           Configuration {configurationId ?? '—'}
         </Typography>
-        <Typography variant='caption' color='text.secondary'>
+        <Typography variant='caption' color='textSecondary'>
           Field {fieldId ?? '—'}
         </Typography>
       </Stack>

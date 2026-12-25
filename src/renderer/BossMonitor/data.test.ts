@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vite-plus/test';
-import { addSamples, getTimes, resample, TIME_RANGE } from './data';
+import { addSamples, getRange, getTimes, resample, TIME_RANGE } from './data';
 
 const end = 10 * TIME_RANGE;
 const start = end - TIME_RANGE;
@@ -65,5 +65,11 @@ describe('resample', () => {
   it('plots the same number of times', () => {
     expect(getTimes(end, 3)).toHaveLength(7);
     expect(getTimes(end, 3).at(-1)).toBe(end);
+  });
+
+  it('grows the range to show all the values', () => {
+    expect(getRange([0, 12], [null, 0, 11], 2)).toEqual([0, 12]);
+    expect(getRange([0, 12], [12, -1], 2)).toEqual([-2, 14]);
+    expect(getRange([-140, -90], [-125, 20.5], 10)).toEqual([-140, 30]);
   });
 });

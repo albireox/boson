@@ -56,7 +56,7 @@ function Card({ title, tone, text, rows }: CardProps) {
           .filter(([, value]) => value)
           .map(([label, value, rowTone]) => (
             <Box key={label} sx={{ display: 'contents' }}>
-              <Typography component='dt' variant='body2' color='text.secondary'>
+              <Typography component='dt' variant='body2' color='textSecondary'>
                 {label}
               </Typography>
               <Typography
