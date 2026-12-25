@@ -21,6 +21,7 @@
   - _Interlocks_, with the state of each axis and what prevents moving it, diagrams of the stop buttons and the telescope, and the logic of each interlock.
   - _Signals_, opened from the previous one, with a list of all the signals of the interlocks that can be searched.
 - [#57](https://github.com/albireox/boson/pull/57): A window with the fiducials crossed by the telescope at APO, ported from STUI. It has plots of the error of each axis over time or position, and shows which errors were corrected by the MCP and which ones were too large.
+- [#58](https://github.com/albireox/boson/pull/58): _Slews and offsets_, a window to move the telescope, ported from the two in STUI. It shows the command, the position of the target in the sky, and the offsets before and after, and has a list of the previous slews and offsets. It works at both observatories, with the options that each one has.
 - A discreet sound for the new chat messages, unless the chat window has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat.
 
 ### ✨ Improved

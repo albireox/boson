@@ -17,6 +17,7 @@ import { Camera, Play, Square } from 'lucide-react';
 import React from 'react';
 import { CommandButton, StatusBadge } from 'renderer/components';
 import { useFeedback, useKeywords } from 'renderer/hooks';
+import { isGuiding, isIdle } from 'renderer/guiderStatus';
 import { getNumber } from 'renderer/keywords';
 import {
   areCamerasBusy,
@@ -24,8 +25,6 @@ import {
   describeFit,
   describeStatus,
   getFieldOffset,
-  isGuiding,
-  isIdle,
   parseNumber,
 } from './logic';
 

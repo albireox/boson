@@ -23,7 +23,7 @@ import {
   getOffsets,
   getSlew,
   getSlewProgress,
-} from './values';
+} from 'renderer/tcc';
 
 interface Props {
   keywords: Record<string, Keyword | undefined>;

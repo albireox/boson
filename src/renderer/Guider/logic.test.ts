@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
+import { isGuiding, isIdle } from 'renderer/guiderStatus';
 import {
   areCamerasBusy,
   describeFit,
@@ -16,8 +17,6 @@ import {
   getExposureNumber,
   getFieldOffset,
   getGuideRows,
-  isGuiding,
-  isIdle,
   parseNumber,
   updateExposure,
 } from './logic';

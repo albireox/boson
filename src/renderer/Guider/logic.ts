@@ -7,23 +7,13 @@
 
 import type { Keyword } from 'renderer/api';
 import type { StatusColor } from 'renderer/components';
+import { getGuiderBits, GuiderStatus } from 'renderer/guiderStatus';
 import {
   getBoolean,
   getNumber,
   getString,
   getStrings,
 } from 'renderer/keywords';
-
-/** The bits of `cherno.guider_status`. See `GuiderStatus` in cherno. */
-const GuiderStatus = {
-  IDLE: 1 << 0,
-  EXPOSING: 1 << 1,
-  PROCESSING: 1 << 2,
-  CORRECTING: 1 << 3,
-  STOPPING: 1 << 4,
-  FAILED: 1 << 5,
-  WAITING: 1 << 6,
-} as const;
 
 /** How to show each status, in order of priority. */
 const STATUS: [number, string, StatusColor | undefined][] = [
@@ -41,31 +31,16 @@ export interface Badge {
   color?: StatusColor;
 }
 
-function getStatusBits(status: Keyword | undefined) {
-  // It can be a hexadecimal number, which is received as text.
-  return Number(getString(status) ?? NaN);
-}
-
 /** Describes `cherno.guider_status`. */
 export function describeStatus(status: Keyword | undefined): Badge {
   if (!status) return { text: 'Unknown' };
-  const bits = getStatusBits(status);
+  const bits = getGuiderBits(status);
   const [, text, color] = STATUS.find(([bit]) => bits & bit) ?? [
     0,
     'Unknown',
     'error' as const,
   ];
   return { text, color };
-}
-
-/** Whether the guider has nothing to stop. Not if its status is not known. */
-export function isIdle(status: Keyword | undefined) {
-  return Boolean(getStatusBits(status) & GuiderStatus.IDLE);
-}
-
-export function isGuiding(status: Keyword | undefined) {
-  const bits = getStatusBits(status);
-  return !Number.isNaN(bits) && !(bits & GuiderStatus.IDLE);
 }
 
 function round(value: number) {

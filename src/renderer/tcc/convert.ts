@@ -10,23 +10,25 @@
 const RAD_PER_DEG = Math.PI / 180;
 const DEG_PER_RAD = 1 / RAD_PER_DEG;
 
-/** Latitude of APO. */
+/** Latitude of the telescopes. The one of LCO is from lcoTCC. */
 export const APO_LATITUDE = 32.780361;
+
+export const LCO_LATITUDE = -29.0146;
 
 /** Longitudes used for the sidereal time. */
 export const LONGITUDES = { APO: -105.820278, LCO: -70.69208 };
 
 const TAI_MINUS_UTC = 37;
 
-const sind = (angle: number) => Math.sin(angle * RAD_PER_DEG);
-const cosd = (angle: number) => Math.cos(angle * RAD_PER_DEG);
-const atan2d = (y: number, x: number) => Math.atan2(y, x) * DEG_PER_RAD;
+export const sind = (angle: number) => Math.sin(angle * RAD_PER_DEG);
+export const cosd = (angle: number) => Math.cos(angle * RAD_PER_DEG);
+export const atan2d = (y: number, x: number) => Math.atan2(y, x) * DEG_PER_RAD;
 
 /** Wraps an angle into [0, 360). */
-const wrapPos = (angle: number) => ((angle % 360) + 360) % 360;
+export const wrapPos = (angle: number) => ((angle % 360) + 360) % 360;
 
 /** Wraps an angle into (-180, 180]. */
-function wrapCentred(angle: number) {
+export function wrapCentred(angle: number) {
   const wrapped = wrapPos(angle);
   return wrapped > 180 ? wrapped - 360 : wrapped;
 }
@@ -84,7 +86,8 @@ export function rotate(x: number, y: number, angle: number) {
   };
 }
 
-const julianDay = (unixSeconds: number) => unixSeconds / 86400 + 2440587.5;
+export const julianDay = (unixSeconds: number) =>
+  unixSeconds / 86400 + 2440587.5;
 
 /** TAI as MJD seconds. */
 const taiSeconds = (unixSeconds: number) =>

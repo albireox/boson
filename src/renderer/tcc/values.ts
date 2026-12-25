@@ -5,7 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-// What the status window shows, from the values of the keywords.
+// The values of the keywords of the TCC, as shown in the status and slew windows.
 
 import type { Keyword } from 'renderer/api';
 import type { Severity } from 'renderer/components';

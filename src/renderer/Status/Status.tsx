@@ -8,9 +8,9 @@
 import { Box, Stack } from '@mui/material';
 import { BosonHeader, WindowContent, WindowTitle } from 'renderer/components';
 import { useConnectionStatus, useTccKeywords } from 'renderer/hooks';
+import { STATUS_KEYWORDS } from 'renderer/tcc';
 import { NetPosition, Pointing } from './Position';
 import { Axes, Offsets } from './Tables';
-import { STATUS_KEYWORDS } from './values';
 
 export default function Status() {
   const keywords = useTccKeywords(STATUS_KEYWORDS);

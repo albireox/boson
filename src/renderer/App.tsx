@@ -31,6 +31,7 @@ const WINDOWS: Record<string, React.ComponentType> = {
   mirrorstatus: React.lazy(() => import('./MirrorStatus')),
   preferences: Preferences,
   signals: React.lazy(() => import('./Signals')),
+  slew: React.lazy(() => import('./Slew')),
   snapshots: React.lazy(() => import('./Snapshots')),
   status: React.lazy(() => import('./Status')),
 };

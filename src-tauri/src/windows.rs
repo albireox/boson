@@ -28,7 +28,7 @@ use crate::store::Store;
 const MAIN: &str = "main";
 /// All the windows, except those of the log. Used in the configuration, so do not change
 /// the existing ones.
-const WINDOWS: [&str; 19] = [
+const WINDOWS: [&str; 20] = [
     MAIN,
     "preferences",
     "HAL",
@@ -46,6 +46,7 @@ const WINDOWS: [&str; 19] = [
     "mcp",
     "mirrorstatus",
     "signals",
+    "slew",
     "snapshots",
     "status",
 ];
