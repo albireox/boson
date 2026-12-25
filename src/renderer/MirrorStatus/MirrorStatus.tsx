@@ -20,11 +20,12 @@ import {
 import type { Keyword } from 'renderer/api';
 import {
   BosonHeader,
+  getValueColor,
   ObservatoryWindow,
   WindowContent,
   WindowTitle,
 } from 'renderer/components';
-import { useKeywords } from 'renderer/hooks';
+import { useIsCurrent, useKeywords } from 'renderer/hooks';
 import {
   formatValues,
   MIRROR_KEYWORDS,
@@ -64,7 +65,7 @@ const MOUNT_ROWS: [string, MirrorKeyword, number][] = [
 interface ValueTableProps {
   title: string;
   headers: string[];
-  rows: { label: string; values: string[] }[];
+  rows: { label: string; values: string[]; current: boolean }[];
 }
 
 function ValueTable({ title, headers, rows }: ValueTableProps) {
@@ -90,9 +91,15 @@ function ValueTable({ title, headers, rows }: ValueTableProps) {
         <TableBody>
           {rows.map((row) => (
             <TableRow key={row.label}>
-              <TableCell>{row.label}</TableCell>
+              <TableCell sx={{ color: 'text.secondary' }}>
+                {row.label}
+              </TableCell>
               {headers.map((header, index) => (
-                <TableCell key={header} align='right'>
+                <TableCell
+                  key={header}
+                  align='right'
+                  sx={{ color: getValueColor(row.current) }}
+                >
                   {row.values[index]}
                 </TableCell>
               ))}
@@ -105,7 +112,10 @@ function ValueTable({ title, headers, rows }: ValueTableProps) {
 }
 
 function MirrorState({ title, keyword }: { title: string; keyword?: Keyword }) {
+  const isCurrent = useIsCurrent()(keyword);
   const mirror = parseMirrorState(keyword);
+  // An old value does not tell if it is still moving.
+  const active = mirror.active && isCurrent;
   const iterations =
     mirror.maxIteration > 0
       ? `${mirror.iteration}/${mirror.maxIteration}`
@@ -115,17 +125,23 @@ function MirrorState({ title, keyword }: { title: string; keyword?: Keyword }) {
     <Box>
       <Stack direction='row' sx={{ justifyContent: 'space-between', gap: 1 }}>
         <Typography variant='body2'>
-          {title} state: {mirror.state}
+          {title} state:{' '}
+          <Box component='span' sx={{ color: getValueColor(isCurrent) }}>
+            {mirror.state}
+          </Box>
         </Typography>
-        <Typography variant='caption' color='textSecondary'>
-          {mirror.active
+        <Typography
+          variant='caption'
+          sx={{ color: isCurrent ? 'text.secondary' : 'text.disabled' }}
+        >
+          {active
             ? [`${mirror.remaining}s remaining`, iterations]
                 .filter(Boolean)
                 .join(' • ')
             : iterations}
         </Typography>
       </Stack>
-      {mirror.active && (
+      {active && (
         // A new bar for each iteration, so that it does not go backwards.
         <LinearProgress
           key={mirror.iteration}
@@ -140,6 +156,7 @@ function MirrorState({ title, keyword }: { title: string; keyword?: Keyword }) {
 
 function MirrorStatusView() {
   const keywords: Keywords = useKeywords(MIRROR_KEYWORDS);
+  const isCurrent = useIsCurrent();
 
   return (
     <>
@@ -154,6 +171,7 @@ function MirrorStatusView() {
             rows={ORIENTATION_ROWS.map(([label, name]) => ({
               label,
               values: formatValues(keywords[name], 5, 2),
+              current: isCurrent(keywords[name]),
             }))}
           />
           <Stack spacing={1} sx={{ px: 1.25 }}>
@@ -166,6 +184,7 @@ function MirrorStatusView() {
             rows={MOUNT_ROWS.map(([label, name, length]) => ({
               label,
               values: formatValues(keywords[name], length, 0),
+              current: isCurrent(keywords[name]),
             }))}
           />
         </Stack>

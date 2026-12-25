@@ -167,3 +167,18 @@ export function getExposeCommand(state: ExposeState, comment: string) {
   const trimmed = comment.trim();
   return trimmed ? `${command}; comment=${JSON.stringify(trimmed)}` : command;
 }
+
+/** The commands of the sequence, in order, or what is wrong with the options. */
+export function getSequenceCommands(
+  state: ExposeState,
+  range: Range,
+  comment: string
+): { commands?: string[]; problem?: string } {
+  try {
+    const dither = getDitherCommand(state, range);
+    const expose = getExposeCommand(state, comment);
+    return { commands: dither ? [dither, expose] : [expose] };
+  } catch (error) {
+    return { problem: error instanceof Error ? error.message : String(error) };
+  }
+}

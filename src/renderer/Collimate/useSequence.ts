@@ -18,15 +18,19 @@ export default function useSequence() {
     () => runner.state
   );
   const [failure, setFailure] = React.useState<SequenceFailure | null>(null);
+  // The commands that are running, since the form can change in the meantime.
+  const [sent, setSent] = React.useState<string[] | null>(null);
 
   const run = (commands: string[]) => {
     void runner.run({
       send: async () => {
         setFailure(null);
+        setSent(commands);
         const result = await runSequence(commands, (command) =>
           sendCommand(command)
         );
         setFailure(result);
+        setSent(null);
         return result === null;
       },
     });
@@ -35,6 +39,7 @@ export default function useSequence() {
   return {
     running: state === 'running',
     failure,
+    sent,
     run,
     dismiss: () => setFailure(null),
   };

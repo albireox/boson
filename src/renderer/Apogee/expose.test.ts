@@ -12,6 +12,7 @@ import {
   getExposeCommand,
   exposeReducer,
   getOptions,
+  getSequenceCommands,
   initialExposeState,
 } from './expose';
 
@@ -77,5 +78,19 @@ describe('exposure options', () => {
       'apogee expose nreads=10; object=Object; comment="a \\"b\\""'
     );
     expect(() => getExposeCommand(state(user('reads', '1.5')), '')).toThrow();
+  });
+
+  it('lists the commands in the order in which they are sent', () => {
+    const expose = 'apogee expose nreads=60; object=Object';
+    expect(getSequenceCommands(state(), null, '').commands).toEqual([expose]);
+    expect(
+      getSequenceCommands(state(user('dither', 'B')), null, '').commands
+    ).toEqual(['apogee dither namedpos=B', expose]);
+
+    // None of them if one is not valid.
+    const wrong = state(user('dither', 'B'), user('reads', ''));
+    expect(getSequenceCommands(wrong, null, '')).toEqual({
+      problem: 'Must specify number of reads',
+    });
   });
 });

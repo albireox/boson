@@ -11,6 +11,7 @@ import {
   getComaFreeCommands,
   getExposeCommands,
   getDeltaRotation,
+  isValidNumber,
   mayBeOffset,
   runSequence,
   getSlewCommand,
@@ -64,6 +65,24 @@ describe('commands', () => {
     ]);
     expect(getComaFreeCommands('M1', '0', '0')).toEqual([]);
     expect(getComaFreeCommands('M1', '0', '-')).toEqual([]);
+  });
+
+  it('only accepts numbers', () => {
+    for (const text of ['0', '-1.5', '+2', '.5', '3.', ' 10 ']) {
+      expect(isValidNumber(text)).toBe(true);
+    }
+    for (const text of ['', ' ', '-', '1,5', '1e3', '0x10', 'NaN', '1 2']) {
+      expect(isValidNumber(text)).toBe(false);
+    }
+  });
+
+  it('has no commands if a value is not valid', () => {
+    expect(getSlewCommand('', '70', '7', '11')).toBeUndefined();
+    expect(getSlewCommand('180', '70', '7', 'a')).toBeUndefined();
+    expect(getExposeCommands(12.5, 'a', '10')).toEqual([]);
+    expect(getExposeCommands(12.5, '30', '')).toEqual([]);
+    expect(getExposeCommands(12.5, '30', '-1')).toEqual([]);
+    expect(getComaFreeCommands('M1', '', '30')).toEqual([]);
   });
 });
 

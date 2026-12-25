@@ -196,7 +196,9 @@ export default function AutoPilot({ macro }: { macro: string }) {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setAsksStop(false)}>Cancel</Button>
-          <Button onClick={() => stop(true)}>Stop immediately</Button>
+          <Button color='error' onClick={() => stop(true)}>
+            Stop immediately
+          </Button>
           <Button autoFocus variant='contained' onClick={() => stop(false)}>
             Finish current stage
           </Button>

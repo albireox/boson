@@ -13,11 +13,13 @@ import {
   Stack,
   TextField,
   Tooltip,
+  Typography,
 } from '@mui/material';
 import { X } from 'lucide-react';
 import React from 'react';
 import { sendCommand } from 'renderer/api';
 import {
+  CommandText,
   getValueColor,
   Panel,
   Value,
@@ -32,6 +34,7 @@ import {
   exposeReducer,
   getDitherRange,
   getOptions,
+  getSequenceCommands,
   initialExposeState,
   isValidPosition,
   isValidReads,
@@ -86,6 +89,8 @@ export default function Exposure(props: ExposureProps) {
 
   const [comment, setComment] = React.useState('');
   const [isRunning, setIsRunning] = React.useState(false);
+  // The commands that are running, since the form can change in the meantime.
+  const [sent, setSent] = React.useState<string[] | null>(null);
   const [isCancelled, setIsCancelled] = React.useState(false);
   const running = React.useRef(false);
   const cancelled = React.useRef(false);
@@ -115,12 +120,15 @@ export default function Exposure(props: ExposureProps) {
       ? '? s'
       : `${Math.round(Number(options.reads) * timePerRead)} s`;
 
+  const { commands, problem } = getSequenceCommands(state, range, comment);
+
   const expose = async () => {
     if (running.current) return;
     running.current = true;
     cancelled.current = false;
     setIsCancelled(false);
     setIsRunning(true);
+    setSent(commands ?? null);
 
     await runSequence({
       dither: () => getDitherCommand(state, range),
@@ -132,6 +140,7 @@ export default function Exposure(props: ExposureProps) {
 
     running.current = false;
     setIsRunning(false);
+    setSent(null);
   };
 
   const cancel = () => {
@@ -247,6 +256,18 @@ export default function Exposure(props: ExposureProps) {
                 sx={{ flex: '1 1 100%' }}
               />
             </Box>
+            <Box sx={{ mt: 1.5 }}>
+              <CommandText
+                label='Exposure commands'
+                command={sent ?? commands}
+                placeholder='Correct the options to see the commands'
+              />
+            </Box>
+            {!sent && problem && (
+              <Typography variant='body2' sx={{ mt: 1, color: 'error.main' }}>
+                {problem}
+              </Typography>
+            )}
           </Panel>
         </Stack>
       </WindowContent>

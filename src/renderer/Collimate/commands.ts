@@ -9,12 +9,23 @@
 
 import type { CommandResult } from 'renderer/api';
 
+/** Whether it is a number that can be part of a command as the user wrote it. */
+export function isValidNumber(text: string) {
+  return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(text.trim());
+}
+
+export function isValidExposureTime(text: string) {
+  return isValidNumber(text) && Number(text) >= 0;
+}
+
+/** `undefined` if one of the values is not a number. */
 export function getSlewCommand(
   az: string,
   alt: string,
   minMag: string,
   maxMag: string
 ) {
+  if (![az, alt, minMag, maxMag].every(isValidNumber)) return undefined;
   // The space at the end is part of the command.
   return `tcc track ${az}, ${alt} obs/pterr/rottype=object/rotang=0/magRange=(${minMag}, ${maxMag}) `;
 }
@@ -28,12 +39,17 @@ export function getDeltaRotation(rotPos: number, gfaAng: number) {
   return delta;
 }
 
-/** Rotates, and takes an image with each camera at the position of the field. */
+/**
+ * Rotates, and takes an image with each camera at the position of the field. Empty if one
+ * of the values is not valid.
+ */
 export function getExposeCommands(
   rotPos: number,
   gfaAng: string,
   expTime: string
 ) {
+  if (!isValidNumber(gfaAng) || !isValidExposureTime(expTime)) return [];
+
   // gfa5 must be exposed before gfa2, or the image of gfa2 is not shown.
   return [
     `tcc offset rotator ${getDeltaRotation(rotPos, Number(gfaAng))} /computed`,
@@ -47,12 +63,17 @@ export function getExposeCommands(
 
 export type Mirror = 'M1' | 'M2';
 
-/** Moves the secondary mirror without introducing coma in the direction `gfaAng`. */
+/**
+ * Moves the secondary mirror without introducing coma in the direction `gfaAng`. Empty if
+ * there is nothing to move, or one of the values is not valid.
+ */
 export function getComaFreeCommands(
   mirror: Mirror,
   gfaAng: string,
   translation: string
 ) {
+  if (!isValidNumber(gfaAng) || !isValidNumber(translation)) return [];
+
   const tiltFactor = mirror === 'M1' ? 0.04393 : 0.19116;
   const distance = Number(translation);
   const angle = (Number(gfaAng) * Math.PI) / 180.0;

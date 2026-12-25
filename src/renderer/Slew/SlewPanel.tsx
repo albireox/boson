@@ -18,7 +18,13 @@ import {
 } from '@mui/material';
 import { Telescope } from 'lucide-react';
 import React from 'react';
-import { CommandButton, Field, Panel, Value } from 'renderer/components';
+import {
+  CommandButton,
+  CommandText,
+  Field,
+  Panel,
+  Value,
+} from 'renderer/components';
 import { useNow, useObservatory, useTccKeywords } from 'renderer/hooks';
 import { airmass, toDms, toHms, toShortHms } from 'renderer/tcc';
 import { splitPair } from './angles';
@@ -354,15 +360,11 @@ export default function SlewPanel() {
             )}
           </Box>
           <Preview slew={slew} observatory={observatory} limits={limits} />
-          <Typography
-            variant='caption'
-            component='div'
-            color='textSecondary'
-            aria-label='Slew command'
-            sx={{ overflowWrap: 'anywhere', minHeight: 36 }}
-          >
-            {command ?? 'Write the position to see the command'}
-          </Typography>
+          <CommandText
+            label='Slew command'
+            command={sent ?? command}
+            placeholder='Write the position to see the command'
+          />
           <Stack direction='row' spacing={1}>
             <CommandButton
               variant='contained'

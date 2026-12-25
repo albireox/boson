@@ -8,12 +8,14 @@
 import { Alert, Box, Button, MenuItem, Stack, TextField } from '@mui/material';
 import React from 'react';
 import type { Keyword } from 'renderer/api';
-import { CommandButton } from 'renderer/components';
-import { useFeedback } from 'renderer/hooks';
+import { CommandButton, CommandText } from 'renderer/components';
+import { useIsCurrent } from 'renderer/hooks';
 import { getRotatorPosition, isSlewing } from './values';
 import {
   getComaFreeCommands,
   getExposeCommands,
+  isValidExposureTime,
+  isValidNumber,
   mayBeOffset,
   type Mirror,
   getSlewCommand,
@@ -25,13 +27,22 @@ interface FieldProps {
   value: string;
   onChange: (value: string) => void;
   width?: number;
+  isValid?: (value: string) => boolean;
 }
 
-function Field({ label, value, onChange, width = 100 }: FieldProps) {
+function Field(props: FieldProps) {
+  const {
+    label,
+    value,
+    onChange,
+    width = 100,
+    isValid = isValidNumber,
+  } = props;
   return (
     <TextField
       label={label}
       value={value}
+      error={!isValid(value)}
       onChange={(event) => onChange(event.target.value)}
       sx={{ width }}
     />
@@ -75,7 +86,7 @@ interface ControlsProps {
 
 export default function Controls(props: ControlsProps) {
   const { axePos, axisCmdState, expose, offset } = props;
-  const { showError } = useFeedback();
+  const isCurrent = useIsCurrent();
 
   const [az, setAz] = React.useState('180');
   const [alt, setAlt] = React.useState('70');
@@ -86,19 +97,16 @@ export default function Controls(props: ControlsProps) {
   const [mirror, setMirror] = React.useState<Mirror>('M1');
   const [translation, setTranslation] = React.useState('30');
 
-  const handleExpose = () => {
-    const rotPos = getRotatorPosition(axePos);
-    if (rotPos === undefined) {
-      showError('The rotator position is not known. No command was sent.');
-      return;
-    }
-    expose.run(getExposeCommands(rotPos, gfaAng, expTime));
-  };
+  // The slew that is running, since the form can change in the meantime.
+  const [sentSlew, setSentSlew] = React.useState<string | null>(null);
 
-  const handleOffset = () => {
-    const commands = getComaFreeCommands(mirror, gfaAng, translation);
-    if (commands.length > 0) offset.run(commands);
-  };
+  const slewing = isSlewing(axisCmdState);
+  const slewCommand = getSlewCommand(az, alt, minMag, maxMag);
+  // The rotation depends on it, so it cannot be one from before the last connection.
+  const rotPos = isCurrent(axePos) ? getRotatorPosition(axePos) : undefined;
+  const exposeCommands =
+    rotPos === undefined ? [] : getExposeCommands(rotPos, gfaAng, expTime);
+  const offsetCommands = getComaFreeCommands(mirror, gfaAng, translation);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -108,12 +116,27 @@ export default function Controls(props: ControlsProps) {
         <Field label='Min (mag)' value={minMag} onChange={setMinMag} />
         <Field label='Max (mag)' value={maxMag} onChange={setMaxMag} />
         <CommandButton
-          command={getSlewCommand(az, alt, minMag, maxMag)}
-          isRunning={isSlewing(axisCmdState)}
+          command={() => sentSlew ?? slewCommand ?? ''}
+          // Not while it is running, since the button also cancels it.
+          disabled={!slewCommand && !sentSlew && !slewing}
+          before={() => {
+            if (!slewCommand) return null;
+            setSentSlew(slewCommand);
+            return true;
+          }}
+          isRunning={slewing}
+          onStateChange={(state) => {
+            if (state !== 'running') setSentSlew(null);
+          }}
         >
           Slew
         </CommandButton>
       </Row>
+      <CommandText
+        label='Slew command'
+        command={sentSlew ?? slewCommand}
+        placeholder='Write the position to see the command'
+      />
       <Row>
         <Field
           label='GFA2 ang (deg)'
@@ -121,9 +144,15 @@ export default function Controls(props: ControlsProps) {
           onChange={setGfaAng}
           width={130}
         />
-        <Field label='Exptime (s)' value={expTime} onChange={setExpTime} />
+        <Field
+          label='Exptime (s)'
+          value={expTime}
+          onChange={setExpTime}
+          isValid={isValidExposureTime}
+        />
         <Button
-          onClick={handleExpose}
+          disabled={exposeCommands.length === 0}
+          onClick={() => expose.run(exposeCommands)}
           loading={expose.running}
           loadingPosition='end'
           endIcon={<span />}
@@ -131,6 +160,15 @@ export default function Controls(props: ControlsProps) {
           Rotate and expose two
         </Button>
       </Row>
+      <CommandText
+        label='Rotate and expose commands'
+        command={expose.sent ?? exposeCommands}
+        placeholder={
+          rotPos === undefined
+            ? 'The current position of the rotator is not known'
+            : 'Write the angle and time to see the commands'
+        }
+      />
       <Failure title='Rotate and expose' sequence={expose} />
       <Row>
         <TextField
@@ -158,7 +196,8 @@ export default function Controls(props: ControlsProps) {
           onChange={setTranslation}
         />
         <Button
-          onClick={handleOffset}
+          disabled={offsetCommands.length === 0}
+          onClick={() => offset.run(offsetCommands)}
           loading={offset.running}
           loadingPosition='end'
           endIcon={<span />}
@@ -166,6 +205,11 @@ export default function Controls(props: ControlsProps) {
           Coma-free offset in {gfaAng} deg direction
         </Button>
       </Row>
+      <CommandText
+        label='Coma-free offset commands'
+        command={offset.sent ?? offsetCommands}
+        placeholder='Write the angle and translation to see the commands'
+      />
       <Failure title='Coma-free offset' sequence={offset} />
     </Box>
   );

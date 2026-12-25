@@ -17,14 +17,19 @@ const COPIED_TIME = 1500;
 interface CommandTextProps {
   /** What it is, for the screen readers. */
   label: string;
-  command: string | undefined;
+  /** Several if the form sends them one after the other. They go one in each line. */
+  command: string | readonly string[] | undefined;
   /** What to show if there is no command. */
   placeholder: string;
 }
 
 /** The command that a form sends, in a box with a button to copy it. */
 export default function CommandText(props: CommandTextProps) {
-  const { label, command, placeholder } = props;
+  const { label, placeholder } = props;
+  const command =
+    typeof props.command === 'string'
+      ? props.command
+      : props.command?.join('\n');
   const { showError } = useFeedback();
   // The last command that was copied, until the message disappears.
   const [copied, setCopied] = React.useState<string | null>(null);
@@ -68,11 +73,12 @@ export default function CommandText(props: CommandTextProps) {
           flexGrow: 1,
           minWidth: 0,
           overflowWrap: 'anywhere',
+          whiteSpace: 'pre-wrap',
           color: command ? 'text.primary' : 'text.secondary',
           userSelect: 'text',
         }}
       >
-        {command ?? placeholder}
+        {command || placeholder}
       </Typography>
       {command && (
         <HeaderIconButton

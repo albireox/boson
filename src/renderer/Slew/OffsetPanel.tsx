@@ -22,6 +22,7 @@ import { Move } from 'lucide-react';
 import React from 'react';
 import {
   CommandButton,
+  CommandText,
   getValueColor,
   Panel,
   SegmentedControl,
@@ -218,18 +219,16 @@ export default function OffsetPanel({ labels }: OffsetPanelProps) {
             </Table>
           </>
         )}
-        <Typography
-          variant='caption'
-          component='div'
-          aria-label='Offset command'
-          sx={{
-            overflowWrap: 'anywhere',
-            minHeight: 36,
-            color: problem ? 'error.main' : 'text.secondary',
-          }}
-        >
-          {command ?? problem ?? 'Write the offset to see the command'}
-        </Typography>
+        <CommandText
+          label='Offset command'
+          command={sent ?? command}
+          placeholder='Write the offset to see the command'
+        />
+        {!sent && problem && (
+          <Typography variant='body2' sx={{ color: 'error.main' }}>
+            {problem}
+          </Typography>
+        )}
         <Stack direction='row' spacing={1}>
           <CommandButton
             variant='contained'

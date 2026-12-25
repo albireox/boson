@@ -14,6 +14,8 @@ import {
   TableRow,
 } from '@mui/material';
 import type { Keyword } from 'renderer/api';
+import { getValueColor } from 'renderer/components';
+import { useIsCurrent } from 'renderer/hooks';
 import { getMirrorRow } from './values';
 
 const HEADERS = [
@@ -34,10 +36,16 @@ interface MirrorTableProps {
 }
 
 export default function MirrorTable(props: MirrorTableProps) {
+  const isCurrent = useIsCurrent();
   const rows = [
-    ['M1', getMirrorRow(props.primOrient, props.primState)] as const,
-    ['M2', getMirrorRow(props.secOrient, props.secState)] as const,
-  ];
+    { mirror: 'M1', orientation: props.primOrient, state: props.primState },
+    { mirror: 'M2', orientation: props.secOrient, state: props.secState },
+  ].map(({ mirror, orientation, state }) => ({
+    mirror,
+    ...getMirrorRow(orientation, state),
+    stateColor: getValueColor(isCurrent(state)),
+    valueColor: getValueColor(isCurrent(orientation)),
+  }));
 
   return (
     <TableContainer>
@@ -50,18 +58,29 @@ export default function MirrorTable(props: MirrorTableProps) {
       >
         <TableHead>
           <TableRow>
-            {HEADERS.map((header) => (
-              <TableCell key={header}>{header}</TableCell>
+            {HEADERS.map((header, index) => (
+              // After the mirror and its state there are only numbers.
+              <TableCell key={header} align={index < 2 ? 'left' : 'right'}>
+                {header}
+              </TableCell>
             ))}
           </TableRow>
         </TableHead>
         <TableBody>
-          {rows.map(([mirror, row]) => (
-            <TableRow key={mirror}>
-              <TableCell>{mirror}</TableCell>
-              <TableCell>{row.state}</TableCell>
+          {rows.map((row) => (
+            <TableRow key={row.mirror}>
+              <TableCell sx={{ color: 'text.secondary' }}>
+                {row.mirror}
+              </TableCell>
+              <TableCell sx={{ color: row.stateColor }}>{row.state}</TableCell>
               {row.values.map((value, index) => (
-                <TableCell key={index}>{value}</TableCell>
+                <TableCell
+                  key={index}
+                  align='right'
+                  sx={{ color: row.valueColor }}
+                >
+                  {value}
+                </TableCell>
               ))}
             </TableRow>
           ))}
