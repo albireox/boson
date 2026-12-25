@@ -159,6 +159,9 @@ fn is_safe(actor: &str, words: &[&str]) -> bool {
             .all(|option| matches!(*option, "-q" | "--quiet") || option.parse::<u32>().is_ok()),
         ("jaeger", ["alerts" | "chiller" | "fvc" | "ieb", "status"]) => true,
         ("jaeger", ["ieb" | "debug", "info"] | ["pollers", "list"]) => true,
+        // The LEDs are not allowed, since they could affect the corrections of the FVC loop.
+        ("jaeger", ["fvc", "expose"]) => true,
+        ("jaeger", ["fvc", "expose", time]) => time.parse::<f64>().is_ok_and(|time| time > 0.0),
         // Without a path, since it would overwrite the file.
         ("jaeger", ["snapshot"]) => true,
         _ => false,
@@ -241,6 +244,8 @@ mod tests {
             "jaeger stop",
             "jaeger ieb status",
             "jaeger fvc status",
+            "jaeger fvc expose",
+            "jaeger fvc expose 2.5",
             "jaeger snapshot",
         ] {
             assert!(is_allowed(command), "{command}");
@@ -322,6 +327,10 @@ mod tests {
             "jaeger trajectory file",
             "jaeger talk 30 10",
             "jaeger fvc loop",
+            "jaeger fvc expose loop",
+            "jaeger fvc led 10",
+            "jaeger ieb fbi led1 led2 5",
+            "jaeger led on",
             "jaeger speed 10 1000 1000",
             "jaeger initialise",
             "jaeger unlock",
