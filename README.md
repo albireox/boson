@@ -17,7 +17,7 @@ With RabbitMQ:
 
 With Tron:
 
-- The password is the one for the program (for example, `apo`). The user can be any name, and identifies who sends the commands. If it is already in use the hub adds a number to it.
+- The password is the one for the program (for example, `apo`). The user can be any name, and identifies who sends the commands. By default it is the name of the user in the computer. If it is already in use the hub adds a number to it.
 - The log shows when the commands of other users start and end. For the commands sent from `boson` enable the internal messages to see it.
 
 In both cases:

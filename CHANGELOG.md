@@ -70,6 +70,7 @@
 - The FPS window shows the ID of the configuration next to its status when the robots are configured.
 - A button in the FPS window to go back to all the positioners when one is selected.
 - The tables in the _Signals_ and _Fiducials_ windows have the same style as the others.
+- The default user of the Tron profiles is the name of the user in the computer.
 - The commands in the _Slews and offsets_ window are in a box, with a button to copy them. The _APOGEE_ and _Collimate_ windows also show the commands before sending them.
 - The buttons in the _Collimate_ window are disabled if a number is not valid. _Rotate and expose two_ is also disabled until the position of the rotator has been received in the current connection.
 - The mirror tables, in _Mirror status_ and _Collimate_, show in grey the values received before the last connection.
