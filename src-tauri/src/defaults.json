@@ -83,22 +83,22 @@
     "preferences": {
       "width": 1018,
       "height": 884,
-      "minWidth": 685,
+      "minWidth": 720,
       "minHeight": 585,
       "maxWidth": 1020,
       "maxHeight": 1120
     },
     "HAL": {
-      "width": 600,
+      "width": 740,
       "height": 800,
-      "minWidth": 600,
+      "minWidth": 740,
       "minHeight": 600,
       "maxWidth": 800
     },
     "alerts": {
       "width": 600,
       "height": 400,
-      "minWidth": 400,
+      "minWidth": 600,
       "minHeight": 300,
       "maxWidth": 900
     },
@@ -149,6 +149,8 @@
     "mirrorstatus": {
       "width": 800,
       "height": 600,
+      "minWidth": 560,
+      "minHeight": 400,
       "maxWidth": 1000
     },
     "snapshots": {
@@ -160,6 +162,8 @@
     "status": {
       "width": 950,
       "height": 650,
+      "minWidth": 600,
+      "minHeight": 400,
       "maxWidth": 1200
     }
   },

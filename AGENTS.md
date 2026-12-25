@@ -87,10 +87,10 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Use `@mui/x-charts` for the plots, and `Table` from MUI for the tables. Do not use libraries that need a license.
 - The content security policy does not allow external resources, `eval`, or WebAssembly. Files in `public` or loaded in other ways must be part of the application.
 - To add a window, add its name in `windows.rs`, `menu.rs`, and `App.tsx`, and its size in `defaults.json`.
-- A window cannot have empty space around its contents. If they have a height of their own put them in `WindowContent`, which sets the maximum height of the window, and set `maxWidth` in `defaults.json`. This does not apply to those that can use all the space, such as the log and the plots.
+- A window cannot have empty space around its contents. If they have a height of their own put them in `WindowContent`, which sets the maximum height of the window, and set `maxWidth` in `defaults.json`. The `minWidth` must be enough to show them without cutting them. The maximum size does not apply to those that can use all the space, such as the log and the plots.
 - All the windows need an area at the top, over all their width and that does not scroll, to move them (`data-tauri-drag-region`), since in macOS they do not have a title bar. `BosonHeader` already has it, and the title in it is a `WindowTitle`. The dialogs cover it, so their titles have it too.
 - In the text of the interface the acronyms are always in upper case (GFA2, HAL, DS9), even if the names used in the commands and files are not (`gfa2`).
-- The interface is grey, with thin borders instead of shadows. Colours are only for the state of something (for example, an error). Use the sans font for titles and to read, and the monospaced one for labels, buttons, and values.
+- The interface is grey, with thin borders instead of shadows. Colours are only for the state of something (for example, an error). Use the sans font for titles, labels, and to read, and the monospaced one for buttons and values.
 - Prefer the existing components in `components/` to new ones. The icons are from `lucide-react`, and the buttons that only have an icon need a label (see `HeaderIconButton`).
 - Check the changes in the interface in both modes, and with the minimum size of the window.
 - Put the logic that does not depend on React in its own module so that it can be tested, as in `Log/filter.ts`.

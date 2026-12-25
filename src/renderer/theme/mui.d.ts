@@ -9,7 +9,7 @@ import '@mui/material/styles';
 
 declare module '@mui/material/styles' {
   interface TypographyVariants {
-    /** For labels, buttons, values, and the log. */
+    /** For buttons, values, and the log. */
     fontFamilyMono: string;
   }
 

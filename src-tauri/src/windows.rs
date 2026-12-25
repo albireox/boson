@@ -44,6 +44,8 @@ const WINDOWS: [&str; 14] = [
     "snapshots",
     "status",
 ];
+/// Used for the windows without a minimum width or height.
+const MIN_SIZE: f64 = 400.0;
 const MAX_LOG_WINDOWS: usize = 100;
 /// Time without changes in a window after which the user is not resizing it any more.
 const SETTLE_TIME: Duration = Duration::from_millis(150);
@@ -92,10 +94,10 @@ impl WindowParams {
     /// it is known, which has preference over the minimum height.
     fn constraints(&self, content: Option<f64>) -> WindowSizeConstraints {
         let max_height = min_option(self.max_height, content);
-        let min_height = self.min_height.unwrap_or(400.0);
+        let min_height = self.min_height.unwrap_or(MIN_SIZE);
         let unit = |value: f64| LogicalUnit::new(value).into();
         WindowSizeConstraints {
-            min_width: Some(unit(self.min_width.unwrap_or(400.0))),
+            min_width: Some(unit(self.min_width.unwrap_or(MIN_SIZE))),
             min_height: Some(unit(
                 max_height.map_or(min_height, |max| min_height.min(max)),
             )),
@@ -103,6 +105,17 @@ impl WindowParams {
             max_height: max_height.map(unit),
         }
     }
+}
+
+/// The width with which a window opens. The one saved by a previous version can be out of
+/// the current limits.
+fn initial_width(saved: &WindowParams, defaults: &WindowParams) -> f64 {
+    saved
+        .width
+        .or(defaults.width)
+        .unwrap_or(800.0)
+        .max(defaults.min_width.unwrap_or(MIN_SIZE))
+        .min(defaults.max_width.unwrap_or(f64::MAX))
 }
 
 fn min_option(a: Option<f64>, b: Option<f64>) -> Option<f64> {
@@ -159,12 +172,7 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
     let store = app.state::<Store>();
     let defaults = WindowParams::get(&store, kind);
     let saved = WindowParams::get(&store, &label);
-    // A size saved by a previous version can be larger than the maximum.
-    let width = saved
-        .width
-        .or(defaults.width)
-        .unwrap_or(800.0)
-        .min(defaults.max_width.unwrap_or(f64::MAX));
+    let width = initial_width(&saved, &defaults);
     let height = saved
         .height
         .or(defaults.height)
@@ -449,4 +457,51 @@ fn is_on_screen(app: &AppHandle, x: f64, y: f64) -> bool {
             (origin.x..origin.x + size.width).contains(&(x + MARGIN))
                 && (origin.y..origin.y + size.height).contains(&(y + MARGIN / 2.0))
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_sizes_are_within_the_limits() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::load(&dir.path().join("config.json"));
+        for name in WINDOWS.into_iter().chain(["log"]) {
+            let params = WindowParams::get(&store, name);
+            let (width, height) = (params.width.unwrap(), params.height.unwrap());
+            assert!(params.min_width.unwrap() <= width, "{name}");
+            assert!(params.min_height.unwrap() <= height, "{name}");
+            assert!(
+                params.max_width.unwrap_or(width) >= width,
+                "{name}"
+            );
+            assert!(
+                params.max_height.unwrap_or(height) >= height,
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn saved_width_is_adjusted_to_the_limits() {
+        let defaults = WindowParams {
+            width: Some(700.0),
+            min_width: Some(600.0),
+            max_width: Some(800.0),
+            ..Default::default()
+        };
+        for (saved, expected) in [
+            (None, 700.0),
+            (Some(400.0), 600.0),
+            (Some(650.0), 650.0),
+            (Some(900.0), 800.0),
+        ] {
+            let saved = WindowParams {
+                width: saved,
+                ..Default::default()
+            };
+            assert_eq!(initial_width(&saved, &defaults), expected);
+        }
+    }
 }
