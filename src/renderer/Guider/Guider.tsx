@@ -10,7 +10,8 @@ import React from 'react';
 import { WindowContent } from 'renderer/components';
 import { useKeyword, useStore } from 'renderer/hooks';
 import { type ImageOptions, type FitsFrameHandle } from 'renderer/FitsFrame';
-import ExposeRow from './ExposeRow';
+import CameraTable from './CameraTable';
+import GuideBar from './GuideBar';
 import GuiderHeader from './GuiderHeader';
 import GuideTable from './GuideTable';
 import ImageGrid from './ImageGrid';
@@ -38,8 +39,9 @@ export default function Guider() {
         onZoom={(direction) => forFrames((frame) => frame.zoom(direction))}
         onReset={() => forFrames((frame) => frame.reset())}
       />
-      <WindowContent sx={{ px: 3, py: 2 }}>
-        <Stack spacing={2}>
+      <GuideBar />
+      <WindowContent sx={{ px: 2, py: 1.5 }}>
+        <Stack spacing={1.5}>
           <ImageGrid
             bundle={bundle}
             options={options}
@@ -47,8 +49,17 @@ export default function Guider() {
             onSelect={setSelected}
             frames={frames}
           />
-          <ExposeRow />
-          <GuideTable />
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'minmax(max-content, 1.1fr) 1fr',
+              alignItems: 'start',
+              gap: 1.5,
+            }}
+          >
+            <GuideTable />
+            <CameraTable />
+          </Box>
         </Stack>
       </WindowContent>
     </Box>

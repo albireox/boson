@@ -30,7 +30,9 @@ const MAX_HISTORY: usize = 20_000;
 
 /// Keywords that are sent once for each element, such as a positioner or a camera, whose
 /// name is the first value. The last ones of each element are kept.
-const BY_ELEMENT: [&str; 5] = [
+const BY_ELEMENT: [&str; 7] = [
+    "cherno.camera_solution",
+    "cherno.fwhm_camera",
     "fliswarm.exposure_state",
     "fliswarm.node",
     "fliswarm.status",

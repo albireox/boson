@@ -7,7 +7,7 @@
 
 import { Box, LinearProgress, Typography } from '@mui/material';
 import React from 'react';
-import { BosonHeader } from 'renderer/components';
+import { BosonHeader, WindowTitle } from 'renderer/components';
 import { ImageToolbar, type ImageToolbarProps } from 'renderer/FitsFrame';
 import { useKeyword, useKeywordListener } from 'renderer/hooks';
 import { type Exposure, getExposureNumber, updateExposure } from './logic';
@@ -15,11 +15,8 @@ import { type Exposure, getExposureNumber, updateExposure } from './logic';
 function ExposureNumber() {
   const number = getExposureNumber(useKeyword('fliswarm.filename_bundle'));
   return (
-    <Typography variant='button' noWrap>
-      Exposure{' '}
-      <Box component='span' sx={{ color: 'text.secondary' }}>
-        #{number ?? '?'}
-      </Box>
+    <Typography variant='caption' color='textSecondary' noWrap>
+      Exposure #{number ?? '?'}
     </Typography>
   );
 }
@@ -59,6 +56,8 @@ function ExposureProgress() {
 export default function GuiderHeader(props: ImageToolbarProps) {
   return (
     <BosonHeader>
+      <WindowTitle>Guider</WindowTitle>
+      <Box sx={{ width: 8 }} />
       <ExposureNumber />
       <Box sx={{ flexGrow: 1, px: 3 }}>
         <ExposureProgress />

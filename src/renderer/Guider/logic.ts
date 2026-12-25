@@ -48,7 +48,7 @@ function getStatusBits(status: Keyword | undefined) {
 
 /** Describes `cherno.guider_status`. */
 export function describeStatus(status: Keyword | undefined): Badge {
-  if (!status) return { text: 'Idle' };
+  if (!status) return { text: 'Unknown' };
   const bits = getStatusBits(status);
   const [, text, color] = STATUS.find(([bit]) => bits & bit) ?? [
     0,
@@ -56,6 +56,11 @@ export function describeStatus(status: Keyword | undefined): Badge {
     'error' as const,
   ];
   return { text, color };
+}
+
+/** Whether the guider has nothing to stop. Not if its status is not known. */
+export function isIdle(status: Keyword | undefined) {
+  return Boolean(getStatusBits(status) & GuiderStatus.IDLE);
 }
 
 export function isGuiding(status: Keyword | undefined) {
@@ -147,10 +152,13 @@ export function updateExposure(current: Exposure, keyword: Keyword): Exposure {
 }
 
 export interface GuideRow {
-  axis: string;
-  measured?: number;
-  applied?: number;
-  /** Kp, Ki, and Kd. */
+  /** The name in the commands, or `null` if it is never corrected. */
+  axis: string | null;
+  label: string;
+  unit: string;
+  measured: string;
+  applied: string;
+  /** K, Ti, and Td. */
   pid: string[];
 }
 
@@ -162,71 +170,128 @@ export function getGuideRows(
   const correction = keywords['cherno.correction_applied'];
 
   // The last ones are the offsets in RA, declination, rotation, and scale.
-  const measured = (fromEnd: number) => {
-    const index = (fit?.values.length ?? 0) - fromEnd;
-    return validOffset(getNumber(fit, index));
-  };
+  const getMeasured = (fromEnd: number) =>
+    getNumber(fit, (fit?.values.length ?? 0) - fromEnd);
   // The corrections of a previous fit are not relevant any more.
   const isRecent = correction && (!fit || correction.id > fit.id);
-  const applied = (index: number) =>
+  const getApplied = (index: number) =>
     getNumber(isRecent ? correction : undefined, index);
 
+  const getRow = (
+    axis: string,
+    label: string,
+    unit: string,
+    decimals: number,
+    measured: number | undefined,
+    applied: number | undefined
+  ): GuideRow => ({
+    axis,
+    label,
+    unit,
+    measured: formatValue(measured, decimals),
+    applied: formatValue(applied, decimals),
+    pid: getStrings(keywords[`cherno.pid_${axis}`]),
+  });
+
   return [
+    getRow('ra', 'RA', '"', 3, getMeasured(4), getApplied(0)),
+    getRow('dec', 'Dec', '"', 3, getMeasured(3), getApplied(1)),
+    getRow('rot', 'Rotator', '"', 1, getMeasured(2), getApplied(2)),
+    getRow(
+      'focus',
+      'Focus',
+      'µm',
+      1,
+      getNumber(keywords['cherno.focus_fit'], 6),
+      getApplied(4)
+    ),
     {
-      axis: 'RA',
-      measured: measured(4),
-      applied: applied(0),
-      pid: getStrings(keywords['cherno.pid_ra']),
+      axis: null,
+      label: 'Scale',
+      unit: '',
+      measured: formatValue(getMeasured(1), 6),
+      applied: '',
+      pid: [],
     },
-    {
-      axis: 'Declination',
-      measured: measured(3),
-      applied: applied(1),
-      pid: getStrings(keywords['cherno.pid_dec']),
-    },
-    {
-      axis: 'Rotator',
-      measured: measured(2),
-      applied: applied(2),
-      pid: getStrings(keywords['cherno.pid_rot']),
-    },
-    {
-      axis: 'Focus',
-      measured: validOffset(getNumber(keywords['cherno.focus_fit'], 6)),
-      applied: applied(4),
-      pid: getStrings(keywords['cherno.pid_focus']),
-    },
-    { axis: 'Scale', measured: measured(1), pid: [] },
   ];
 }
 
-/** The guider uses -999 for the offsets that it could not measure. */
-function validOffset(offset: number | undefined) {
-  return offset !== undefined && offset > -999 ? offset : undefined;
+/** The guider uses -999 for what it could not measure. */
+function formatValue(value: number | undefined, decimals: number) {
+  if (value === undefined || value === -999) return '-';
+  // Without the sign of the zero.
+  return (Number(value.toFixed(decimals)) + 0).toFixed(decimals);
+}
+
+export interface CameraRow {
+  camera: string;
+  /** Undefined if the camera was not in the last exposure processed. */
+  solved?: boolean;
+  /** How it was solved. */
+  method: string;
+  fwhm: string;
+  /** The number of sources that are valid. */
+  sources: string;
+  rms: string;
+  /** Whether it was included in the fit. */
+  isFitted: boolean;
+}
+
+const CAMERAS = [1, 2, 3, 4, 5, 6];
+
+/**
+ * The results of each camera in the last exposure processed. `solutions` and `fwhms` are
+ * the last `cherno.camera_solution` and `cherno.fwhm_camera` of each camera, and `rms` is
+ * `cherno.fit_rms_camera`. The guider sends the FWHM, then the solutions, and then the
+ * RMS, and does not send the first and last ones if they could not be measured.
+ */
+export function getCameraRows(
+  solutions: readonly Keyword[],
+  fwhms: readonly Keyword[],
+  rms: Keyword | undefined
+): CameraRow[] {
+  const last = solutions.reduce<Keyword | undefined>(
+    (current, keyword) =>
+      !current || keyword.id > current.id ? keyword : current,
+    undefined
+  );
+  // The numbers start again each day, so the last one may not be the highest.
+  const exposure = getNumber(last, 1);
+  const find = (keywords: readonly Keyword[], camera: string) =>
+    exposure === undefined
+      ? undefined
+      : keywords.find(
+          (keyword) =>
+            getString(keyword) === camera && getNumber(keyword, 1) === exposure
+        );
+  const fit = rms && last && rms.id > last.id ? rms : undefined;
+
+  return CAMERAS.map((number) => {
+    const camera = `gfa${number}`;
+    const solution = find(solutions, camera);
+    const fwhm = find(fwhms, camera);
+    return {
+      camera,
+      solved: getBoolean(solution, 2),
+      method: getString(solution, 8) ?? '',
+      fwhm: formatValue(getNumber(fwhm, 2), 2),
+      sources: formatValue(getNumber(fwhm, 4), 0),
+      // First the global one, and then the RMS and whether it is used for each camera.
+      rms: formatValue(getNumber(fit, 2 * number - 1), 3),
+      isFitted: getBoolean(fit, 2 * number) ?? false,
+    };
+  });
+}
+
+/** The offsets that a user has added to the position of the field, if any. */
+export function getFieldOffset(offset: Keyword | undefined) {
+  const values = [0, 1, 2].map((index) => getNumber(offset, index) ?? 0);
+  if (values.every((value) => value === 0)) return null;
+  return values.map((value) => `${round(value)}"`).join(', ');
 }
 
 /** Parses a number typed by the user. */
 export function parseNumber(text: string) {
   const number = text.trim() === '' ? NaN : Number(text);
   return Number.isFinite(number) ? number : null;
-}
-
-/**
- * The command to offset an axis. The offset is in arcsec, except for the focus, which is
- * in microns. Returns `null` if the axis does not accept offsets.
- */
-export function getOffsetCommand(axis: string, offset: number) {
-  const degrees = offset / 3600;
-  switch (axis) {
-    case 'RA':
-      return `tcc offset arc ${degrees}, 0.0 /computed`;
-    case 'Declination':
-      return `tcc offset arc 0.0, ${degrees} /computed`;
-    case 'Rotator':
-      return `tcc offset guide 0.0, 0.0, ${degrees} /computed`;
-    case 'Focus':
-      return `tcc set focus=${offset} /incremental`;
-    default:
-      return null;
-  }
 }
