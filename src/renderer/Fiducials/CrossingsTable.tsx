@@ -11,7 +11,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   Tooltip,
@@ -39,11 +38,11 @@ const Row = React.memo(
     const { text, getColor } = RESULTS[result];
 
     return (
-      <TableRow hover>
+      <TableRow>
         <TableCell sx={{ color: 'text.secondary' }}>
           {formatTime(date)}
         </TableCell>
-        <TableCell>{axis.label}</TableCell>
+        <TableCell sx={{ color: 'text.secondary' }}>{axis.label}</TableCell>
         <TableCell align='right'>{index}</TableCell>
         <TableCell align='right'>{formatPosition(position)}</TableCell>
         <Tooltip
@@ -88,35 +87,33 @@ export default function CrossingsTable({
   crossings: Crossing[];
 }) {
   return (
-    <TableContainer sx={{ flexGrow: 1, minHeight: 0 }}>
-      <Table
-        stickyHeader
-        sx={{ whiteSpace: 'nowrap', '& .MuiTableCell-root': { px: 1 } }}
-      >
-        <TableHead>
-          <TableRow>
-            <TableCell>UTC</TableCell>
-            <TableCell>Axis</TableCell>
-            <TableCell align='right'>No.</TableCell>
-            <TableCell align='right'>Position</TableCell>
-            <Tooltip title='Encoder minus the position in the table, in ticks'>
-              <TableCell align='right'>Error</TableCell>
-            </Tooltip>
-            <Tooltip title='Since the last time that this fiducial was crossed, in ticks'>
-              <TableCell align='right'>Change</TableCell>
-            </Tooltip>
-            <TableCell>Result</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {crossings
-            .slice(-MAX_ROWS)
-            .reverse()
-            .map((crossing) => (
-              <Row key={crossing.id} crossing={crossing} />
-            ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
+    <Table
+      stickyHeader
+      sx={{ whiteSpace: 'nowrap', '& .MuiTableCell-root': { px: 1 } }}
+    >
+      <TableHead>
+        <TableRow>
+          <TableCell>UTC</TableCell>
+          <TableCell>Axis</TableCell>
+          <TableCell align='right'>No.</TableCell>
+          <TableCell align='right'>Position</TableCell>
+          <Tooltip title='Encoder minus the position in the table, in ticks'>
+            <TableCell align='right'>Error</TableCell>
+          </Tooltip>
+          <Tooltip title='Since the last time that this fiducial was crossed, in ticks'>
+            <TableCell align='right'>Change</TableCell>
+          </Tooltip>
+          <TableCell>Result</TableCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {crossings
+          .slice(-MAX_ROWS)
+          .reverse()
+          .map((crossing) => (
+            <Row key={crossing.id} crossing={crossing} />
+          ))}
+      </TableBody>
+    </Table>
   );
 }

@@ -65,6 +65,7 @@
 - The main window hides the icon when there is not enough height for it.
 - The FPS window shows the ID of the configuration next to its status when the robots are configured.
 - A button in the FPS window to go back to all the positioners when one is selected.
+- The tables in the _Signals_ and _Fiducials_ windows have the same style as the others.
 - The windows in the _Tools_, _TCC_, _Instruments_, and _Scripts_ menus are in alphabetical order.
 
 ### 🔧 Fixed

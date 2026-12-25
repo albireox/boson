@@ -5,13 +5,14 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, Button, Paper, Stack, Typography } from '@mui/material';
+import { Box, Button, Stack, Tooltip, Typography } from '@mui/material';
 import { Eraser, RefreshCw } from 'lucide-react';
 import React from 'react';
 import {
   BosonHeader,
   CommandIconButton,
   ObservatoryWindow,
+  Panel,
   SegmentedControl,
   WindowTitle,
 } from 'renderer/components';
@@ -43,9 +44,11 @@ const KEYWORDS = [
 function Version({ keywords }: { keywords: ReturnType<typeof useStatus> }) {
   if (getFlag(keywords['mcp.goodFiducialVersions']) === false) {
     return (
-      <Typography variant='body2' sx={{ color: 'warning.main' }}>
-        The axes have different versions of the table
-      </Typography>
+      <Tooltip title='The axes have different versions of the table with the positions'>
+        <Typography variant='caption' sx={{ color: 'warning.main' }} noWrap>
+          Table versions differ
+        </Typography>
+      </Tooltip>
     );
   }
   const version = getString(keywords['mcp.azFiducialVersion']);
@@ -136,46 +139,35 @@ function FiducialsView() {
             );
           })}
         </Stack>
-        <Paper
-          component='section'
-          aria-label='Crossings'
-          variant='outlined'
-          sx={{
-            flexShrink: 0,
-            width: 500,
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-          }}
-        >
-          <Stack
-            direction='row'
-            spacing={1.5}
-            sx={{ alignItems: 'center', px: 1.25, py: 0.75 }}
+        <Box sx={{ display: 'flex', flexShrink: 0, width: 512 }}>
+          <Panel
+            title='Crossings'
+            note={<Version keywords={keywords} />}
+            actions={
+              <SegmentedControl
+                label='Axis'
+                options={FILTERS}
+                value={filter}
+                onChange={setFilter}
+              />
+            }
+            flush
+            fill
           >
-            <SegmentedControl
-              label='Axis'
-              options={FILTERS}
-              value={filter}
-              onChange={setFilter}
-            />
-            <Box sx={{ flexGrow: 1, textAlign: 'right', minWidth: 0 }}>
-              <Version keywords={keywords} />
-            </Box>
-          </Stack>
-          {listed.length > 0 ? (
-            <CrossingsTable crossings={listed} />
-          ) : (
-            <Typography
-              variant='body2'
-              color='textSecondary'
-              sx={{ m: 'auto', px: 3, textAlign: 'center' }}
-            >
-              The fiducials appear here when the telescope crosses them. Those
-              crossed before boson connected are not known.
-            </Typography>
-          )}
-        </Paper>
+            {listed.length > 0 ? (
+              <CrossingsTable crossings={listed} />
+            ) : (
+              <Typography
+                variant='body2'
+                color='textSecondary'
+                sx={{ px: 2, pb: 1.5 }}
+              >
+                The fiducials appear here when the telescope crosses them. Those
+                crossed before boson connected are not known.
+              </Typography>
+            )}
+          </Panel>
+        </Box>
       </Box>
     </>
   );

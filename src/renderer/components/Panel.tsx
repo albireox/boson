@@ -72,6 +72,7 @@ export default function Panel(props: PanelProps) {
       <Stack
         direction='row'
         sx={{
+          flexShrink: 0,
           flexWrap: 'wrap',
           alignItems: 'center',
           columnGap: 1.5,

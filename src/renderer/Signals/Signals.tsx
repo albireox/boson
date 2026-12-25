@@ -7,11 +7,11 @@
 
 import {
   InputAdornment,
+  Box,
   Stack,
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   Typography,
@@ -23,6 +23,7 @@ import {
   CommandIconButton,
   HeaderIconButton,
   ObservatoryWindow,
+  Panel,
   SearchBox,
   ToneSwatch,
   WindowTitle,
@@ -53,8 +54,8 @@ const Row = React.memo(function Row({
 }) {
   const { text, tone } = getStatus(state);
   return (
-    <TableRow hover>
-      <TableCell>{name}</TableCell>
+    <TableRow>
+      <TableCell sx={{ color: 'text.secondary' }}>{name}</TableCell>
       <TableCell>
         <Stack direction='row' spacing={0.75} sx={{ alignItems: 'center' }}>
           <ToneSwatch tone={tone} />
@@ -82,9 +83,6 @@ function SignalsView() {
     <>
       <BosonHeader>
         <WindowTitle sx={{ flexGrow: 1 }}>Signals</WindowTitle>
-        <Typography variant='caption' color='textSecondary' noWrap>
-          {names.length}
-        </Typography>
         <CommandIconButton
           Icon={RefreshCw}
           label='Update the status'
@@ -113,29 +111,40 @@ function SignalsView() {
           }
         />
       </BosonHeader>
-      {names.length > 0 ? (
-        <TableContainer sx={{ flexGrow: 1, minHeight: 0 }}>
-          <Table stickyHeader>
-            <TableHead>
-              <TableRow>
-                <TableCell>Name</TableCell>
-                <TableCell>State</TableCell>
-                <TableCell>Description</TableCell>
-                <TableCell>Keyword, bit</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {names.map((name) => (
-                <Row key={name} name={name} state={interlocks.getState(name)} />
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      ) : (
-        <Typography color='textSecondary' sx={{ p: 3, textAlign: 'center' }}>
-          No signals found
-        </Typography>
-      )}
+      <Box sx={{ display: 'flex', flexGrow: 1, minHeight: 0, px: 2, py: 1.5 }}>
+        <Panel
+          title='Signals'
+          note={names.length > 0 && names.length}
+          flush
+          fill
+        >
+          {names.length > 0 ? (
+            <Table stickyHeader>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Name</TableCell>
+                  <TableCell>State</TableCell>
+                  <TableCell>Description</TableCell>
+                  <TableCell>Keyword, bit</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {names.map((name) => (
+                  <Row
+                    key={name}
+                    name={name}
+                    state={interlocks.getState(name)}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <Typography color='textSecondary' sx={{ px: 2, pb: 1.5 }}>
+              No signals found
+            </Typography>
+          )}
+        </Panel>
+      </Box>
     </>
   );
 }
