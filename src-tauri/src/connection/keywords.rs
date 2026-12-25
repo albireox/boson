@@ -15,7 +15,7 @@ use serde_json::Value;
 use super::types::{ActorReply, ReplyCode};
 
 /// Keywords for which all the values are kept, and not only the last one, and how many.
-const WITH_HISTORY: [(&str, usize); 7] = [
+const WITH_HISTORY: [(&str, usize); 16] = [
     ("boss.SP1B2CCDTempRead", MAX_HISTORY),
     ("boss.SP1R0CCDTempRead", MAX_HISTORY),
     ("boss.SP1SecondaryDewarPress", MAX_HISTORY),
@@ -23,10 +23,22 @@ const WITH_HISTORY: [(&str, usize); 7] = [
     ("hub.user", 500),
     ("jaeger.configuration_snapshot", MAX_HISTORY),
     ("jaeger.snapshot", MAX_HISTORY),
+    // The fiducials crossed by the telescope at APO, and whether the errors are corrected.
+    ("mcp.altBadFiducial", MAX_FIDUCIALS),
+    ("mcp.altFiducialCrossing", MAX_FIDUCIALS),
+    ("mcp.altMsOn", MAX_FIDUCIALS),
+    ("mcp.azBadFiducial", MAX_FIDUCIALS),
+    ("mcp.azFiducialCrossing", MAX_FIDUCIALS),
+    ("mcp.azMsOn", MAX_FIDUCIALS),
+    ("mcp.rotBadFiducial", MAX_FIDUCIALS),
+    ("mcp.rotFiducialCrossing", MAX_FIDUCIALS),
+    ("mcp.rotMsOn", MAX_FIDUCIALS),
     ("msg.msg", MAX_HISTORY),
 ];
 /// Values kept for most of those keywords.
 const MAX_HISTORY: usize = 20_000;
+/// More than those in a night.
+const MAX_FIDUCIALS: usize = 5000;
 
 /// Keywords that are sent once for each element, such as a positioner or a camera, whose
 /// name is the first value. The last ones of each element are kept.
@@ -225,6 +237,15 @@ mod tests {
 
         assert_eq!(values(&tracker.history("msg.msg")), [1, 2]);
         assert!(tracker.history("hal.stages").is_empty());
+
+        for name in ["azFiducialCrossing", "azBadFiducial", "azMsOn"] {
+            tracker.add(&reply("mcp", "mcp", name, 1), 4);
+            tracker.add(&reply("mcp", "mcp", name, 2), 5);
+            assert_eq!(
+                values(&tracker.history(&format!("mcp.{name}"))),
+                [1, 2]
+            );
+        }
 
         for value in 0..501 {
             tracker.add(&reply("hub", "hub", "user", value), 4);

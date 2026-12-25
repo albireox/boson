@@ -11,17 +11,9 @@
 import type { Keyword } from 'renderer/api';
 import type { Severity } from 'renderer/components';
 import type { Tone } from 'renderer/components/tones';
-import { getNumber, getString } from 'renderer/keywords';
+import { getFlag, getNumber, getString } from 'renderer/keywords';
 
 export type Keywords = Readonly<Record<string, Keyword | undefined>>;
-
-/** A boolean, which can also be sent as 0 or 1. */
-export function getFlag(keyword: Keyword | undefined, index = 0) {
-  const value = keyword?.values[index];
-  const text = String(value).toLowerCase();
-  if (['true', '1', 't'].includes(text)) return true;
-  return ['false', '0', 'f'].includes(text) ? false : undefined;
-}
 
 /** Two bits, such as `01`. They may arrive as a number, without the zeros. */
 function getPair(keyword: Keyword | undefined, index = 0) {
