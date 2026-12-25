@@ -148,10 +148,10 @@
       "maxWidth": 1400
     },
     "guider": {
-      "width": 965,
-      "height": 800,
-      "minWidth": 965,
-      "minHeight": 700
+      "width": 920,
+      "height": 975,
+      "minWidth": 900,
+      "minHeight": 600
     },
     "mirrorstatus": {
       "width": 800,

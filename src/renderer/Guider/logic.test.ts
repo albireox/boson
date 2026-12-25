@@ -12,10 +12,12 @@ import {
   describeFit,
   describeStatus,
   type Exposure,
+  getCameraRows,
   getExposureNumber,
+  getFieldOffset,
   getGuideRows,
-  getOffsetCommand,
   isGuiding,
+  isIdle,
   parseNumber,
   updateExposure,
 } from './logic';
@@ -38,9 +40,17 @@ describe('status', () => {
     expect(isGuiding(keyword([bits]))).toBe(guiding);
   });
 
-  it('is idle until it is known', () => {
-    expect(describeStatus(undefined).text).toBe('Idle');
+  it('can be stopped unless it is idle', () => {
+    expect(isIdle(keyword(['0x1']))).toBe(true);
+    // It is also idle after a failure.
+    expect(isIdle(keyword(['0x21']))).toBe(true);
+    expect(isIdle(keyword(['0x2']))).toBe(false);
+  });
+
+  it('is unknown until it is received', () => {
+    expect(describeStatus(undefined).text).toBe('Unknown');
     expect(isGuiding(undefined)).toBe(false);
+    expect(isIdle(undefined)).toBe(false);
   });
 });
 
@@ -112,29 +122,83 @@ it('only shows the corrections of the last fit', () => {
     });
 
   expect(rows(11).map((row) => row.measured)).toEqual([
-    0.5,
-    -0.4,
-    undefined,
-    33,
-    1.0001,
+    '0.500',
+    '-0.400',
+    '-',
+    '33.0',
+    '1.000100',
   ]);
-  expect(rows(11).map((row) => row.applied)).toEqual([1, 2, 3, 5, undefined]);
-  expect(rows(9).every((row) => row.applied === undefined)).toBe(true);
+  expect(rows(11).map((row) => row.applied)).toEqual([
+    '1.000',
+    '2.000',
+    '3.0',
+    '5.0',
+    '',
+  ]);
+  expect(rows(9).map((row) => row.applied)).toEqual(['-', '-', '-', '-', '']);
   expect(rows(9)[0].pid).toEqual(['0.2', '0', '0']);
 });
 
-it('creates the commands for the offsets', () => {
-  expect(getOffsetCommand('RA', 1.8)).toBe(
-    'tcc offset arc 0.0005, 0.0 /computed'
-  );
-  expect(getOffsetCommand('Declination', -3.6)).toBe(
-    'tcc offset arc 0.0, -0.001 /computed'
-  );
-  expect(getOffsetCommand('Rotator', 36)).toBe(
-    'tcc offset guide 0.0, 0.0, 0.01 /computed'
-  );
-  expect(getOffsetCommand('Focus', 20)).toBe('tcc set focus=20 /incremental');
-  expect(getOffsetCommand('Scale', 1)).toBe(null);
+it('does not hide offsets larger than the value for not measured', () => {
+  const rows = getGuideRows({
+    'cherno.astrometry_fit': keyword([1, 2, 3, 4, 1.2, 0, 0, -1023.4, 1], 1),
+  });
+  expect(rows[2].measured).toBe('-1023.4');
+});
+
+describe('cameras', () => {
+  const solution = (
+    camera: string,
+    exposure: number,
+    solved: boolean,
+    id = 1
+  ) =>
+    keyword(
+      [camera, exposure, solved, 0, 0, 0, 0, 0, solved ? 'gaia' : ''],
+      id
+    );
+  const fwhm = (camera: string, exposure: number, id = 1) =>
+    keyword([camera, exposure, 1.234, 20, 12], id);
+  const rms = [0.05, 0.04, true, -999, false, 0.2, false];
+
+  it('shows the results of each one', () => {
+    const rows = getCameraRows(
+      [solution('gfa1', 7, true, 10), solution('gfa2', 7, false, 11)],
+      [fwhm('gfa1', 7, 8)],
+      keyword(rms, 12)
+    );
+    expect(rows).toHaveLength(6);
+    expect(rows[0]).toEqual({
+      camera: 'gfa1',
+      solved: true,
+      method: 'gaia',
+      fwhm: '1.23',
+      sources: '12',
+      rms: '0.040',
+      isFitted: true,
+    });
+    expect(rows[1]).toMatchObject({ solved: false, fwhm: '-', rms: '-' });
+    expect(rows[2]).toMatchObject({ rms: '0.200', isFitted: false });
+    expect(rows[5]).toMatchObject({ solved: undefined, rms: '-' });
+  });
+
+  it('ignores those of other exposures', () => {
+    // The last exposure is the first one of the next day.
+    const rows = getCameraRows(
+      [solution('gfa1', 1, true, 20), solution('gfa2', 900, true, 10)],
+      [fwhm('gfa1', 900, 8), fwhm('gfa2', 900, 9)],
+      keyword(rms, 12)
+    );
+    expect(rows[0]).toMatchObject({ solved: true, fwhm: '-', rms: '-' });
+    expect(rows[1]).toMatchObject({ solved: undefined, fwhm: '-' });
+    expect(getCameraRows([], [fwhm('gfa1', 1)], undefined)[0].fwhm).toBe('-');
+  });
+});
+
+it('describes the offset of the field', () => {
+  expect(getFieldOffset(undefined)).toBe(null);
+  expect(getFieldOffset(keyword([0, 0, 0]))).toBe(null);
+  expect(getFieldOffset(keyword([1.5, 0, -2]))).toBe('1.5", 0", -2"');
 });
 
 it('parses numbers', () => {
