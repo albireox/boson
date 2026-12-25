@@ -42,7 +42,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `plc/` — The interlocks at APO, used by the interlocks, signals, and MCP windows. `logic.json` has the signals and their logic. Do not edit it: use `scripts/create-interlocks.mjs`. `evaluate.ts` calculates the state of the interlocks, in which a signal can also be unknown, and what prevents something.
   - `tcc/` — The values of the keywords of the TCC, and the conversions of coordinates and times, used by the status and slew windows.
   - `ExternalScript/` — The window of an external script. `loadScript.ts` loads its code, and `ScriptRunner.ts` runs it.
-  - `Boss/` — The BOSS spectrograph, which is controlled by `boss` at APO (`ApoBoss.tsx`) and by `yao` at LCO (`LcoBoss.tsx`, with the logic in `yao.ts`, and that of the collimator moves in `collimatorMove.ts`). `ExposeForm.tsx` and `expose.ts` do not depend on the observatory.
+  - `Boss/` — The BOSS spectrograph, which is controlled by `boss` at APO (`ApoBoss.tsx`, with the exposures in `bossIcc.ts`) and by `yao` at LCO (`LcoBoss.tsx`, with the logic in `yao.ts`, and that of the collimator moves in `collimatorMove.ts`). `ExposeForm.tsx` and `expose.ts` do not depend on the observatory.
   - `Lamps/` — The calibration lamps at LCO, from `lcolamps` and `lcotcc`.
   - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
   - `LogFunction/`, `LoopCommands/`, `TestActors/`, `Versions/` — The windows in the _Scripts_ menu, based on scripts of STUI. `LogFunction/EventTracker.ts` finds the events in the replies, and `LoopCommands/LoopRunner.ts` sends the commands of a loop.

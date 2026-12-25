@@ -23,7 +23,7 @@ import EnvironmentPanel from './EnvironmentPanel';
 import ExposeForm from './ExposeForm';
 import LcoCollimator from './LcoCollimator';
 import {
-  ABORT_COMMAND,
+  ABORT_COMMANDS,
   ACKNOWLEDGE_COMMAND,
   canAbort,
   ENVIRONMENT_KEYWORDS,
@@ -118,8 +118,9 @@ function Exposure() {
       <ExposeForm
         getCommand={getExposeCommand}
         problem={getExposeProblem(currentNames)}
-        abortCommand={ABORT_COMMAND}
+        abortCommands={ABORT_COMMANDS}
         canAbort={canAbort(currentNames)}
+        hasCount
       />
     </Panel>
   );

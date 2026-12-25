@@ -17,12 +17,7 @@ import {
 import { Camera, Square } from 'lucide-react';
 import React from 'react';
 import { CommandButton, CommandText } from 'renderer/components';
-import {
-  useCommand,
-  useFeedback,
-  useIsCurrent,
-  useKeyword,
-} from 'renderer/hooks';
+import { useFeedback, useIsCurrent, useKeyword } from 'renderer/hooks';
 import { getStrings } from 'renderer/keywords';
 import {
   DEFAULT_EXPOSE,
@@ -37,14 +32,23 @@ interface ExposeFormProps {
   getCommand: (exposure: Exposure) => string;
   /** Why it is not possible to expose now, if there is a reason. */
   problem: string | undefined;
-  abortCommand: string;
+  /** Sent one after the other, but only if the previous one succeeded. */
+  abortCommands: readonly string[];
   canAbort: boolean;
+  /** Whether the command can take several exposures. */
+  hasCount?: boolean;
 }
 
 /** The options of an exposure, and the buttons to start and stop it. */
 export default function ExposeForm(props: ExposeFormProps) {
-  const { getCommand, problem, abortCommand, canAbort } = props;
-  const { confirm } = useFeedback();
+  const {
+    getCommand,
+    problem,
+    abortCommands,
+    canAbort,
+    hasCount = false,
+  } = props;
+  const { confirm, send } = useFeedback();
   const macrosKeyword = useKeyword('hal.running_macros');
   const isCurrent = useIsCurrent();
 
@@ -53,6 +57,7 @@ export default function ExposeForm(props: ExposeFormProps) {
     setOptions((current) => ({ ...current, ...values }));
   // The command that is running, since the form can change in the meantime.
   const [sent, setSent] = React.useState<string | null>(null);
+  const [isStopping, setStopping] = React.useState(false);
 
   const { exposure, errors } = parseExposure(options);
   const command = exposure && getCommand(exposure);
@@ -81,17 +86,27 @@ export default function ExposeForm(props: ExposeFormProps) {
     return true;
   };
 
-  const beforeAbort = async () => {
+  const abort = async () => {
     const accepted = await confirm({
       title: 'Stop the exposure?',
       message: 'The exposure is discarded, without reading it.',
       accept: 'Stop',
     });
     // During the readout it would fail, but the image would be lost.
-    return accepted && last.current.canAbort ? true : null;
+    if (!accepted || !last.current.canAbort) return;
+    for (const abortCommand of abortCommands) {
+      if (!(await send(abortCommand))) return;
+    }
   };
 
-  const stop = useCommand({ command: abortCommand, before: beforeAbort });
+  const handleStop = async () => {
+    setStopping(true);
+    try {
+      await abort();
+    } finally {
+      setStopping(false);
+    }
+  };
 
   const isBias = options.flavour === 'bias';
   const error = errors.time ?? errors.count;
@@ -101,7 +116,7 @@ export default function ExposeForm(props: ExposeFormProps) {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: '4fr 4fr 3fr',
+          gridTemplateColumns: hasCount ? '4fr 4fr 3fr' : '1fr 1fr',
           gap: 1,
           '& > *': { minWidth: 0 },
         }}
@@ -122,37 +137,39 @@ export default function ExposeForm(props: ExposeFormProps) {
           ))}
         </TextField>
         <TextField
-          label='Time'
+          label='Exposure time'
           value={isBias ? '-' : options.time}
           disabled={isBias}
           error={errors.time !== undefined}
           onChange={(event) => change({ time: event.target.value })}
           slotProps={{
-            htmlInput: { 'aria-label': 'Exposure time', autoComplete: 'off' },
+            htmlInput: { autoComplete: 'off' },
             input: {
               endAdornment: <InputAdornment position='end'>s</InputAdornment>,
             },
           }}
         />
-        <TextField
-          label='Count'
-          value={options.count}
-          error={errors.count !== undefined}
-          onChange={(event) => change({ count: event.target.value })}
-          slotProps={{
-            htmlInput: {
-              'aria-label': 'Number of exposures',
-              autoComplete: 'off',
-            },
-          }}
-        />
+        {hasCount && (
+          <TextField
+            label='Count'
+            value={options.count}
+            error={errors.count !== undefined}
+            onChange={(event) => change({ count: event.target.value })}
+            slotProps={{
+              htmlInput: {
+                'aria-label': 'Number of exposures',
+                autoComplete: 'off',
+              },
+            }}
+          />
+        )}
       </Box>
       <CommandText
         label='Exposure command'
         command={sent ?? command}
-        placeholder='Write the time to see the command'
+        placeholder='Write the exposure time to see the command'
       />
-      {!sent && (error ?? problem) && (
+      {!sent && !isStopping && (error ?? problem) && (
         <Typography
           variant='body2'
           sx={{ color: error ? 'error.main' : 'text.secondary' }}
@@ -178,8 +195,8 @@ export default function ExposeForm(props: ExposeFormProps) {
         <Button
           color='error'
           startIcon={<Square size={14} />}
-          disabled={!canAbort || stop.state === 'running'}
-          onClick={stop.onClick}
+          disabled={!canAbort || isStopping}
+          onClick={() => void handleStop()}
         >
           Stop
         </Button>

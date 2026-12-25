@@ -73,7 +73,7 @@ export function getExposeCommand({ flavour, time, count }: Exposure) {
  * Stops the exposure, as HAL does. Without `--reset` the readout is pending, and yao does
  * not expose again.
  */
-export const ABORT_COMMAND = 'yao abort --reset';
+export const ABORT_COMMANDS = ['yao abort --reset'] as const;
 
 /**
  * Why the cameras cannot expose, from the current `yao.sp2_status_names`. Do not send the

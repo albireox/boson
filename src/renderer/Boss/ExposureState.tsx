@@ -9,12 +9,21 @@ import { LinearProgress } from '@mui/material';
 import { Field, Panel, Value } from 'renderer/components';
 import { useIsCurrent, useKeywords, useNow } from 'renderer/hooks';
 import { getString } from 'renderer/keywords';
+import {
+  ABORT_COMMANDS,
+  canAbort,
+  getExposeCommand,
+  getExposeProblem,
+} from './bossIcc';
+import ExposeForm from './ExposeForm';
 import { getExposureProgress } from './status';
 
+/** The state of the exposure at APO, and the form to take one. */
 export default function ExposureState() {
   const keywords = useKeywords(['boss.exposureState', 'boss.exposureId']);
   const keyword = keywords['boss.exposureState'];
   const current = useIsCurrent()(keyword);
+  const currentKeyword = current ? keyword : undefined;
   const exposureId = getString(keywords['boss.exposureId']);
 
   const counting = getExposureProgress(keyword?.values, 0).counting;
@@ -41,6 +50,12 @@ export default function ExposureState() {
           mt: 0.75,
           '& .MuiLinearProgress-bar': { transition: 'none' },
         }}
+      />
+      <ExposeForm
+        getCommand={getExposeCommand}
+        problem={getExposeProblem(currentKeyword)}
+        abortCommands={ABORT_COMMANDS}
+        canAbort={canAbort(currentKeyword)}
       />
     </Panel>
   );
