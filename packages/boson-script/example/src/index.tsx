@@ -10,7 +10,7 @@
 import { defineScript, Field, Panel, useKeyword, Value } from 'boson-script';
 
 function View() {
-  const position = useKeyword('tcc.axePos');
+  const position = useKeyword('tcc.AxePos');
   return (
     <Panel title='TCC'>
       <Field label='Axes'>

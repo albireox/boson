@@ -48,7 +48,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `panZoom.ts` — The part that is visible of something that can be zoomed and moved with the mouse, with `hooks/usePanZoom.ts`. Used by the FPS and snapshots windows. The FITS images have their own in `fits-viewer`.
   - `theme/` — The style of the application. `colors.ts` has the colours for each mode, and `theme.ts` the MUI theme.
   - `components/`, `hooks/` — Shared components and hooks.
-- `packages/boson-script/` — The interface for the external scripts, and an example. See its `README.md`.
+- `packages/boson-script/` — The interface for the external scripts, an example, a simulator, and the skills for the agents that write them (`skills/`). See its `README.md`.
 - `packages/fits-viewer/` — Library to read and show FITS images. See its `README.md`.
 - `resources/` — The sources of the icons (`icon.svg`, and `icon-small.svg` for 16 and 32 pixels) and of the background of the DMG. The images created from them are in `src-tauri/icons/`, `public/icon.png`, and `DMGBackground.png`. The previous icons are in `legacy/`.
 - `scripts/create-fps-layouts.mjs` — Creates the layouts of the FPS window from a copy of [fps_calibrations](https://github.com/sdss/fps_calibrations). Run it when robots are replaced, since their IDs change.
@@ -115,7 +115,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Prefer the existing components in `components/` to new ones. The icons are from `lucide-react`, and the buttons that only have an icon need a label (see `HeaderIconButton`).
 - Check the changes in the interface in both modes, and with the minimum size of the window.
 - Put the logic that does not depend on React in its own module so that it can be tested, as in `Log/filter.ts`.
-- The external scripts depend on `packages/boson-script/index.d.ts`. A change that is not compatible with the existing scripts needs a new `API_VERSION` in `scripts/mod.rs`.
+- The external scripts depend on `packages/boson-script/index.d.ts`. A change that is not compatible with the existing scripts needs a new `API_VERSION` in `scripts/mod.rs`. When changing the interface, or `scripts/policy.rs`, update also the skills in `packages/boson-script/skills` and `simulate.js`.
 - `packages/fits-viewer` must work outside boson: it cannot import anything from `src`, or depend on React, MUI, or Tauri. It must also be small, so discuss it with the user before adding dependencies.
 - The windows that are only for one observatory use `ObservatoryWindow`, which says so in the other one, and are hidden from the side bar of the main window (`Main/Drawer.tsx`) and, with `APO_WINDOWS` in `windows.rs`, from the menu.
 - The MCP window only controls the lamps, the petals, and the acknowledgement of a restart. Do not add commands that move the axes, brakes, or counterweights, or that take the semaphore, unless the user asks for it.

@@ -20,7 +20,7 @@ Scripts can import `react` and `boson-script`, which `boson` provides. Any other
 
 ## Building and installing
 
-From the root of this repository:
+The scripts can be in this repository or, better, in another one. For the example, from the root of this repository:
 
 ```console
 vp build packages/boson-script/example -c packages/boson-script/example/vite.config.js
@@ -35,6 +35,33 @@ ln -s "$PWD/packages/boson-script/example/dist" ~/Library/Application\ Support/o
 
 In Linux the directory is `~/.config/org.sdss.boson/scripts`. New scripts are in the _Scripts_ menu after starting `boson` again. To use a new version of one that is open, reload its window.
 
+In another repository install this package from a copy of this one (`file:../boson/packages/boson-script`), with `vite`, `typescript`, `react`, and `@types/react`, and use `npx vite build` instead. The `write-boson-script` skill has the files that are needed.
+
+## Simulating
+
+[simulate.js](simulate.js) runs a script that has been built, without `boson`, and shows the commands that it would send. Nothing is sent. It can also make a command fail or stop the script, to see what happens. It does not know which commands `boson` allows:
+
+```console
+node packages/boson-script/simulate.js packages/boson-script/example/dist --set times=2 --stop-after 1
+```
+
 ## Running
 
 A script only runs when the user clicks on _Run_. By default it is a dry run, which does not send the commands but fails if one is not allowed. _Stop_ does not send any more commands, but the actor continues with the last one. The script also stops if a command fails, the connection is lost, or its window is closed.
+
+## Skills for agents
+
+[skills](skills) has the instructions for agents such as Claude Code to help with the scripts:
+
+- `write-boson-script`, to create, change, simulate, and install one.
+- `boson-script-commands`, with the commands and keywords that can be used, and those that are not allowed.
+- `review-boson-script`, to review one before using it.
+
+Copy the three directories to `.claude/skills` in the repository with the scripts, or to `~/.claude/skills` to use them everywhere. For example, from the repository with the scripts:
+
+```console
+mkdir -p .claude/skills
+cp -R ../boson/packages/boson-script/skills/* .claude/skills/
+```
+
+Copy them again after updating `boson`. The skills only help to write the scripts: `boson` decides what a script can send, and a person has to review each one.
