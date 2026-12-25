@@ -29,6 +29,7 @@
   - _Test actors_, to know which actors do not reply.
 - [#60](https://github.com/albireox/boson/pull/60): Prototype of external scripts, which are written and built outside `boson` and loaded from the `scripts` directory of its configuration. They can only send commands to the actors in their manifest, and cannot move the telescope or the robots, or take the semaphore of the MCP. See the [documentation](packages/boson-script/README.md).
 - [#61](https://github.com/albireox/boson/pull/61): Skills for the agents that help to write external scripts, and a simulator that shows the commands of a script without sending them. See the [documentation](packages/boson-script/README.md#skills-for-agents).
+- All the external scripts in a repository, such as [boson-scripts](https://github.com/sdss/boson-scripts), can be installed with only one link to it.
 - _Lamps_, a window for LCO with the state of the calibration lamps and buttons to control them, including the flat field lamp of the TCS, and the altitudes of the telescope and the flat field screen.
 - The _BOSS_ window works at LCO, with the state of the spectrograph from `yao`, buttons for the shutter, the Hartmann doors, and the fan, forms to expose and to move the collimator, and a button to acknowledge that the specMech has restarted.
 - A discreet sound for the new chat messages, unless the chat window has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat.

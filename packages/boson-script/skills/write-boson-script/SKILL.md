@@ -17,52 +17,16 @@ A boson script is a small TypeScript program that sends commands to the SDSS act
 
 ## Files
 
-The interface is in `packages/boson-script` of the [boson repository](https://github.com/albireox/boson). Read its `index.d.ts`, which has everything that a script can use, and copy its `example`. A repository with scripts looks like this:
+The scripts are in the [boson-scripts repository](https://github.com/sdss/boson-scripts). If you are not in a copy of it, ask the user where it is or clone it. Each script is a directory, and nothing else has to be changed to add one:
 
 ```text
-package.json
-tsconfig.json
 scripts/<id>/manifest.json
-scripts/<id>/vite.config.js
 scripts/<id>/src/index.tsx
 ```
 
-The ID can only have lower case letters, numbers, `-`, and `_`. If there is no repository yet, clone boson next to it and create `package.json`:
+Run `npm install` the first time. To create a script use `npm run new -- <id> "<name>"`. The ID can only have lower case letters, numbers, `-`, and `_`.
 
-```json
-{
-  "private": true,
-  "type": "module",
-  "devDependencies": {
-    "@types/react": "^19",
-    "boson-script": "file:../boson/packages/boson-script",
-    "react": "^19",
-    "typescript": "^5.9",
-    "vite": "^8"
-  }
-}
-```
-
-and `tsconfig.json`:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ESNext",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "lib": ["ESNext", "DOM"],
-    "strict": true,
-    "noEmit": true,
-    "skipLibCheck": true,
-    "jsx": "react-jsx",
-    "types": []
-  },
-  "include": ["scripts/*/src"]
-}
-```
-
-Then run `npm install`, and copy the `example` directory to `scripts/<id>`.
+`packages/boson-script` is a copy of the interface of boson. Read its `index.d.ts`, which has everything that a script can use, but do not change anything there.
 
 ## The manifest
 
@@ -171,12 +135,12 @@ export default defineScript({
 From the root of the repository:
 
 ```console
-npx tsc
-npx vite build scripts/<id> -c scripts/<id>/vite.config.js
-node node_modules/boson-script/simulate.js scripts/<id>/dist
+npm run check
+npm run build -- <id>
+npm run simulate -- <id>
 ```
 
-The last one runs the script without boson and shows the commands that it would send. Nothing is sent, and the waits are immediate. All the keywords are unknown and do not change, so give the values that the script needs with `--keyword`. Compare the list with what the user asked for, and try also:
+The last one runs the script without boson and shows the commands that it would send. Nothing is sent, and the waits are immediate. All the keywords are unknown and do not change, so give the values that the script needs with `--keyword`. Compare the list with what the user asked for, and try also, after the ID:
 
 - The limits of the parameters, with `--set duration=60`.
 - A failure of each command that leaves something on, with `--fail 'mcp ff_off'`.
@@ -186,29 +150,24 @@ The last one runs the script without boson and shows the commands that it would 
 
 It checks the actors in the manifest, but not if boson allows each command. The dry run in boson does.
 
-## Install it
+## Use it in boson
 
-Link `dist` in the `scripts` directory of the configuration of boson, with the ID as its name. In macOS:
+`npm run link` makes a link to the repository in the configuration of boson, which then shows all the scripts that have been built. It is only needed once in each computer. Ask the user before running it.
 
-```console
-mkdir -p ~/Library/Application\ Support/org.sdss.boson/scripts
-ln -s "$PWD/scripts/<id>/dist" ~/Library/Application\ Support/org.sdss.boson/scripts/<id>
-```
+A new script needs to start boson again. After building a new version of one that is open _Reload window_, in the _View_ menu, is enough. Do not build a script while it is running, since it will use the new manifest.
 
-In Linux it is `~/.config/org.sdss.boson/scripts`. Ask before replacing something that is already there. A new script needs to start boson again. After building a new version of one that is open _Reload window_, in the _View_ menu, is enough.
-
-Then ask the user to run it with _Dry run_, which is selected by default, and to read the log.
+Then ask the user to run it with _Dry run_, which is selected by default, and to read the log. To share it they need a pull request, which a person has to review. Do not commit or push unless the user asks for it.
 
 ## Problems
 
-| Message                                        | Cause                                                                                                  |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| It is not in the _Scripts_ menu                | The ID is not valid, there is no `manifest.json` in the directory, or boson has not been started again |
-| `the script needs version … of the interface`  | `apiVersion` is not the one of that boson                                                              |
-| `index.js does not export a script by default` | Missing `export default defineScript(...)`                                                             |
-| `this script cannot send commands to …`        | The actor is not in `actors`. The case has to match                                                    |
-| `external scripts cannot …: … is not allowed`  | boson does not let any script send that command                                                        |
-| `… is not in the keywords of the script`       | Add it to `keywords`                                                                                   |
+| Message                                        | Cause                                                                                                                 |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| It is not in the _Scripts_ menu                | The script has not been built, the ID is not valid, the repository is not linked, or boson has not been started again |
+| `the script needs version … of the interface`  | `apiVersion` is not the one of that boson                                                                             |
+| `index.js does not export a script by default` | Missing `export default defineScript(...)`                                                                            |
+| `this script cannot send commands to …`        | The actor is not in `actors`. The case has to match                                                                   |
+| `external scripts cannot …: … is not allowed`  | boson does not let any script send that command                                                                       |
+| `… is not in the keywords of the script`       | Add it to `keywords`                                                                                                  |
 
 ## When you finish
 

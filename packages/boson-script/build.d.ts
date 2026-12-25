@@ -7,5 +7,8 @@
 
 import type { UserConfig } from 'vite';
 
-/** The configuration of Vite to build the script in a directory, from `src/index.tsx`. */
-export function getScriptConfig(root: string): UserConfig;
+/**
+ * The configuration of Vite to build the script in a directory, from `src/index.tsx`. By
+ * default in `dist`, inside it.
+ */
+export function getScriptConfig(root: string, outDir?: string): UserConfig;

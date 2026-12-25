@@ -7,7 +7,7 @@ description: Review an external script for boson before it is used at the telesc
 
 The script sends commands to a real telescope. Look for what can go wrong during the night, and not for style. Never send commands to the actors to test it.
 
-First read `index.d.ts` in `packages/boson-script` of the [boson repository](https://github.com/albireox/boson), and the `write-boson-script` and `boson-script-commands` skills, which have the rules and the commands. Read all the files of the script, including its `package.json` and `vite.config.js`, before building it, since building it runs code.
+First read `packages/boson-script/index.d.ts` in the [boson-scripts repository](https://github.com/sdss/boson-scripts), and the `write-boson-script` and `boson-script-commands` skills, which have the rules and the commands. Read all the changes before building it, also those outside the directory of the script, such as `package.json`, `package-lock.json`, or `tools`: a script does not need them, and they run code in the computers of all the observers.
 
 ## What to check
 

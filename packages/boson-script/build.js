@@ -16,8 +16,7 @@ const GLOBALS = {
   'boson-script': 'bosonHost.api',
 };
 
-export function getScriptConfig(root) {
-  const outDir = join(root, 'dist');
+export function getScriptConfig(root, outDir = join(root, 'dist')) {
   return {
     root,
     define: { 'process.env.NODE_ENV': JSON.stringify('production') },

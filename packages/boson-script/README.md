@@ -2,9 +2,11 @@
 
 The interface between `boson` and the external scripts, which are written and built outside `boson` and loaded when it runs. This is a prototype, and the interface can still change.
 
+The scripts for the observatories are in [boson-scripts](https://github.com/sdss/boson-scripts), which has a copy of this package and the tools to create, build, and install them. Start there to write one. This document describes the interface.
+
 ## Writing a script
 
-Copy [example](example), which has:
+The [example](example) has:
 
 - `manifest.json`, which describes the script:
   - `apiVersion`: the version of this interface, `1`.
@@ -20,22 +22,25 @@ Scripts can import `react` and `boson-script`, which `boson` provides. Any other
 
 ## Building and installing
 
-The scripts can be in this repository or, better, in another one. For the example, from the root of this repository:
+To build the example, from the root of this repository:
 
 ```console
 vp build packages/boson-script/example -c packages/boson-script/example/vite.config.js
 ```
 
-This creates `dist`, with `index.js` and a copy of the manifest. Copy it, or make a link to it, in the `scripts` directory of the configuration of `boson`, with the ID of the script as its name (lower case letters, numbers, `-`, and `_`). For example, in macOS:
+This creates `dist`, with `index.js` and a copy of the manifest. `boson` looks for the scripts in the `scripts` directory of its configuration, which is in `~/Library/Application Support/org.sdss.boson` in macOS and `~/.config/org.sdss.boson` in Linux. Each entry, which can be a link, is either:
+
+- A script, with `index.js` and `manifest.json`. The name of the entry is the ID of the script (lower case letters, numbers, `-`, and `_`).
+- A repository, with the scripts in `dist/<id>`. If there are two scripts with the same ID, the one that is not in a repository is used.
+
+For example, in macOS:
 
 ```console
 mkdir -p ~/Library/Application\ Support/org.sdss.boson/scripts
 ln -s "$PWD/packages/boson-script/example/dist" ~/Library/Application\ Support/org.sdss.boson/scripts/ping
 ```
 
-In Linux the directory is `~/.config/org.sdss.boson/scripts`. New scripts are in the _Scripts_ menu after starting `boson` again. To use a new version of one that is open, reload its window.
-
-In another repository install this package from a copy of this one (`file:../boson/packages/boson-script`), with `vite`, `typescript`, `react`, and `@types/react`, and use `npx vite build` instead. The `write-boson-script` skill has the files that are needed.
+New scripts are in the _Scripts_ menu after starting `boson` again. To use a new version of one that is open, reload its window.
 
 ## Simulating
 
@@ -57,11 +62,6 @@ A script only runs when the user clicks on _Run_. By default it is a dry run, wh
 - `boson-script-commands`, with the commands and keywords that can be used, and those that are not allowed.
 - `review-boson-script`, to review one before using it.
 
-Copy the three directories to `.claude/skills` in the repository with the scripts, or to `~/.claude/skills` to use them everywhere. For example, from the repository with the scripts:
+boson-scripts already has them. To use them somewhere else copy the three directories to `.claude/skills` in that repository, or to `~/.claude/skills`.
 
-```console
-mkdir -p .claude/skills
-cp -R ../boson/packages/boson-script/skills/* .claude/skills/
-```
-
-Copy them again after updating `boson`. The skills only help to write the scripts: `boson` decides what a script can send, and a person has to review each one.
+After changing this package update the copy in boson-scripts, with `npm run update-interface -- <path to this repository>` there. The skills only help to write the scripts: `boson` decides what a script can send, and a person has to review each one.

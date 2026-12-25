@@ -11,11 +11,16 @@
 //! (`index.js`), which is loaded in a window of its own, `script-<id>`. The ID is the name
 //! of the directory. See `packages/boson-script`.
 //!
+//! There can also be repositories with several scripts, such as
+//! [boson-scripts](https://github.com/sdss/boson-scripts), which has those that have been
+//! built in `dist/<id>`.
+//!
 //! The windows of the scripts can only call the functions in `capabilities/scripts.json`,
 //! and `policy` decides which commands they can send.
 
 mod policy;
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -32,6 +37,8 @@ pub const PROTOCOL: &str = "boson-script";
 const API_VERSION: u32 = 1;
 const LABEL_PREFIX: &str = "script-";
 const MANIFEST: &str = "manifest.json";
+/// Where a repository has the scripts that have been built.
+const BUILT: &str = "dist";
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -103,16 +110,17 @@ impl Scripts {
     /// The label of the window and the name of each script, sorted by name. Those that are
     /// not valid are included, since their window explains the problem.
     pub fn list(&self) -> Vec<(String, String)> {
-        let Ok(entries) = fs::read_dir(&self.root) else {
-            return Vec::new();
-        };
-        let mut scripts: Vec<_> = entries
-            .flatten()
-            .filter(|entry| entry.path().join(MANIFEST).is_file())
-            .filter_map(|entry| {
-                let id = entry.file_name().into_string().ok()?;
+        let mut ids = HashSet::new();
+        let mut scripts: Vec<_> = self
+            .directories()
+            .filter_map(|directory| {
+                let id = directory.file_name()?.to_str()?.to_string();
                 if !is_valid_id(&id) {
                     log::warn!("Ignoring the script {id:?}: the name is not valid.");
+                    return None;
+                }
+                if !ids.insert(id.clone()) {
+                    log::warn!("Ignoring {directory:?}: there is other script with that name.");
                     return None;
                 }
                 let name = match self.manifest(&id) {
@@ -130,7 +138,7 @@ impl Scripts {
     }
 
     pub fn exists(&self, label: &str) -> bool {
-        id_from_label(label).is_some_and(|id| self.root.join(id).join(MANIFEST).is_file())
+        id_from_label(label).is_some_and(|id| self.find(id).is_ok())
     }
 
     /// The manifest of the script in a window. It is read each time, so that reloading the
@@ -157,8 +165,27 @@ impl Scripts {
         policy::check(&self.get(label)?, observatory, command)
     }
 
+    /// The directories of all the scripts. Those that are directly in the root go before
+    /// those of the repositories, so that a script can be replaced while it is developed.
+    fn directories(&self) -> impl Iterator<Item = PathBuf> {
+        let (scripts, others): (Vec<_>, Vec<_>) = subdirectories(&self.root)
+            .into_iter()
+            .partition(|path| is_script_directory(path));
+        let built = others
+            .into_iter()
+            .flat_map(|repository| subdirectories(&repository.join(BUILT)))
+            .filter(|path| is_script_directory(path));
+        scripts.into_iter().chain(built)
+    }
+
+    fn find(&self, id: &str) -> Result<PathBuf> {
+        self.directories()
+            .find(|path| path.file_name().is_some_and(|name| name == id))
+            .with_context(|| format!("the script {id} is not installed"))
+    }
+
     fn manifest(&self, id: &str) -> Result<Manifest> {
-        let contents = fs::read_to_string(self.root.join(id).join(MANIFEST))
+        let contents = fs::read_to_string(self.find(id)?.join(MANIFEST))
             .with_context(|| format!("failed to read the manifest of {id}"))?;
         Manifest::parse(&contents).with_context(|| format!("the manifest of {id} is not valid"))
     }
@@ -181,7 +208,7 @@ impl Scripts {
 
         // The directory can be a link, for example to the repository of the script, but
         // what is in it cannot be outside.
-        let directory = self.root.join(id).canonicalize()?;
+        let directory = self.find(id)?.canonicalize()?;
         let file = directory.join(file).canonicalize()?;
         ensure!(
             file.starts_with(&directory),
@@ -189,6 +216,22 @@ impl Scripts {
         );
         Ok(fs::read(file)?)
     }
+}
+
+/// What is in a directory, sorted by name. Empty if it does not exist.
+fn subdirectories(path: &Path) -> Vec<PathBuf> {
+    let mut paths: Vec<_> = fs::read_dir(path)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .collect();
+    paths.sort();
+    paths
+}
+
+fn is_script_directory(path: &Path) -> bool {
+    path.join(MANIFEST).is_file()
 }
 
 /// Whether a window is, or would be, that of a script.
@@ -243,15 +286,17 @@ mod tests {
 
     use super::*;
 
+    fn create(path: &Path, name: &str) {
+        fs::create_dir_all(path).unwrap();
+        let manifest = format!(r#"{{ "apiVersion": 1, "name": "{name}", "actors": ["tcc"] }}"#);
+        fs::write(path.join(MANIFEST), manifest).unwrap();
+        fs::write(path.join("index.js"), name).unwrap();
+    }
+
     fn scripts(ids: &[&str]) -> (TempDir, Scripts) {
         let dir = tempfile::tempdir().unwrap();
         for id in ids {
-            let path = dir.path().join(id);
-            fs::create_dir(&path).unwrap();
-            let manifest =
-                format!(r#"{{ "apiVersion": 1, "name": "The {id}", "actors": ["tcc"] }}"#);
-            fs::write(path.join(MANIFEST), manifest).unwrap();
-            fs::write(path.join("index.js"), *id).unwrap();
+            create(&dir.path().join(id), &format!("The {id}"));
         }
         let scripts = Scripts::new(dir.path().to_path_buf());
         (dir, scripts)
@@ -290,7 +335,7 @@ mod tests {
         fs::write(dir.path().join("secret.js"), "x").unwrap();
         assert_eq!(
             scripts.read("script-a", "/a/index.js").unwrap(),
-            b"a"
+            b"The a"
         );
         for (label, path) in [
             ("script-a", "/b/index.js"),
@@ -325,6 +370,49 @@ mod tests {
         )
         .unwrap();
         assert!(scripts.read("script-a", "/a/link.js").is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn finds_the_scripts_in_a_repository() {
+        let (dir, scripts) = scripts(&["a"]);
+        let repository = tempfile::tempdir().unwrap();
+        for id in ["a", "b", "Not.Valid"] {
+            create(
+                &repository.path().join("dist").join(id),
+                &format!("Shared {id}"),
+            );
+        }
+        // Only those that have been built.
+        create(&repository.path().join("scripts/c"), "Source");
+        std::os::unix::fs::symlink(
+            repository.path(),
+            dir.path().join("Shared.scripts"),
+        )
+        .unwrap();
+
+        // The one that is not in the repository has preference.
+        let expected = [("script-b", "Shared b"), ("script-a", "The a")];
+        assert_eq!(
+            scripts.list(),
+            expected.map(|(label, name)| (label.to_string(), name.to_string()))
+        );
+        assert_eq!(
+            scripts.read("script-a", "/a/index.js").unwrap(),
+            b"The a"
+        );
+        assert_eq!(
+            scripts.read("script-b", "/b/index.js").unwrap(),
+            b"Shared b"
+        );
+        assert!(scripts.read("script-b", "/b/../a/index.js").is_err());
+        assert!(!scripts.exists("script-c"));
+        assert!(scripts.check_command("script-b", "APO", "tcc ping").is_ok());
+        assert!(
+            scripts
+                .check_command("script-b", "APO", "tcc offset arc 1,1")
+                .is_err()
+        );
     }
 
     #[test]
