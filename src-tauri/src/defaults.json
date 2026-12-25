@@ -124,6 +124,12 @@
       "minWidth": 600,
       "minHeight": 500
     },
+    "configuration": {
+      "width": 1300,
+      "height": 800,
+      "minWidth": 800,
+      "minHeight": 520
+    },
     "fiducials": {
       "width": 1160,
       "height": 720,

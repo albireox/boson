@@ -39,6 +39,7 @@
 - The chat is now a tab of the main window, and can be moved to its own window. The number of unread messages is shown in the tab and in the icon of the application, and the notifications work even if the chat has not been opened.
 - A discreet sound for the new chat messages, unless the chat is visible in the window that has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat.
 - Options in the _Interface_ preferences to show RA in hours or degrees, and the coordinates and offsets of the telescope as sexagesimal or decimal, in the telescope status and slew windows. By default RA is now in sexagesimal degrees, instead of hours.
+- _Configuration_, a window with the configuration loaded in `jaeger`: its design and field, the number of fibres of each type, the cartons, and the target of each fibre, in a diagram or a table. It needs a version of `jaeger` with the `configuration describe` command.
 - _Keywords_, a window with the last values of all the keywords received from the actors, which can be sorted, searched, and copied. It is based on the keyword viewer of the first versions.
 
 ### ✨ Improved

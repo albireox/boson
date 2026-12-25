@@ -214,6 +214,11 @@ export function fetchFile(path: string) {
   return invoke<ArrayBuffer>('fetch_file', { path });
 }
 
+/** Whether `fetchFile` failed because the file does not exist. See `fetch` in `files.rs`. */
+export function isFileMissing(error: unknown) {
+  return / 404 /.test(String(error));
+}
+
 /** Opens a file created by an actor with the browser. */
 export async function openInBrowser(path: string) {
   await invoke('open_in_browser', { path });
