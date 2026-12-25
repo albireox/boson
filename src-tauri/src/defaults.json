@@ -206,7 +206,68 @@
       "minWidth": 600,
       "minHeight": 400,
       "maxWidth": 1200
+    },
+    "function_log": {
+      "width": 820,
+      "height": 600,
+      "minWidth": 640,
+      "minHeight": 320
+    },
+    "loop_commands": {
+      "width": 640,
+      "height": 640,
+      "minWidth": 480,
+      "minHeight": 480
+    },
+    "test_actors": {
+      "width": 480,
+      "height": 620,
+      "minWidth": 400,
+      "minHeight": 300,
+      "maxWidth": 600
+    },
+    "versions": {
+      "width": 560,
+      "height": 720,
+      "minWidth": 480,
+      "minHeight": 300,
+      "maxWidth": 700
     }
+  },
+  "actors": {
+    "APO": [
+      "alerts",
+      "apo",
+      "apogee",
+      "apogeebpr",
+      "apogeecal",
+      "apogeefpi",
+      "apogeeql",
+      "boss",
+      "cherno",
+      "fliswarm",
+      "hal",
+      "hartmann",
+      "jaeger",
+      "mcp",
+      "tcc"
+    ],
+    "LCO": [
+      "alerts",
+      "apogee",
+      "apogeebpr",
+      "apogeecal",
+      "apogeefpi",
+      "apogeeql",
+      "cherno",
+      "fliswarm",
+      "hal",
+      "hartmann",
+      "jaeger",
+      "lcolamps",
+      "lcotcc",
+      "yao"
+    ]
   },
   "interface": {
     "mode": "system",

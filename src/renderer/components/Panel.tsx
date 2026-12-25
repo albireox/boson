@@ -30,6 +30,11 @@ interface PanelProps {
   actions?: React.ReactNode;
   /** Without margins around the contents, for tables. */
   flush?: boolean;
+  /**
+   * Use the height available in the window, and scroll the contents if they do not fit.
+   * The header of a table with `stickyHeader` stays at the top.
+   */
+  fill?: boolean;
   /** Whether the contents are shown. They can only be hidden if there is `onToggle`. */
   expanded?: boolean;
   onToggle?: () => void;
@@ -38,7 +43,8 @@ interface PanelProps {
 
 /** A part of a window, in a box with a title. */
 export default function Panel(props: PanelProps) {
-  const { title, note, actions, flush, expanded = true, onToggle } = props;
+  const { title, note, actions, flush, fill, expanded = true } = props;
+  const { onToggle } = props;
   const Icon = expanded ? ChevronDown : ChevronRight;
   const heading = (
     <Typography variant='h6' component='h2' noWrap>
@@ -51,7 +57,17 @@ export default function Panel(props: PanelProps) {
       component='section'
       aria-label={title}
       variant='outlined'
-      sx={{ minWidth: 0 }}
+      sx={[
+        { minWidth: 0 },
+        fill === true && {
+          display: 'flex',
+          flexDirection: 'column',
+          flexGrow: 1,
+          flexBasis: 0,
+          minHeight: 0,
+          overflow: 'hidden',
+        },
+      ]}
     >
       <Stack
         direction='row'
@@ -91,11 +107,25 @@ export default function Panel(props: PanelProps) {
         </Typography>
         {actions}
       </Stack>
-      <Collapse in={expanded} timeout={0} unmountOnExit>
-        <Box sx={flush ? { overflowX: 'auto', ...FLUSH } : { px: 2, pb: 1.5 }}>
+      {fill ? (
+        <Box
+          sx={[
+            { flexGrow: 1, minHeight: 0, overflow: 'auto' },
+            flush ? FLUSH : { px: 2, pb: 1.5 },
+            { '& .MuiTableCell-stickyHeader': { bgcolor: 'background.paper' } },
+          ]}
+        >
           {props.children}
         </Box>
-      </Collapse>
+      ) : (
+        <Collapse in={expanded} timeout={0} unmountOnExit>
+          <Box
+            sx={flush ? { overflowX: 'auto', ...FLUSH } : { px: 2, pb: 1.5 }}
+          >
+            {props.children}
+          </Box>
+        </Collapse>
+      )}
     </Paper>
   );
 }

@@ -24,8 +24,10 @@ const WINDOWS: Record<string, React.ComponentType> = {
   collimate: React.lazy(() => import('./Collimate')),
   fiducials: React.lazy(() => import('./Fiducials')),
   focus_plot: React.lazy(() => import('./FocusPlot')),
+  function_log: React.lazy(() => import('./LogFunction')),
   guider: React.lazy(() => import('./Guider')),
   interlocks: React.lazy(() => import('./Interlocks')),
+  loop_commands: React.lazy(() => import('./LoopCommands')),
   main: Main,
   mcp: React.lazy(() => import('./Mcp')),
   mirrorstatus: React.lazy(() => import('./MirrorStatus')),
@@ -34,6 +36,8 @@ const WINDOWS: Record<string, React.ComponentType> = {
   slew: React.lazy(() => import('./Slew')),
   snapshots: React.lazy(() => import('./Snapshots')),
   status: React.lazy(() => import('./Status')),
+  test_actors: React.lazy(() => import('./TestActors')),
+  versions: React.lazy(() => import('./Versions')),
 };
 
 /** The contents of the window, which depend on its label. */
@@ -41,7 +45,7 @@ function View() {
   const { label } = getCurrentWindow();
 
   // Log windows are log1, log2, etc.
-  if (label.startsWith('log')) {
+  if (/^log\d+$/.test(label)) {
     return <Log logId={parseInt(label.slice(3), 10)} />;
   }
 

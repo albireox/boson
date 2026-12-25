@@ -127,6 +127,13 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .text("bossmonitor", "BOSS monitor")
         .build()?;
 
+    let scripts = SubmenuBuilder::new(app, "Scripts")
+        .text("versions", "Get versions")
+        .text("function_log", "Log function")
+        .text("loop_commands", "Loop commands")
+        .text("test_actors", "Test actors")
+        .build()?;
+
     let window = SubmenuBuilder::new(app, "Window")
         .text(MAIN_WINDOW, "Main window")
         .separator()
@@ -135,7 +142,16 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .build()?;
 
     MenuBuilder::new(app)
-        .items(&[&boson, &edit, &view, &tools, &tcc, &instruments, &window])
+        .items(&[
+            &boson,
+            &edit,
+            &view,
+            &tools,
+            &tcc,
+            &instruments,
+            &scripts,
+            &window,
+        ])
         .build()
 }
 
