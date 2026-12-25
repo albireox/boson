@@ -7,7 +7,13 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
-import { getActiveAlerts, getPowerTone, getSensors } from './ieb';
+import { formatTime } from './format';
+import {
+  getActiveAlerts,
+  getPowerTone,
+  getSensors,
+  getSensorsNote,
+} from './ieb';
 
 function keyword(values: unknown[]): Keyword {
   return { id: 1, date: 1, name: 'x.y', values, commander: null, code: 'i' };
@@ -48,6 +54,16 @@ describe('IEB', () => {
     expect(get({ 'jaeger.humidity': keyword([90, 86]) }).RH3[1]).toBe(
       'warning'
     );
+  });
+
+  it('tells when the values were sent', () => {
+    const sent = keyword([20]);
+    const copy = { ...sent, isCopy: true };
+    expect(getSensorsNote(undefined, false)).toBeUndefined();
+    expect(getSensorsNote(sent, true)).toBe(formatTime(sent.date));
+    expect(getSensorsNote(copy, true)).toBe('Time unknown');
+    expect(getSensorsNote(sent, false)).toBe('Not current');
+    expect(getSensorsNote(copy, false)).toBe('Not current');
   });
 
   it('uses the alerts if the values are old', () => {

@@ -24,6 +24,7 @@ import {
   getAlertTone,
   getPowerTone,
   getSensors,
+  getSensorsNote,
   type Keywords,
   RELAYS,
 } from './ieb';
@@ -362,16 +363,13 @@ function Value({
 }
 
 function Sensors({ keywords, currentKeywords }: KeywordsProps) {
-  const temperature = keywords['jaeger.temperature'];
-  const getNote = () => {
-    if (!temperature) return undefined;
-    // It is not known when it was sent, or if it has changed since then.
-    const isOld = temperature.isCopy || !currentKeywords['jaeger.temperature'];
-    return isOld ? 'Old values' : formatTime(temperature.date);
-  };
+  const note = getSensorsNote(
+    keywords['jaeger.temperature'],
+    currentKeywords['jaeger.temperature'] !== undefined
+  );
 
   return (
-    <Section title='IEB' note={getNote()}>
+    <Section title='IEB' note={note}>
       {getSensors(keywords).map((sensor) => {
         const { label, name, description, value, unit, tone } = sensor;
         return (

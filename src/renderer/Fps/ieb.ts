@@ -8,6 +8,7 @@
 import type { Keyword } from 'renderer/api';
 import { getBoolean, getNumber } from 'renderer/keywords';
 import { getLimitTone, type Tone } from 'renderer/components/tones';
+import { formatTime } from './format';
 
 export type Keywords = Record<string, Keyword | undefined>;
 
@@ -170,6 +171,17 @@ export function getSensors(keywords: Keywords): Sensor[] {
     };
     return { ...sensor, value, tone: getTone() };
   });
+}
+
+/** When the values of the sensors were sent, or why it is not known. */
+export function getSensorsNote(
+  keyword: Keyword | undefined,
+  isCurrent: boolean
+) {
+  if (!keyword) return undefined;
+  if (!isCurrent) return 'Not current';
+  // The hub sends the last values that it has, but not when it received them.
+  return keyword.isCopy ? 'Time unknown' : formatTime(keyword.date);
 }
 
 /** What has power, for each sextant. */
