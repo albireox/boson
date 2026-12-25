@@ -184,7 +184,7 @@
     "slew": {
       "width": 880,
       "height": 660,
-      "minWidth": 780,
+      "minWidth": 840,
       "minHeight": 420,
       "maxWidth": 1000
     },
