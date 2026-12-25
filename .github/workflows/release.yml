@@ -141,6 +141,40 @@ jobs:
           uploadUpdaterJson: true
           uploadUpdaterSignatures: false
 
+      # Tauri only notarises the application inside it. Adding the ticket changes the file, so
+      # replace the one that the previous step has uploaded.
+      - name: Notarise DMG
+        id: dmg
+        if: runner.os == 'macOS'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          version=$(jq -r .version package.json)
+          dmg="src-tauri/target/universal-apple-darwin/release/bundle/dmg/boson_${version}_universal.dmg"
+          xcrun notarytool submit "$dmg" --wait \
+            --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID"
+          # This fails if it was not accepted.
+          xcrun stapler staple "$dmg"
+          spctl --assess --verbose=2 --type open --context context:primary-signature "$dmg"
+          echo "path=$dmg" >> "$GITHUB_OUTPUT"
+
+      - name: Replace DMG in the release
+        if: runner.os == 'macOS' && needs.create-release.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DMG: ${{ steps.dmg.outputs.path }}
+        run: gh release upload "$GITHUB_REF_NAME" "$DMG" --clobber
+
+      - name: Replace DMG in the workflow run
+        if: runner.os == 'macOS' && needs.create-release.outputs.id == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: darwin-universal-dmg
+          path: ${{ steps.dmg.outputs.path }}
+          overwrite: true
+
       # The versions up to 0.7.0, which use Electron, get the updates from the zip files in
       # the releases. This one replaces them with the current version. Only the first
       # release with Tauri needs it, so remove it, and the script, after that.

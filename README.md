@@ -125,4 +125,4 @@ To make a release:
 3. Push a tag with the same version, for example `v0.8.0`. Versions with a suffix, such as `v0.8.0-alpha.1`, are marked as pre-releases.
 4. When the workflow finishes, review the draft release and publish it. Its notes are the section for that version in `CHANGELOG.md`.
 
-The macOS application is signed and notarised using the repository secrets `CSC_LINK` and `CSC_KEY_PASSWORD` (the certificate, as a base64-encoded `.p12` file, and its password), `APPLE_IDENTITY`, `APPLE_ID`, `APPLE_ID_PASSWORD` (an app-specific password), and `APPLE_TEAM_ID`. There are no automatic updates yet.
+The macOS application and its DMG are signed and notarised using the repository secrets `CSC_LINK` and `CSC_KEY_PASSWORD` (the certificate, as a base64-encoded `.p12` file, and its password), `APPLE_IDENTITY`, `APPLE_ID`, `APPLE_ID_PASSWORD` (an app-specific password), and `APPLE_TEAM_ID`.
