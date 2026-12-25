@@ -25,6 +25,8 @@ interface Props {
   keywords: Record<string, Keyword | undefined>;
   /** Whether the values are reliable. */
   current: boolean;
+  /** Whether to show the values that only the TCC at APO has. */
+  isApo: boolean;
 }
 
 interface ItemProps {
@@ -49,12 +51,12 @@ function Item({ label, value, unit, current }: ItemProps) {
   );
 }
 
-export function NetPosition({ keywords, current }: Props) {
+export function NetPosition({ keywords, current, isApo }: Props) {
   const position = getNetPosition(keywords);
 
   return (
     <Panel title='Net position'>
-      <Item label='Name' value={position.name} current={current} />
+      {isApo && <Item label='Name' value={position.name} current={current} />}
       <Item
         label={position.labels[0]}
         value={position.pos1}
@@ -68,17 +70,19 @@ export function NetPosition({ keywords, current }: Props) {
         current={current}
       />
       <Item label='Coord. system' value={position.system} current={current} />
-      <Item
-        label='Rot'
-        value={position.rotator}
-        unit={`° ${position.rotatorType}`.trim()}
-        current={current}
-      />
+      {isApo && (
+        <Item
+          label='Rot'
+          value={position.rotator}
+          unit={`° ${position.rotatorType}`.trim()}
+          current={current}
+        />
+      )}
     </Panel>
   );
 }
 
-export function Pointing({ keywords, current }: Props) {
+export function Pointing({ keywords, current, isApo }: Props) {
   const observatory = useObservatory();
   const seconds = useNow(1000) / 1000;
   const pointing = getPointing(keywords, observatory);
@@ -90,8 +94,10 @@ export function Pointing({ keywords, current }: Props) {
     { label: 'Airmass', value: pointing.airmass },
     { label: 'ZD', value: pointing.zenithDistance, unit: '°' },
     { label: 'Focus', value: pointing.focus, unit: 'μm' },
-    { label: 'Scale', value: pointing.scale, unit: '×1e6' },
   ];
+  if (isApo) {
+    telescope.push({ label: 'Scale', value: pointing.scale, unit: '×1e6' });
+  }
   const clock: ItemProps[] = [
     { label: 'LMST', value: toShortHms(lmst(seconds, longitude)), unit: 'hms' },
     { label: 'UTC', value: toUtc(seconds) },
@@ -117,11 +123,13 @@ export function Pointing({ keywords, current }: Props) {
           {clock.map((item) => (
             <Item key={item.label} {...item} />
           ))}
-          <Item
-            label='Instrument'
-            value={pointing.instrument}
-            current={current}
-          />
+          {isApo && (
+            <Item
+              label='Instrument'
+              value={pointing.instrument}
+              current={current}
+            />
+          )}
         </div>
       </Box>
     </Panel>

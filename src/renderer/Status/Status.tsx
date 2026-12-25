@@ -7,7 +7,11 @@
 
 import { Box, Stack } from '@mui/material';
 import { BosonHeader, WindowContent, WindowTitle } from 'renderer/components';
-import { useConnectionStatus, useTccKeywords } from 'renderer/hooks';
+import {
+  useConnectionStatus,
+  useObservatory,
+  useTccKeywords,
+} from 'renderer/hooks';
 import { STATUS_KEYWORDS } from 'renderer/tcc';
 import { NetPosition, Pointing } from './Position';
 import { Axes, Offsets } from './Tables';
@@ -16,6 +20,8 @@ export default function Status() {
   const keywords = useTccKeywords(STATUS_KEYWORDS);
   const props = {
     keywords,
+    // The TCC at LCO does not send all the keywords (see `TCCStatus` in lcoTCC).
+    isApo: useObservatory() !== 'LCO',
     current: useConnectionStatus()?.state === 'connected',
   };
 
@@ -42,7 +48,7 @@ export default function Status() {
             <NetPosition {...props} />
             <Pointing {...props} />
           </Box>
-          <Offsets {...props} />
+          {props.isApo && <Offsets {...props} />}
           <Axes {...props} />
         </Stack>
       </WindowContent>

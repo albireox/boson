@@ -31,6 +31,11 @@ interface Props {
   current: boolean;
 }
 
+interface AxesProps extends Props {
+  /** Whether to show the values that only the TCC at APO has. */
+  isApo: boolean;
+}
+
 interface OffsetTableProps {
   headers: string[];
   rows: [label: string, values: string[]][];
@@ -102,7 +107,7 @@ export function Offsets({ keywords, current }: Props) {
   );
 }
 
-export function Axes({ keywords, current }: Props) {
+export function Axes({ keywords, current, isApo }: AxesProps) {
   const slew = getSlew(keywords);
   const isSlewing = slew.visible && current;
   const now = useNow(isSlewing ? 100 : null);
@@ -130,10 +135,15 @@ export function Axes({ keywords, current }: Props) {
           <TableRow>
             <TableCell>Axis</TableCell>
             <TableCell align='right'>Position (°)</TableCell>
-            <TableCell align='right'>Target (°)</TableCell>
+            {/* At LCO it is always the same as the position. */}
+            {isApo && <TableCell align='right'>Target (°)</TableCell>}
             <TableCell>State</TableCell>
-            <TableCell>Error</TableCell>
-            <TableCell sx={{ width: '40%' }}>Controller</TableCell>
+            {isApo && (
+              <>
+                <TableCell>Error</TableCell>
+                <TableCell sx={{ width: '40%' }}>Controller</TableCell>
+              </>
+            )}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -147,20 +157,28 @@ export function Axes({ keywords, current }: Props) {
                 <TableCell align='right' sx={{ color }}>
                   {axis.position}
                 </TableCell>
-                <TableCell align='right' sx={{ color }}>
-                  {axis.target}
-                </TableCell>
+                {isApo && (
+                  <TableCell align='right' sx={{ color }}>
+                    {axis.target}
+                  </TableCell>
+                )}
                 <TableCell
                   sx={{ color: getValueColor(current, axis.stateSeverity) }}
                 >
                   {axis.state}
                 </TableCell>
-                <TableCell sx={{ color }}>{axis.errorCode}</TableCell>
-                <TableCell
-                  sx={{ color: getValueColor(current, axis.status.severity) }}
-                >
-                  {axis.status.text}
-                </TableCell>
+                {isApo && (
+                  <>
+                    <TableCell sx={{ color }}>{axis.errorCode}</TableCell>
+                    <TableCell
+                      sx={{
+                        color: getValueColor(current, axis.status.severity),
+                      }}
+                    >
+                      {axis.status.text}
+                    </TableCell>
+                  </>
+                )}
               </TableRow>
             );
           })}
