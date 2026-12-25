@@ -30,7 +30,7 @@ use crate::store::Store;
 const MAIN: &str = "main";
 /// All the windows, except those of the log and the scripts. Used in the configuration, so
 /// do not change the existing ones. They also have to be in `capabilities/default.json`.
-const WINDOWS: [&str; 24] = [
+const WINDOWS: [&str; 25] = [
     MAIN,
     "preferences",
     "HAL",
@@ -46,6 +46,7 @@ const WINDOWS: [&str; 24] = [
     "function_log",
     "guider",
     "interlocks",
+    "lamps",
     "loop_commands",
     "mcp",
     "mirrorstatus",
@@ -56,16 +57,17 @@ const WINDOWS: [&str; 24] = [
     "test_actors",
     "versions",
 ];
-/// The windows that are only useful at APO, which use `ObservatoryWindow` in the front-end.
-const APO_WINDOWS: [&str; 8] = [
-    "boss",
-    "bossmonitor",
-    "collimate",
-    "fiducials",
-    "interlocks",
-    "mcp",
-    "mirrorstatus",
-    "signals",
+/// The windows that are only useful at one observatory, which use `ObservatoryWindow` in the
+/// front-end.
+const OBSERVATORY_WINDOWS: [(&str, &str); 8] = [
+    ("bossmonitor", "APO"),
+    ("collimate", "APO"),
+    ("fiducials", "APO"),
+    ("interlocks", "APO"),
+    ("lamps", "LCO"),
+    ("mcp", "APO"),
+    ("mirrorstatus", "APO"),
+    ("signals", "APO"),
 ];
 /// Used for the windows without a minimum width or height.
 const MIN_SIZE: f64 = 400.0;
@@ -164,9 +166,12 @@ pub fn exists(name: &str) -> bool {
     WINDOWS.contains(&name)
 }
 
-/// Whether the window is only useful at APO.
-pub fn is_only_apo(name: &str) -> bool {
-    APO_WINDOWS.contains(&name)
+/// The observatory at which the window is useful, if it is only one.
+pub fn observatory(name: &str) -> Option<&'static str> {
+    OBSERVATORY_WINDOWS
+        .iter()
+        .find(|(window, _)| *window == name)
+        .map(|(_, observatory)| *observatory)
 }
 
 /// The key of the default parameters of a window. The log windows share the same ones.
@@ -562,11 +567,13 @@ mod tests {
     }
 
     #[test]
-    fn windows_only_for_apo_exist() {
-        for name in APO_WINDOWS {
+    fn windows_for_one_observatory_exist() {
+        for (name, _) in OBSERVATORY_WINDOWS {
             assert!(exists(name), "{name}");
         }
-        assert!(!is_only_apo(MAIN));
+        assert_eq!(observatory("mcp"), Some("APO"));
+        assert_eq!(observatory("lamps"), Some("LCO"));
+        assert_eq!(observatory(MAIN), None);
     }
 
     #[test]

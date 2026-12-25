@@ -42,6 +42,8 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `plc/` — The interlocks at APO, used by the interlocks, signals, and MCP windows. `logic.json` has the signals and their logic. Do not edit it: use `scripts/create-interlocks.mjs`. `evaluate.ts` calculates the state of the interlocks, in which a signal can also be unknown, and what prevents something.
   - `tcc/` — The values of the keywords of the TCC, and the conversions of coordinates and times, used by the status and slew windows.
   - `ExternalScript/` — The window of an external script. `loadScript.ts` loads its code, and `ScriptRunner.ts` runs it.
+  - `Boss/` — The BOSS spectrograph, which is controlled by `boss` at APO (`ApoBoss.tsx`) and by `yao` at LCO (`LcoBoss.tsx`, with the logic in `yao.ts`, and that of the collimator moves in `collimatorMove.ts`). `ExposeForm.tsx` and `expose.ts` do not depend on the observatory.
+  - `Lamps/` — The calibration lamps at LCO, from `lcolamps` and `lcotcc`.
   - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
   - `LogFunction/`, `LoopCommands/`, `TestActors/`, `Versions/` — The windows in the _Scripts_ menu, based on scripts of STUI. `LogFunction/EventTracker.ts` finds the events in the replies, and `LoopCommands/LoopRunner.ts` sends the commands of a loop.
   - `keywords.ts` — Functions to read the values of the keywords.
@@ -119,7 +121,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Put the logic that does not depend on React in its own module so that it can be tested, as in `Log/filter.ts`.
 - The external scripts depend on `packages/boson-script/index.d.ts`. A change that is not compatible with the existing scripts needs a new `API_VERSION` in `scripts/mod.rs`. When changing the interface, or `scripts/policy.rs`, update also the skills in `packages/boson-script/skills` and `simulate.js`.
 - `packages/fits-viewer` must work outside boson: it cannot import anything from `src`, or depend on React, MUI, or Tauri. It must also be small, so discuss it with the user before adding dependencies.
-- The windows that are only for one observatory use `ObservatoryWindow`, which says so in the other one, and are hidden from the side bar of the main window (`Main/Drawer.tsx`) and, with `APO_WINDOWS` in `windows.rs`, from the menu.
+- The windows that are only for one observatory use `ObservatoryWindow`, which says so in the other one, and are hidden from the side bar of the main window (`Main/Drawer.tsx`) and, with `OBSERVATORY_WINDOWS` in `windows.rs`, from the menu. If both have the same instrument but different actors, as in `Boss/`, there is only one window, which chooses its contents.
 - The MCP window only controls the lamps, the petals, and the acknowledgement of a restart. Do not add commands that move the axes, brakes, or counterweights, or that take the semaphore, unless the user asks for it.
 - The commands of the slew window are different at each observatory, because the TCC at LCO only accepts some of them, without the qualifiers of the one at APO. Check them against the parsers of the actors (`tccCmdParser.py` in tcc and `tccLCOCmdParser.py` in lcoTCC), and not STUI, which has some that they do not accept.
 - The log can receive many messages per second. Avoid work proportional to the number of replies each time that one arrives.

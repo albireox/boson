@@ -6,12 +6,12 @@
  */
 
 import type { Keyword } from 'renderer/api';
-import { getString } from 'renderer/keywords';
+import { getString, getStrings } from 'renderer/keywords';
 
 interface CameraStates {
   /** `boss.exposureState`. Only at APO. */
   boss: Keyword | undefined;
-  /** `yao.sp2_status_names`. Only at LCO. */
+  /** `yao.sp2_status_names`, with a value for each state. Only at LCO. */
   yao: Keyword | undefined;
   /** `apogee.exposureState`. */
   apogee: Keyword | undefined;
@@ -28,7 +28,7 @@ function isBossExposing(state: string | undefined, readingOk: boolean) {
   return !(readingOk && (state === 'reading' || state === 'prereading'));
 }
 
-function isYaoExposing(state: string | undefined, readingOk: boolean) {
+function isYaoExposing(state: string, readingOk: boolean) {
   if (!state) return false;
   if (state.includes('idle') && !state.includes('readout_pending')) {
     return false;
@@ -48,7 +48,7 @@ export default function isExposing(
 
   const boss =
     observatory === 'LCO'
-      ? isYaoExposing(getState(states.yao), readingOk)
+      ? isYaoExposing(getStrings(states.yao).join(' ').toLowerCase(), readingOk)
       : isBossExposing(getState(states.boss), readingOk);
   const apogee = ['exposing', 'stopping'].includes(
     getState(states.apogee) ?? ''

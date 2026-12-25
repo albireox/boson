@@ -49,6 +49,7 @@ const WINDOWS: {
     observatory: 'APO',
   },
   { name: 'mcp', text: 'MCP', Icon: Lightbulb, observatory: 'APO' },
+  { name: 'lamps', text: 'Lamps', Icon: Lightbulb, observatory: 'LCO' },
   { name: 'interlocks', text: 'Interlocks', Icon: Lock, observatory: 'APO' },
   { name: 'chat', text: 'Chat', Icon: MessageSquare },
 ];

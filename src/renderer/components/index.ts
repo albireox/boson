@@ -17,6 +17,8 @@ export {
   type CommandButtonProps,
 } from './CommandButton';
 export { default as CommandIconButton } from './CommandIconButton';
+export { default as CommandText } from './CommandText';
+export { default as DeviceControl, type DeviceChoice } from './DeviceControl';
 export { default as DrawerListItem } from './DrawerListItem';
 export { default as ErrorBoundary } from './ErrorBoundary';
 export { default as FeedbackProvider } from './FeedbackProvider';

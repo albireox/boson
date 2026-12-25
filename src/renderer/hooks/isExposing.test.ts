@@ -9,12 +9,12 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
 import isExposing from './isExposing';
 
-function keyword(value: string): Keyword {
+function keyword(...values: string[]): Keyword {
   return {
     id: 1,
     date: 1,
     name: '',
-    values: [value],
+    values,
     commander: null,
     code: 'i',
   };
@@ -27,9 +27,13 @@ describe('isExposing', () => {
       'APO',
       { readingOk }
     );
-  const yao = (state: string, readingOk?: boolean) =>
+  const yao = (states: string[], readingOk?: boolean) =>
     isExposing(
-      { boss: keyword('EXPOSING'), yao: keyword(state), apogee: undefined },
+      {
+        boss: keyword('EXPOSING'),
+        yao: keyword(...states),
+        apogee: undefined,
+      },
       'LCO',
       { readingOk }
     );
@@ -39,11 +43,11 @@ describe('isExposing', () => {
     expect(boss('INTEGRATING')).toBe(true);
     expect(boss('READING')).toBe(false);
     expect(boss('READING', false)).toBe(true);
-    expect(yao('IDLE,POWERGOOD')).toBe(false);
-    expect(yao('IDLE,READOUT_PENDING')).toBe(true);
-    expect(yao('READING')).toBe(false);
-    expect(yao('READING', false)).toBe(true);
-    expect(yao('EXPOSING')).toBe(true);
+    expect(yao(['IDLE', 'POWERON'])).toBe(false);
+    expect(yao(['IDLE', 'READOUT_PENDING', 'POWERON'])).toBe(true);
+    expect(yao(['READOUT_PENDING', 'READING'])).toBe(false);
+    expect(yao(['READOUT_PENDING', 'READING'], false)).toBe(true);
+    expect(yao(['EXPOSING', 'READOUT_PENDING'])).toBe(true);
   });
 
   it('can check a single camera', () => {

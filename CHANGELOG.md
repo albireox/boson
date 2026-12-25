@@ -29,6 +29,8 @@
   - _Test actors_, to know which actors do not reply.
 - [#60](https://github.com/albireox/boson/pull/60): Prototype of external scripts, which are written and built outside `boson` and loaded from the `scripts` directory of its configuration. They can only send commands to the actors in their manifest, and cannot move the telescope or the robots, or take the semaphore of the MCP. See the [documentation](packages/boson-script/README.md).
 - [#61](https://github.com/albireox/boson/pull/61): Skills for the agents that help to write external scripts, and a simulator that shows the commands of a script without sending them. See the [documentation](packages/boson-script/README.md#skills-for-agents).
+- _Lamps_, a window for LCO with the state of the calibration lamps and buttons to control them, including the flat field lamp of the TCS, and the altitudes of the telescope and the flat field screen.
+- The _BOSS_ window works at LCO, with the state of the spectrograph from `yao`, buttons for the shutter, the Hartmann doors, and the fan, forms to expose and to move the collimator, and a button to acknowledge that the specMech has restarted.
 - A discreet sound for the new chat messages, unless the chat window has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat.
 
 ### ✨ Improved
@@ -91,7 +93,8 @@
   - With Tron, the APOGEE window did not show the vacuum, LN2, and temperature alarms, or the power of the array.
   - The LN2 pressure in the BOSS monitor window was not visible if it was over 10.5 psi.
   - Many labels and notes were not grey as intended.
-- The BOSS, BOSS monitor, collimate, and mirror status windows are only available at APO, since they did not work, or were mostly empty, at LCO. The APOGEE dome flat is hidden from the HAL window at LCO, where HAL cannot run it, as are the values in the status window that the TCC there does not send.
+- At LCO, the confirmations before something that can ruin an exposure ignored BOSS if it had a readout pending, and counted it as exposing while it was only being read.
+- The BOSS monitor, collimate, and mirror status windows are only available at APO, since they did not work, or were mostly empty, at LCO. The APOGEE dome flat is hidden from the HAL window at LCO, where HAL cannot run it, as are the values in the status window that the TCC there does not send.
 - The circle around the positioner that is being searched in a snapshot is centred on it.
 - The menus that open when the pointer is over a button, such as the list of actors in the log window, do not close while moving the pointer to them.
 

@@ -160,6 +160,13 @@
       "minHeight": 560,
       "maxWidth": 1240
     },
+    "lamps": {
+      "width": 430,
+      "height": 357,
+      "minWidth": 400,
+      "minHeight": 200,
+      "maxWidth": 520
+    },
     "mcp": {
       "width": 860,
       "height": 720,

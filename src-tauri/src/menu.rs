@@ -34,15 +34,9 @@ const DEV_TOOLS: &str = "dev-tools";
 /// The item to mute the sounds, which has to match the configuration.
 struct MuteItem(CheckMenuItem<tauri::Wry>);
 
-/// The items of the windows that are only for APO, with their submenu and their position
-/// in it, in order.
-struct ApoItems(
-    Vec<(
-        Submenu<tauri::Wry>,
-        usize,
-        MenuItemKind<tauri::Wry>,
-    )>,
-);
+/// The submenus with windows, and all their items in order, including those that are not
+/// shown because they are for the other observatory.
+struct WindowItems(Vec<(Submenu<tauri::Wry>, Vec<MenuItemKind<tauri::Wry>>)>);
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let item = |id: &str, text: &str, accelerator: &str| {
@@ -126,6 +120,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let tcc = SubmenuBuilder::new(app, "TCC")
         .text("fiducials", "Fiducials")
         .text("interlocks", "Interlocks")
+        .text("lamps", "Lamps")
         .text("mcp", "MCP")
         .text("mirrorstatus", "Mirror status")
         .text("slew", "Slews and offsets")
@@ -145,15 +140,11 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .text("test_actors", "Test actors")
         .build()?;
 
-    let mut apo_items = Vec::new();
+    let mut window_items = Vec::new();
     for submenu in [&tools, &tcc, &instruments, &scripts] {
-        for (position, item) in submenu.items()?.into_iter().enumerate() {
-            if windows::is_only_apo(item.id().as_ref()) {
-                apo_items.push((submenu.clone(), position, item));
-            }
-        }
+        window_items.push((submenu.clone(), submenu.items()?));
     }
-    app.manage(ApoItems(apo_items));
+    app.manage(WindowItems(window_items));
 
     let window = SubmenuBuilder::new(app, "Window")
         .text(MAIN_WINDOW, "Main window")
@@ -213,8 +204,9 @@ fn update_windows(app: &AppHandle) {
     let result = app.run_on_main_thread(move || {
         let status = handle.state::<Client>().status();
         let configured = handle.state::<Store>().get_as("connection.observatory");
-        let is_apo = is_apo(&status.observatory, configured);
-        if let Err(error) = show_apo_items(&handle.state::<ApoItems>(), is_apo) {
+        let observatory = get_observatory(&status.observatory, configured);
+        let result = show_window_items(&handle.state::<WindowItems>(), &observatory);
+        if let Err(error) = result {
             log::error!("Failed updating the windows in the menu: {error}");
         }
     });
@@ -225,24 +217,34 @@ fn update_windows(app: &AppHandle) {
 
 /// The observatory is the one of the connection or, without it, the one in the
 /// configuration, as in `useObservatory` in the front-end.
-fn is_apo(connected: &str, configured: Option<String>) -> bool {
-    let observatory = if connected.is_empty() {
+fn get_observatory(connected: &str, configured: Option<String>) -> String {
+    if connected.is_empty() {
         configured.unwrap_or_default()
     } else {
         connected.to_string()
-    };
-    observatory.eq_ignore_ascii_case("APO")
+    }
+}
+
+/// Whether an item is shown. Those that are not for a single observatory always are.
+fn is_available(id: &str, observatory: &str) -> bool {
+    windows::observatory(id).is_none_or(|only| only.eq_ignore_ascii_case(observatory))
 }
 
 /// The items cannot be hidden, so they are removed and added again.
-fn show_apo_items(items: &ApoItems, show: bool) -> tauri::Result<()> {
-    for (submenu, position, item) in &items.0 {
-        let is_shown = submenu.get(item.id()).is_some();
-        if show && !is_shown {
-            // The previous ones have already been added, so the position is correct.
-            submenu.insert(item, *position)?;
-        } else if !show && is_shown {
-            submenu.remove(item)?;
+fn show_window_items(items: &WindowItems, observatory: &str) -> tauri::Result<()> {
+    for (submenu, items) in &items.0 {
+        // The number of items shown before the current one.
+        let mut position = 0;
+        for item in items {
+            let is_shown = submenu.get(item.id()).is_some();
+            if is_available(item.id().as_ref(), observatory) {
+                if !is_shown {
+                    submenu.insert(item, position)?;
+                }
+                position += 1;
+            } else if is_shown {
+                submenu.remove(item)?;
+            }
         }
     }
     Ok(())
@@ -314,10 +316,22 @@ mod tests {
     #[test]
     fn connection_has_preference_over_the_configuration() {
         let configured = |name: &str| Some(name.to_string());
-        assert!(is_apo("APO", configured("LCO")));
-        assert!(!is_apo("LCO", configured("APO")));
-        assert!(is_apo("", configured("apo")));
-        assert!(!is_apo("", configured("LCO")));
-        assert!(!is_apo("", None));
+        assert_eq!(get_observatory("APO", configured("LCO")), "APO");
+        assert_eq!(get_observatory("LCO", configured("APO")), "LCO");
+        assert_eq!(get_observatory("", configured("LCO")), "LCO");
+        assert_eq!(get_observatory("", None), "");
+    }
+
+    #[test]
+    fn windows_depend_on_the_observatory() {
+        assert!(is_available("mcp", "APO"));
+        assert!(is_available("mcp", "apo"));
+        assert!(!is_available("mcp", "LCO"));
+        assert!(is_available("lamps", "LCO"));
+        assert!(!is_available("lamps", "APO"));
+        assert!(!is_available("lamps", ""));
+        for observatory in ["APO", "LCO", ""] {
+            assert!(is_available("boss", observatory));
+        }
     }
 }
