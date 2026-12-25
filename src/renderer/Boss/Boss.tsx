@@ -6,7 +6,6 @@
  */
 
 import {
-  Box,
   Stack,
   Table,
   TableBody,
@@ -19,6 +18,7 @@ import {
   BosonHeader,
   Field,
   getValueColor,
+  ObservatoryWindow,
   Panel,
   Value,
   WindowContent,
@@ -113,17 +113,9 @@ function Collimator() {
   );
 }
 
-export default function Boss() {
+function BossView() {
   return (
-    <Box
-      component='main'
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        overflow: 'hidden',
-      }}
-    >
+    <>
       <BosonHeader>
         <WindowTitle>BOSS</WindowTitle>
       </BosonHeader>
@@ -135,6 +127,15 @@ export default function Boss() {
           <Collimator />
         </Stack>
       </WindowContent>
-    </Box>
+    </>
+  );
+}
+
+/** At LCO the spectrograph is controlled by `yao`, which has other keywords. */
+export default function Boss() {
+  return (
+    <ObservatoryWindow title='BOSS' observatory='APO'>
+      <BossView />
+    </ObservatoryWindow>
   );
 }

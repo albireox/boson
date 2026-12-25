@@ -117,7 +117,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Put the logic that does not depend on React in its own module so that it can be tested, as in `Log/filter.ts`.
 - The external scripts depend on `packages/boson-script/index.d.ts`. A change that is not compatible with the existing scripts needs a new `API_VERSION` in `scripts/mod.rs`.
 - `packages/fits-viewer` must work outside boson: it cannot import anything from `src`, or depend on React, MUI, or Tauri. It must also be small, so discuss it with the user before adding dependencies.
-- The windows that are only for one observatory use `ObservatoryWindow`, which says so in the other one, and are hidden from the side bar of the main window (`Main/Drawer.tsx`).
+- The windows that are only for one observatory use `ObservatoryWindow`, which says so in the other one, and are hidden from the side bar of the main window (`Main/Drawer.tsx`) and, with `APO_WINDOWS` in `windows.rs`, from the menu.
 - The MCP window only controls the lamps, the petals, and the acknowledgement of a restart. Do not add commands that move the axes, brakes, or counterweights, or that take the semaphore, unless the user asks for it.
 - The commands of the slew window are different at each observatory, because the TCC at LCO only accepts some of them, without the qualifiers of the one at APO. Check them against the parsers of the actors (`tccCmdParser.py` in tcc and `tccLCOCmdParser.py` in lcoTCC), and not STUI, which has some that they do not accept.
 - The log can receive many messages per second. Avoid work proportional to the number of replies each time that one arrives.

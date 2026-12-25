@@ -18,8 +18,13 @@ import {
   Typography,
 } from '@mui/material';
 import type { Keyword } from 'renderer/api';
-import { BosonHeader, WindowContent, WindowTitle } from 'renderer/components';
-import { useTccKeywords } from 'renderer/hooks';
+import {
+  BosonHeader,
+  ObservatoryWindow,
+  WindowContent,
+  WindowTitle,
+} from 'renderer/components';
+import { useKeywords } from 'renderer/hooks';
 import {
   formatValues,
   MIRROR_KEYWORDS,
@@ -133,14 +138,11 @@ function MirrorState({ title, keyword }: { title: string; keyword?: Keyword }) {
   );
 }
 
-export default function MirrorStatus() {
-  const keywords: Keywords = useTccKeywords(MIRROR_KEYWORDS);
+function MirrorStatusView() {
+  const keywords: Keywords = useKeywords(MIRROR_KEYWORDS);
 
   return (
-    <Box
-      component='main'
-      sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}
-    >
+    <>
       <BosonHeader>
         <WindowTitle>Mirror status</WindowTitle>
       </BosonHeader>
@@ -168,6 +170,15 @@ export default function MirrorStatus() {
           />
         </Stack>
       </WindowContent>
-    </Box>
+    </>
+  );
+}
+
+/** At LCO the TCC only reports the position and state of the secondary mirror. */
+export default function MirrorStatus() {
+  return (
+    <ObservatoryWindow title='Mirror status' observatory='APO'>
+      <MirrorStatusView />
+    </ObservatoryWindow>
   );
 }

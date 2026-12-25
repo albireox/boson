@@ -10,7 +10,7 @@
 use serde_json::json;
 use tauri::menu::{
     CheckMenuItem, CheckMenuItemBuilder, Menu, MenuBuilder, MenuEvent, MenuItemBuilder,
-    PredefinedMenuItem, SubmenuBuilder,
+    MenuItemKind, PredefinedMenuItem, Submenu, SubmenuBuilder,
 };
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
@@ -33,6 +33,16 @@ const DEV_TOOLS: &str = "dev-tools";
 
 /// The item to mute the sounds, which has to match the configuration.
 struct MuteItem(CheckMenuItem<tauri::Wry>);
+
+/// The items of the windows that are only for APO, with their submenu and their position
+/// in it, in order.
+struct ApoItems(
+    Vec<(
+        Submenu<tauri::Wry>,
+        usize,
+        MenuItemKind<tauri::Wry>,
+    )>,
+);
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let item = |id: &str, text: &str, accelerator: &str| {
@@ -135,6 +145,16 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .text("test_actors", "Test actors")
         .build()?;
 
+    let mut apo_items = Vec::new();
+    for submenu in [&tools, &tcc, &instruments, &scripts] {
+        for (position, item) in submenu.items()?.into_iter().enumerate() {
+            if windows::is_only_apo(item.id().as_ref()) {
+                apo_items.push((submenu.clone(), position, item));
+            }
+        }
+    }
+    app.manage(ApoItems(apo_items));
+
     let window = SubmenuBuilder::new(app, "Window")
         .text(MAIN_WINDOW, "Main window")
         .separator()
@@ -171,11 +191,61 @@ pub fn add_scripts(app: &AppHandle, scripts: &[(String, String)]) -> tauri::Resu
     Ok(())
 }
 
-/// Updates the items that show a value of the configuration.
+/// Updates the items that depend on the configuration.
 pub fn update(app: &AppHandle) {
     if let Err(error) = app.state::<MuteItem>().0.set_checked(is_muted(app)) {
         log::error!("Failed updating the menu: {error}");
     }
+    update_windows(app);
+}
+
+/// Updates the windows in the menu after a change in the connection. This is called while
+/// the client is locked, so the status cannot be read until later.
+pub fn update_windows_later(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move { update_windows(&app) });
+}
+
+/// Shows only the windows that are available at the current observatory.
+fn update_windows(app: &AppHandle) {
+    let handle = app.clone();
+    // All the changes are in the main thread, so there cannot be two at the same time.
+    let result = app.run_on_main_thread(move || {
+        let status = handle.state::<Client>().status();
+        let configured = handle.state::<Store>().get_as("connection.observatory");
+        let is_apo = is_apo(&status.observatory, configured);
+        if let Err(error) = show_apo_items(&handle.state::<ApoItems>(), is_apo) {
+            log::error!("Failed updating the windows in the menu: {error}");
+        }
+    });
+    if let Err(error) = result {
+        log::error!("Failed updating the windows in the menu: {error}");
+    }
+}
+
+/// The observatory is the one of the connection or, without it, the one in the
+/// configuration, as in `useObservatory` in the front-end.
+fn is_apo(connected: &str, configured: Option<String>) -> bool {
+    let observatory = if connected.is_empty() {
+        configured.unwrap_or_default()
+    } else {
+        connected.to_string()
+    };
+    observatory.eq_ignore_ascii_case("APO")
+}
+
+/// The items cannot be hidden, so they are removed and added again.
+fn show_apo_items(items: &ApoItems, show: bool) -> tauri::Result<()> {
+    for (submenu, position, item) in &items.0 {
+        let is_shown = submenu.get(item.id()).is_some();
+        if show && !is_shown {
+            // The previous ones have already been added, so the position is correct.
+            submenu.insert(item, *position)?;
+        } else if !show && is_shown {
+            submenu.remove(item)?;
+        }
+    }
+    Ok(())
 }
 
 fn is_muted(app: &AppHandle) -> bool {
@@ -235,4 +305,19 @@ fn focused_window(app: &AppHandle) -> Option<WebviewWindow> {
     app.webview_windows()
         .into_values()
         .find(|window| window.is_focused().unwrap_or(false))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn connection_has_preference_over_the_configuration() {
+        let configured = |name: &str| Some(name.to_string());
+        assert!(is_apo("APO", configured("LCO")));
+        assert!(!is_apo("LCO", configured("APO")));
+        assert!(is_apo("", configured("apo")));
+        assert!(!is_apo("", configured("LCO")));
+        assert!(!is_apo("", None));
+    }
 }

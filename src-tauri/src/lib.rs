@@ -152,7 +152,10 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
             _ => {}
         }
         let result = match event {
-            Event::Status(status) => handle.emit(CONNECTION_STATUS_EVENT, status),
+            Event::Status(status) => {
+                menu::update_windows_later(&handle);
+                handle.emit(CONNECTION_STATUS_EVENT, status)
+            }
             Event::Replies(replies) => handle.emit(REPLIES_EVENT, replies),
             Event::Keywords(keywords) => handle.emit(KEYWORDS_EVENT, keywords),
         };
@@ -166,8 +169,8 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
     app.manage(scripts);
     app.manage(store);
     app.manage(sounds);
-    menu::update(app);
     app.manage(client);
+    menu::update(app);
     app.manage(Secrets::default());
     app.manage(Quitting::default());
     app.manage(Updates::default());
