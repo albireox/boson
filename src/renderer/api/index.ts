@@ -236,6 +236,14 @@ export async function setContentHeight(height: number) {
   await invoke('set_content_height', { height });
 }
 
+/**
+ * Makes this window as tall as needed to show all its contents, up to the height of the
+ * screen, even if the user has made it shorter. Call it when the user opens a section.
+ */
+export async function showAllContents() {
+  await invoke('show_all_contents');
+}
+
 /** The names of the sound files. */
 export function listSounds() {
   return invoke<string[]>('list_sounds');

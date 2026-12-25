@@ -52,6 +52,7 @@
     "allow-set-chat-tab-selected",
     "allow-open-window",
     "allow-set-content-height",
+    "allow-show-all-contents",
     "allow-list-sounds",
     "allow-play-sound",
     "allow-add-sound",

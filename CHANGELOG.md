@@ -83,6 +83,7 @@
 - The mirror tables, in _Mirror status_ and _Collimate_, show in grey the values received before the last connection.
 - The windows in the _Tools_, _TCC_, _Instruments_, and _Scripts_ menus are in alphabetical order, and those that are only for APO are hidden at LCO.
 - The missing values are the same in all the windows: `?` if the value is not known, `-` if there is none, and _Unknown_ for the states.
+- Opening a section in the slew, BOSS, and APOGEE windows makes the window taller to show all of it, up to the height of the screen, and moves it up if there is not enough space below.
 
 ### 🔧 Fixed
 

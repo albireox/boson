@@ -19,8 +19,8 @@ use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::PageLoadEvent;
 use tauri::window::Monitor;
 use tauri::{
-    AppHandle, LogicalPosition, LogicalSize, LogicalUnit, Manager, Url, WebviewUrl, WebviewWindow,
-    WebviewWindowBuilder, WindowEvent, WindowSizeConstraints,
+    AppHandle, LogicalPosition, LogicalSize, LogicalUnit, Manager, PhysicalPosition, Url,
+    WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, WindowSizeConstraints,
 };
 
 use crate::chat;
@@ -89,6 +89,8 @@ struct WindowFit {
     fit: Fit,
     /// Number of changes. Only the last one adjusts the height.
     changes: u64,
+    /// Whether the window can be moved up in the next adjustment, to have more space.
+    can_move: bool,
 }
 
 impl Fits {
@@ -276,6 +278,7 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
             // The defaults do not have a position.
             fit: Fit::new(height, saved.y.is_some()),
             changes: 0,
+            can_move: false,
         },
     );
 
@@ -327,6 +330,17 @@ pub fn set_content_height(window: &WebviewWindow, height: f64) -> Result<()> {
         settle_later(window);
     }
     Ok(())
+}
+
+/// Shows all the contents of a window, even if the user had selected another height, and
+/// moves it up if there is not enough space below. For when the user opens a section.
+pub fn show_all_contents(window: &WebviewWindow) {
+    if let Some(state) = window.state::<Fits>().lock().get_mut(window.label()) {
+        state.fit.show_all();
+        state.can_move = true;
+    }
+    // The height of the contents can change before or after this.
+    settle_later(window);
 }
 
 fn apply_constraints(window: &WebviewWindow) -> Result<()> {
@@ -383,18 +397,28 @@ fn settle(window: &WebviewWindow, change: u64) -> Result<()> {
     }
 
     let size: LogicalSize<f64> = window.inner_size()?.to_logical(window.scale_factor()?);
-    let limit = available_height(window)?;
-    let height = {
+    let space = VerticalSpace::get(window)?;
+    let (height, can_move) = {
         let fits = window.state::<Fits>();
         let mut fits = fits.lock();
         match fits.get_mut(window.label()) {
-            Some(state) if state.changes == change => state.fit.settle(size.height, limit),
+            Some(state) if state.changes == change => {
+                let can_move = std::mem::take(&mut state.can_move);
+                let limit = space
+                    .as_ref()
+                    .map_or(f64::MAX, |space| space.limit(can_move));
+                (state.fit.settle(size.height, limit), can_move)
+            }
             _ => return Ok(()),
         }
     };
 
     apply_constraints(window)?;
     if let Some(height) = height {
+        if can_move && let Some(top) = space.and_then(|space| space.new_top(height)) {
+            let left = window.outer_position()?.x;
+            window.set_position(PhysicalPosition::new(left, top.round() as i32))?;
+        }
         window.set_size(LogicalSize::new(size.width, height))?;
     }
     // The height selected by the user may have changed.
@@ -412,14 +436,46 @@ fn fills_screen(window: &WebviewWindow) -> bool {
     is_maximized || window.is_fullscreen().unwrap_or(false)
 }
 
-/// The height of the contents with which the window reaches the bottom of the screen.
-fn available_height(window: &WebviewWindow) -> Result<f64> {
-    let Some(monitor) = window.current_monitor()? else {
-        return Ok(f64::MAX);
-    };
-    let frame = window.outer_size()?.height as f64 - window.inner_size()?.height as f64;
-    let top = f64::from(window.outer_position()?.y);
-    Ok((work_area_bottom(&monitor) - top - frame) / window.scale_factor()?)
+/// Where a window is in the screen, in physical pixels.
+struct VerticalSpace {
+    top: f64,
+    /// The height of the window without its contents.
+    frame: f64,
+    area_top: f64,
+    area_bottom: f64,
+    scale: f64,
+}
+
+impl VerticalSpace {
+    fn get(window: &WebviewWindow) -> Result<Option<Self>> {
+        let Some(monitor) = window.current_monitor()? else {
+            return Ok(None);
+        };
+        Ok(Some(Self {
+            top: window.outer_position()?.y.into(),
+            frame: window.outer_size()?.height as f64 - window.inner_size()?.height as f64,
+            area_top: monitor.work_area().position.y.into(),
+            area_bottom: work_area_bottom(&monitor),
+            scale: window.scale_factor()?,
+        }))
+    }
+
+    /// The maximum height of the contents, in logical pixels, without going out of the
+    /// bottom of the screen.
+    fn limit(&self, can_move: bool) -> f64 {
+        let top = if can_move {
+            self.top.min(self.area_top)
+        } else {
+            self.top
+        };
+        (self.area_bottom - top - self.frame) / self.scale
+    }
+
+    /// The position in which contents of this height fit, if the window has to move.
+    fn new_top(&self, height: f64) -> Option<f64> {
+        let top = self.area_bottom - self.frame - height * self.scale;
+        (top < self.top).then(|| top.max(self.area_top.min(self.top)))
+    }
 }
 
 fn work_area_bottom(monitor: &Monitor) -> f64 {
@@ -584,6 +640,24 @@ mod tests {
         assert_eq!(observatory("mcp"), Some("APO"));
         assert_eq!(observatory("lamps"), Some("LCO"));
         assert_eq!(observatory(MAIN), None);
+    }
+
+    #[test]
+    fn moves_up_only_if_needed() {
+        let space = VerticalSpace {
+            top: 1000.0,
+            frame: 40.0,
+            area_top: 50.0,
+            area_bottom: 2050.0,
+            scale: 2.0,
+        };
+        assert_eq!(space.limit(false), 505.0);
+        assert_eq!(space.limit(true), 980.0);
+        assert_eq!(space.new_top(500.0), None);
+        assert_eq!(space.new_top(605.0), Some(800.0));
+        assert_eq!(space.new_top(980.0), Some(50.0));
+        // It never hides the title.
+        assert_eq!(space.new_top(1500.0), Some(50.0));
     }
 
     #[test]

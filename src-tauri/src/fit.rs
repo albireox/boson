@@ -47,6 +47,11 @@ impl Fit {
         self.content.replace(height) != Some(height)
     }
 
+    /// Shows all the contents, and follows them, instead of the height selected by the user.
+    pub fn show_all(&mut self) {
+        self.wanted = None;
+    }
+
     /// The maximum height, if it is known.
     pub fn max(&self) -> Option<f64> {
         self.content
@@ -202,6 +207,23 @@ mod tests {
         window.set_content(800.0);
         assert_eq!(window.resize(2000.0), 800.0);
         assert_eq!(window.set_content(900.0), 900.0);
+    }
+
+    #[test]
+    fn shows_all_when_requested() {
+        // Shorter than the contents, or taller because they were different when it was saved.
+        for height in [500.0, 660.0] {
+            let mut window = Window::new(height, true);
+            window.set_content(640.0);
+            window.fit.show_all();
+            assert_eq!(window.set_content(900.0), 900.0);
+            assert_eq!(window.fit.height_to_save(900.0), 900.0);
+            // It still follows them when the section is closed.
+            assert_eq!(window.set_content(640.0), 640.0);
+            // The user can choose another height.
+            assert_eq!(window.resize(550.0), 550.0);
+            assert_eq!(window.set_content(900.0), 550.0);
+        }
     }
 
     #[test]

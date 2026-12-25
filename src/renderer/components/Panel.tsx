@@ -14,6 +14,7 @@ import {
   Typography,
 } from '@mui/material';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { showAllContents } from 'renderer/api';
 
 /** The tables reach the borders of the panel, without a line after the last row. */
 const FLUSH = {
@@ -46,6 +47,10 @@ export default function Panel(props: PanelProps) {
   const { title, note, actions, flush, fill, expanded = true } = props;
   const { onToggle } = props;
   const Icon = expanded ? ChevronDown : ChevronRight;
+  const handleToggle = () => {
+    if (!expanded) showAllContents().catch(console.error);
+    onToggle?.();
+  };
   const heading = (
     <Typography variant='h6' component='h2' noWrap>
       {title}
@@ -85,7 +90,7 @@ export default function Panel(props: PanelProps) {
         {onToggle ? (
           <ButtonBase
             aria-expanded={expanded}
-            onClick={onToggle}
+            onClick={handleToggle}
             sx={{ gap: 0.5, ml: -0.5, borderRadius: 0.5 }}
           >
             <Icon size={14} />

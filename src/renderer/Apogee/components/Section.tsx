@@ -7,6 +7,7 @@
 
 import { Box, ButtonBase, Collapse, Typography } from '@mui/material';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { showAllContents } from 'renderer/api';
 import { Value } from 'renderer/components';
 import { useStore } from 'renderer/hooks';
 import type { Summary } from '../status';
@@ -28,13 +29,17 @@ export default function Section(props: SectionProps) {
   const { title, name, summary, current, flush, children } = props;
   const [expanded, setExpanded] = useStore<boolean>(`apogee.${name}.expanded`);
   const Icon = expanded ? ChevronDown : ChevronRight;
+  const handleToggle = () => {
+    if (!expanded) showAllContents().catch(console.error);
+    setExpanded(!expanded);
+  };
 
   return (
     <Box sx={{ borderTop: 1, borderColor: 'divider' }}>
       <ButtonBase
         aria-label={`${expanded ? 'Hide' : 'Show'} ${title.toLowerCase()}`}
         aria-expanded={expanded}
-        onClick={() => setExpanded(!expanded)}
+        onClick={handleToggle}
         sx={{
           display: 'grid',
           gridTemplateColumns: `${LABEL_WIDTH}px minmax(0, 1fr) 14px`,

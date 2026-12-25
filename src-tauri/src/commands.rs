@@ -240,6 +240,12 @@ pub fn set_content_height(window: WebviewWindow, height: f64) -> Result<()> {
     Ok(windows::set_content_height(&window, height)?)
 }
 
+/// Shows all the contents of the window, after the user opens a section.
+#[tauri::command]
+pub fn show_all_contents(window: WebviewWindow) {
+    windows::show_all_contents(&window);
+}
+
 /// The names of the sound files.
 #[tauri::command]
 pub fn list_sounds(sounds: State<Arc<Sounds>>) -> Vec<String> {

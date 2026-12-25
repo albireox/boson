@@ -20,6 +20,7 @@ const COMMANDS: &[&str] = &[
     "set_chat_tab_selected",
     "open_window",
     "set_content_height",
+    "show_all_contents",
     "list_sounds",
     "play_sound",
     "add_sound",

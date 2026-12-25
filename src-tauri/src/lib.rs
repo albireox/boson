@@ -89,6 +89,7 @@ pub fn run() {
             commands::set_chat_tab_selected,
             commands::open_window,
             commands::set_content_height,
+            commands::show_all_contents,
             commands::list_sounds,
             commands::play_sound,
             commands::add_sound,
