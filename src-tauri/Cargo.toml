@@ -41,6 +41,10 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSDockTile", "NSResponder"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# The same version as Tauri.
+gtk = "0.19"
+
 [dev-dependencies]
 tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

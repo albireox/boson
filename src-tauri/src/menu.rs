@@ -32,6 +32,10 @@ const RELOAD: &str = "reload";
 #[cfg(debug_assertions)]
 const DEV_TOOLS: &str = "dev-tools";
 
+/// The GTK signal that asks a widget if its shortcuts can be used.
+#[cfg(target_os = "linux")]
+const CAN_ACTIVATE: &str = "can-activate-accel";
+
 /// The shortcuts of the items, by ID. Those of the windows are `Shift` and a letter of their
 /// name, or `Alt` if it is already used. Do not use those of the system: in macOS
 /// `Cmd+Shift+Q` closes the session and `Cmd+Alt+D` hides the Dock, and in Linux
@@ -203,6 +207,47 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &window,
         ])
         .build()
+}
+
+/// Prepares the menu bar of a window. In Linux each window has one, but only the bar of the
+/// main window is shown. The shortcuts work in all of them.
+#[cfg(target_os = "linux")]
+pub fn set_up_bar(window: &WebviewWindow) -> tauri::Result<()> {
+    use gtk::prelude::*;
+
+    if window.label() != windows::MAIN {
+        window.hide_menu()?;
+    }
+    let handle = window.clone();
+    window.run_on_main_thread(move || {
+        let Ok(contents) = handle.default_vbox() else {
+            return;
+        };
+        let bar = contents
+            .children()
+            .into_iter()
+            .find_map(|child| child.downcast::<gtk::MenuBar>().ok());
+        let Some(bar) = bar else {
+            log::error!("{} does not have a menu bar", handle.label());
+            return;
+        };
+        // The shortcuts of all the windows are in the same group, and GTK uses the first item
+        // whose bar accepts it. By default those are the bars that are visible, so `Ctrl+Z`
+        // would change the main window, and nothing would work if it is closed.
+        bar.connect_local(CAN_ACTIVATE, false, |values| {
+            let bar = values[0].get::<gtk::MenuBar>().ok();
+            let is_active = bar
+                .as_ref()
+                .and_then(|bar| bar.toplevel()?.downcast::<gtk::Window>().ok())
+                .is_some_and(|window| window.is_active());
+            if let Some(bar) = bar.filter(|_| !is_active) {
+                // Otherwise GTK would then use the default.
+                bar.stop_signal_emission_by_name(CAN_ACTIVATE);
+            }
+            // GTK needs a value, so do not return `None`.
+            Some(is_active.to_value())
+        });
+    })
 }
 
 /// Adds the external scripts to their menu, after those included in boson. As in STUI, the

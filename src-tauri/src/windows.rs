@@ -337,6 +337,10 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
     );
 
     let window = builder.build()?;
+    #[cfg(target_os = "linux")]
+    if let Err(error) = crate::menu::set_up_bar(&window) {
+        log::error!("Failed setting up the menu of {label}: {error}");
+    }
     if saves_windows(&store) {
         update_open_windows(&store, &label, true);
     }
