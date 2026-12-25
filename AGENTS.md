@@ -29,6 +29,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `sounds/` — The sound files included in the application.
   - `tests/broker.rs` — Tests of the client against a RabbitMQ broker.
   - `tests/tron.rs` — Tests of the client against a simulated Tron hub.
+  - `.cargo/config.toml`, `scripts/sign-and-run.sh` — Sign the development application in macOS, if `BOSON_SIGNING_IDENTITY` is set, so that the keychain does not ask for permission after each change. Do not write the name of a certificate in the repository.
   - `tauri.release.conf.json` — Changes to the configuration for the releases, which need the key that signs the updates.
   - `tauri.conf.json`, `capabilities/` — Tauri configuration, including the content security policy, and the permissions of the windows.
 - `src/renderer/` — The front-end.

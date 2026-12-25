@@ -56,6 +56,14 @@ vp install
 vp run start
 ```
 
+In macOS the keychain identifies an application that is not signed by its contents, so it asks for permission to read the passwords each time that the back-end changes. To prevent it, set `BOSON_SIGNING_IDENTITY` to the name of a certificate to sign code, and `vp run start` will sign the application with it. The names of the certificates installed are listed by `security find-identity -v -p codesigning`. For example, in fish:
+
+```console
+set -Ux BOSON_SIGNING_IDENTITY "Developer ID Application: <name> (<team ID>)"
+```
+
+The keychain asks once more for each password after the first time that it is signed: select _Always Allow_. If `codesign` fails with `unable to build chain to self-signed root`, install the [intermediate certificate](https://www.apple.com/certificateauthority/) from Apple that issued yours. If it still fails, check in Keychain Access that the trust settings of your certificate are the system defaults, and not _Always Trust_.
+
 To test it without the observatory systems start a local broker and any CLU actor:
 
 ```console

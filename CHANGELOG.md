@@ -93,6 +93,7 @@
   - Added workflows to test, and to build the application for macOS and Linux when a tag is pushed.
 - [#46](https://github.com/albireox/boson/pull/46): Use the same naming conventions in all the front-end, and describe them in `AGENTS.md`. The linter checks the names of the files.
 - [#47](https://github.com/albireox/boson/pull/47): Replaced JS9 with a new library to show FITS images, `fits-viewer`, which is part of the repository.
+- In macOS the development application can be signed, so that the keychain does not ask for permission to read the passwords after each change.
 
 ## 0.7.0 - 2026-08-20
 
