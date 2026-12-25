@@ -37,6 +37,7 @@ import loadScript from './loadScript';
 import parseParameter from './parseParameter';
 import ScriptLog from './ScriptLog';
 import ScriptRunner from './ScriptRunner';
+import TextInput from './TextInput';
 
 const STOP_REASON = 'by the user';
 
@@ -104,10 +105,12 @@ function LoadedScript({ info, script }: LoadedScriptProps) {
     ![...values.values()].includes(null);
 
   const handleStart = () => {
-    const numbers = Object.fromEntries(
-      [...values].map(([name, value]) => [name, value ?? 0])
+    const valid = Object.fromEntries(
+      [...values].flatMap(([name, value]) =>
+        value === null ? [] : [[name, value]]
+      )
     );
-    void runner.start(script, numbers, wantsDryRun);
+    void runner.start(script, valid, wantsDryRun);
   };
 
   return (
@@ -156,25 +159,42 @@ function LoadedScript({ info, script }: LoadedScriptProps) {
         {parameters.length > 0 && (
           <Panel title='Parameters'>
             <Stack spacing={0.5}>
-              {parameters.map(([name, { label, unit }]) => (
-                <Field key={name} label={label}>
-                  <OutlinedInput
-                    value={texts[name]}
-                    disabled={!isIdle}
-                    error={values.get(name) === null}
-                    onChange={({ target }) =>
-                      setTexts({ ...texts, [name]: target.value })
-                    }
-                    inputProps={{ 'aria-label': label }}
-                    endAdornment={
-                      unit && (
-                        <InputAdornment position='end'>{unit}</InputAdornment>
-                      )
-                    }
-                    sx={{ width: 120 }}
-                  />
-                </Field>
-              ))}
+              {parameters.map(([name, parameter]) => {
+                const { label } = parameter;
+                const change = (text: string) =>
+                  setTexts({ ...texts, [name]: text });
+                if (parameter.type === 'text') {
+                  return (
+                    <TextInput
+                      key={name}
+                      label={label}
+                      placeholder={parameter.placeholder}
+                      value={texts[name]}
+                      disabled={!isIdle}
+                      onChange={change}
+                    />
+                  );
+                }
+                return (
+                  <Field key={name} label={label}>
+                    <OutlinedInput
+                      value={texts[name]}
+                      disabled={!isIdle}
+                      error={values.get(name) === null}
+                      onChange={({ target }) => change(target.value)}
+                      inputProps={{ 'aria-label': label }}
+                      endAdornment={
+                        parameter.unit && (
+                          <InputAdornment position='end'>
+                            {parameter.unit}
+                          </InputAdornment>
+                        )
+                      }
+                      sx={{ width: 120 }}
+                    />
+                  </Field>
+                );
+              })}
             </Stack>
           </Panel>
         )}

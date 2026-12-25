@@ -18,3 +18,10 @@ test('accepts only valid values', () => {
   expect(parseParameter('-1e3', { label: '', default: 1 })).toBe(-1000);
   expect(parseParameter('1.5', { ...parameter, integer: true })).toBeNull();
 });
+
+test('does not change the text', () => {
+  const parameter = { type: 'text', label: '', default: '' } as const;
+  for (const text of ['', ' tcc ping\n\n12 ', '1']) {
+    expect(parseParameter(text, parameter)).toBe(text);
+  }
+});

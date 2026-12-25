@@ -97,7 +97,7 @@ export default class ScriptRunner {
 
   async start(
     script: Script,
-    parameters: Record<string, number>,
+    parameters: Record<string, number | string>,
     dryRun: boolean
   ) {
     if (this.current) return;

@@ -7,8 +7,14 @@
 
 import type { Parameter } from 'boson-script';
 
-/** The number that the user has typed, or `null` if it is not valid. */
-export default function parseParameter(text: string, parameter: Parameter) {
+/** The value that the user has typed, or `null` if it is not valid. */
+export default function parseParameter(
+  text: string,
+  parameter: Parameter
+): number | string | null {
+  // The script decides if a text is valid.
+  if (parameter.type === 'text') return text;
+
   const { min = -Infinity, max = Infinity, integer = false } = parameter;
   const value = Number(text);
   const isValid =

@@ -12,7 +12,8 @@
 import type { ComponentType, ReactNode } from 'react';
 
 /** A number that the user can change before running the script. */
-export interface Parameter {
+export interface NumberParameter {
+  type?: 'number';
   label: string;
   default: number;
   min?: number;
@@ -21,6 +22,26 @@ export interface Parameter {
   integer?: boolean;
   unit?: string;
 }
+
+/** Text, in one or more lines, that the user can change before running the script. */
+export interface TextParameter {
+  type: 'text';
+  label: string;
+  default: string;
+  placeholder?: string;
+}
+
+export type Parameter = NumberParameter | TextParameter;
+
+/** What `run` receives for one parameter. */
+export type ParameterValue<Type extends Parameter> = Type extends TextParameter
+  ? string
+  : number;
+
+/** What `run` receives for all the parameters. */
+export type ParameterValues<Parameters extends Record<string, Parameter>> = {
+  [Name in keyof Parameters]: ParameterValue<Parameters[Name]>;
+};
 
 /**
  * What a script can do while it runs. All the functions fail once the script has to stop,
@@ -45,23 +66,25 @@ export interface ScriptContext {
   log: (message: string) => void;
 }
 
-export interface Script<Name extends string = string> {
+export interface Script<
+  Parameters extends Record<string, Parameter> = Record<string, Parameter>,
+> {
   /** The keywords that `run` reads, `<actor>.<keyword>`. */
   keywords?: readonly string[];
-  parameters?: Record<Name, Parameter>;
+  parameters?: Parameters;
   /** Shown between the parameters and the log. */
   View?: ComponentType;
   /** Called when the user clicks on _Run_. */
   run: (
     context: ScriptContext,
-    parameters: Record<Name, number>
+    parameters: ParameterValues<Parameters>
   ) => Promise<void>;
 }
 
 /** Only checks the types. A script must export the result by default. */
-export function defineScript<Name extends string = never>(
-  script: Script<Name>
-): Script<Name>;
+export function defineScript<
+  Parameters extends Record<string, Parameter> = Record<never, Parameter>,
+>(script: Script<Parameters>): Script<Parameters>;
 
 /** The last values of a keyword, `<actor>.<keyword>`. Only for components. */
 export function useKeyword(name: string): readonly unknown[];

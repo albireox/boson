@@ -154,6 +154,13 @@ fn is_safe(actor: &str, words: &[&str]) -> bool {
         ("hal", ["calibrations", "apogee-dome-flat"]) => true,
         ("hal", ["script", "list" | "running" | "get-steps", ..]) => true,
         ("cherno", ["stop"]) => true,
+        // Exposes once and measures the images. It is the only form that never sends offsets:
+        // `correct` is false in `Guider.process()`, in `cherno/guider.py`. No other options
+        // are allowed, since `--apply` after `--no-apply` replaces it.
+        ("cherno", ["acquire", "--no-apply"]) => true,
+        ("cherno", ["acquire", "--no-apply", "--exposure-time", time]) => time
+            .parse::<f64>()
+            .is_ok_and(|time| time.is_finite() && time > 0.0),
         ("apogeeql", ["update" | "checkdisks" | "startidl" | "stopidl"]) => true,
         // See `jaeger/actor/commands`. Stopping the robots is always allowed.
         ("jaeger", ["stop"]) => true,
@@ -231,6 +238,8 @@ mod tests {
             "hal expose -c 1",
             "hal script running",
             "cherno status",
+            "cherno acquire --no-apply",
+            "cherno acquire --no-apply --exposure-time 5",
             "lcotcc show status",
             "lcotcc device status",
             "lcotcc set focus=10",
@@ -305,6 +314,14 @@ mod tests {
             "hal bypass enable all",
             "cherno acquire",
             "cherno guide",
+            "cherno guide --no-apply",
+            "cherno acquire --apply",
+            "cherno acquire --no-apply --apply",
+            "cherno acquire --apply --no-apply",
+            "cherno acquire --no-apply --exposure-time 5 --apply",
+            "cherno acquire --no-apply --exposure-time --apply",
+            "cherno acquire --no-apply --exposure-time inf",
+            "cherno acquire --exposure-time 5",
             "lcotcc target 10,20",
             "lcotcc offset arc 1,1",
             "lcotcc off arc 1,1",
