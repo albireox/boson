@@ -76,7 +76,16 @@ export default function Section(props: SectionProps) {
         >
           {props.controls}
         </Stack>
-        <Stack direction='row' spacing={1} sx={{ flexShrink: 0 }}>
+        <Stack
+          direction='row'
+          spacing={1}
+          sx={{
+            flexShrink: 0,
+            // If the controls of a macro need two rows, for example because there are more
+            // buttons while it is running, the button to stop it does not move.
+            alignSelf: props.children ? 'flex-start' : 'center',
+          }}
+        >
           {props.actions}
         </Stack>
       </Stack>

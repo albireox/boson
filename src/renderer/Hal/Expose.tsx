@@ -113,12 +113,12 @@ export default function Expose({ locked }: { locked: boolean }) {
           />
           {hasBoss && (
             <Field
-              label='BOSS'
+              label='BOSS exposure time'
               unit='s'
               value={bossTime}
               onChange={setBossTime}
               disabled={isRunning}
-              width={114}
+              width={186}
             />
           )}
           {!hasBoss && hasApogee && (
