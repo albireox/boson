@@ -63,6 +63,8 @@ export const STATUS_KEYWORDS = [
   'tcc.Inst',
 ] as const;
 
+export type StatusKeyword = (typeof STATUS_KEYWORDS)[number];
+
 /** The letter before the date in the systems that have an equinox. */
 const DATE_PREFIXES: Record<string, string> = { ICRS: 'J', FK5: 'J', FK4: 'B' };
 

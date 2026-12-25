@@ -101,7 +101,8 @@ See AGENTS.md for how to choose the size of a window and the area to move it.
 ## Labels and values
 
 - Use `Field` for a label at the left and its value at the right, and `Value` for the value.
-- `Value` has the `severity` (`normal`, `warning`, or `error`), and `current`, from `useIsCurrent`, which makes it grey if it was received before the last connection. For elements that are not a `Value`, such as a table cell, use `getValueColor`.
+- `Value` has the `severity` (`normal`, `warning`, or `error`), and `current`, from `useIsCurrent`, which makes it grey if it was received before the last connection and the server has not confirmed it since then. For elements that are not a `Value`, such as a table cell, use `getValueColor`.
+- A value that is not current cannot start an animation, highlight a panel, colour a badge, or disable a button that would otherwise be available, since it may not be true any more. The exception is a button to stop something, which stays available.
 - Do not leave a missing value empty, or use other texts such as `N/A`:
   - `?` for a number or name that is not known, because it has not been received or the actor does not know it. Also if boson cannot tell whether there is a value.
   - `-` if it is known that there is no value: it does not apply, or it does not exist until something happens (for example, the result of a test that has not been run).

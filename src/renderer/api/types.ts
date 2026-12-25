@@ -90,6 +90,11 @@ export interface Keyword {
    * `date` is that of the copy.
    */
   isCopy?: boolean;
+  /**
+   * The last time that a copy confirmed that this is still the value, if any. `date` is
+   * still when the actor sent it. To know if it is reliable use `useIsCurrent`.
+   */
+  confirmedAt?: number;
   /** `<actor>.<keyword>`. */
   name: string;
   values: unknown[];

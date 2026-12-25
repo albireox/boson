@@ -6,8 +6,9 @@
  */
 
 import React from 'react';
-import { useFeedback, useKeyword } from 'renderer/hooks';
+import { useFeedback, useIsCurrent, useKeyword } from 'renderer/hooks';
 import { getStrings } from 'renderer/keywords';
+import { getAxesCommand } from './commands';
 
 /** Wait for other changes before sending the command, in milliseconds. */
 const DELAY = 2000;
@@ -16,15 +17,23 @@ const DELAY = 2000;
 export default function useEnabledAxes() {
   const { send } = useFeedback();
   const keyword = useKeyword('cherno.enabled_axes');
+  // Otherwise the command could change the axes that the user has not selected.
+  const isKnown = useIsCurrent()(keyword);
   const enabled = getStrings(keyword);
   /** What the user has selected, until the guider confirms it. */
   const [selected, setSelected] = React.useState<string[] | null>(null);
 
   const sendAxes = React.useEffectEvent(async (axes: string[]) => {
+    if (!isKnown) {
+      setSelected(null);
+      return;
+    }
     const hasChanged =
       axes.length !== enabled.length ||
       axes.some((axis) => !enabled.includes(axis));
-    if (hasChanged) await send(`cherno set axes ${axes.join(' ')}`);
+    if (hasChanged) {
+      await send(getAxesCommand(axes), { showFailure: true });
+    }
     // Unless the user has changed them again.
     setSelected((current) => (current === axes ? null : current));
   });
@@ -43,5 +52,5 @@ export default function useEnabledAxes() {
         : [...axes, axis]
     );
 
-  return { axes, toggle, isKnown: keyword !== undefined };
+  return { axes, toggle, isKnown };
 }

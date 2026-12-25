@@ -14,7 +14,7 @@ import {
 } from '@mui/material';
 import React from 'react';
 import { CommandButton } from 'renderer/components';
-import { useFeedback, useKeywords } from 'renderer/hooks';
+import { useFeedback, useIsCurrent, useKeywords } from 'renderer/hooks';
 import {
   getPowerCommand,
   getPowerDescription,
@@ -33,7 +33,11 @@ interface QuestionProps {
 /** The warnings change if the FPS starts to move while the question is open. */
 function Question({ mode, onGfasChange }: QuestionProps) {
   const [gfas, setGfas] = React.useState(false);
-  const warning = getPowerWarning(mode, useKeywords(POWER_WARNING_KEYWORDS));
+  const warning = getPowerWarning(
+    mode,
+    useKeywords(POWER_WARNING_KEYWORDS),
+    useIsCurrent()
+  );
 
   return (
     <>

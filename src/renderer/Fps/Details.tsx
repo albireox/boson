@@ -21,6 +21,8 @@ export interface FpsData {
   positioners: ReadonlyMap<number, Positioner>;
   gfas: readonly Gfa[];
   keywords: Keywords;
+  /** Only those with a reliable value. */
+  currentKeywords: Keywords;
 }
 
 type Row = [label: string, value: string | undefined, tone?: Tone];
@@ -86,7 +88,7 @@ const POWER: Partial<Record<Tone, string>> = { success: 'On', off: 'Off' };
 
 /** All that is known about an element of the diagram. */
 export default function Details({ item, data }: { item: Item; data: FpsData }) {
-  const { layout, positioners, gfas, keywords } = data;
+  const { layout, positioners, gfas, currentKeywords: keywords } = data;
 
   if (item.kind === 'positioner') {
     const position = layout.positioners.find(({ id }) => id === item.id);

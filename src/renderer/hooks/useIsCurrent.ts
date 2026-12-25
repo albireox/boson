@@ -7,21 +7,19 @@
 
 import React from 'react';
 import type { Keyword } from 'renderer/api';
+import isCurrent from './isCurrent';
 import useConnectionStatus from './useConnectionStatus';
 
 /**
  * Returns a function that tells if the value of a keyword is reliable: boson is connected
- * and has received it since then.
+ * and has received it, or the server has confirmed it, since then.
  */
 export default function useIsCurrent() {
   const status = useConnectionStatus();
   const connectedAt = status?.state === 'connected' ? status.connectedAt : null;
 
   return React.useCallback(
-    (keyword: Keyword | undefined) =>
-      keyword !== undefined &&
-      connectedAt !== null &&
-      keyword.date >= connectedAt,
+    (keyword: Keyword | undefined) => isCurrent(keyword, connectedAt),
     [connectedAt]
   );
 }

@@ -18,6 +18,7 @@ import {
 } from 'renderer/components';
 import { isFpsMoving } from 'renderer/fpsStatus';
 import {
+  useIsCurrent,
   useKeywordHistory,
   useKeywords,
   useNow,
@@ -62,6 +63,10 @@ const KEYWORDS = [
 
 function useFpsData(layout: Layout): FpsData {
   const keywords: FpsData['keywords'] = useKeywords(KEYWORDS);
+  const isCurrent = useIsCurrent();
+  const currentKeywords: FpsData['keywords'] = Object.fromEntries(
+    Object.entries(keywords).filter(([, keyword]) => isCurrent(keyword))
+  );
   const statuses = useKeywordHistory('jaeger.positioner_status');
   const cameras = useKeywordHistory('fliswarm.status');
   const movements = useMovements();
@@ -77,7 +82,7 @@ function useFpsData(layout: Layout): FpsData {
     'jaeger.manually_disabled': manually,
     'jaeger.permanently_disabled': permanently,
   } = keywords;
-  const isMoving = isFpsMoving(keywords['jaeger.fps_status']);
+  const isMoving = isFpsMoving(currentKeywords['jaeger.fps_status']);
   const lastPositioners = React.useMemo(
     () =>
       getPositioners({
@@ -108,14 +113,14 @@ function useFpsData(layout: Layout): FpsData {
         statuses: cameras,
         exposures,
         nodes,
-        power: keywords['jaeger.power_gfa'],
-        computerPower: keywords['jaeger.power_nuc'],
+        power: currentKeywords['jaeger.power_gfa'],
+        computerPower: currentKeywords['jaeger.power_nuc'],
       },
       now
     )
   );
 
-  return { layout, positioners, gfas, keywords };
+  return { layout, positioners, gfas, keywords, currentKeywords };
 }
 
 interface Hover {
@@ -125,7 +130,7 @@ interface Hover {
 
 function FpsView({ layout }: { layout: Layout }) {
   const data = useFpsData(layout);
-  const { positioners, gfas, keywords } = data;
+  const { positioners, gfas, currentKeywords } = data;
 
   const [searchText, setSearchText] = React.useState('');
   const [hover, setHover] = React.useState<Hover | null>(null);
@@ -157,7 +162,7 @@ function FpsView({ layout }: { layout: Layout }) {
   }, [maxSize]);
   const size = Math.min(maxSize, height - HEADER_HEIGHT);
 
-  const isMoving = isFpsMoving(keywords['jaeger.fps_status']);
+  const isMoving = isFpsMoving(currentKeywords['jaeger.fps_status']);
   const select = (id: number | undefined) =>
     setSearchText(id === undefined ? '' : getPositionerName(id));
 
@@ -214,10 +219,10 @@ function FpsView({ layout }: { layout: Layout }) {
             positioners={positioners}
             gfas={gfas}
             robotPower={SEXTANTS.map((sextant) =>
-              getPowerTone(keywords['jaeger.power_sextant'], sextant)
+              getPowerTone(currentKeywords['jaeger.power_sextant'], sextant)
             )}
             canPower={SEXTANTS.map((sextant) =>
-              getPowerTone(keywords['jaeger.power_can'], sextant)
+              getPowerTone(currentKeywords['jaeger.power_can'], sextant)
             )}
             highlighted={highlighted}
             selected={selected}

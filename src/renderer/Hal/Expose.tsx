@@ -11,6 +11,7 @@ import { type Keyword } from 'renderer/api';
 import { CommandButton } from 'renderer/components';
 import {
   useFeedback,
+  useIsCurrent,
   useIsMacroRunning,
   useKeywordListener,
   useKeywords,
@@ -59,6 +60,7 @@ export default function Expose({ locked }: { locked: boolean }) {
   ]);
   const pausedKeyword = keywords['hal.expose_is_paused'];
   const paused = Boolean(pausedKeyword?.values[0]);
+  const isCurrent = useIsCurrent();
 
   const { stages } = selection;
   const options = { stages, bossTime, apogeeReads, count, pairs };
@@ -100,7 +102,10 @@ export default function Expose({ locked }: { locked: boolean }) {
         state={state}
         // The time paused does not count.
         since={Math.max(keyword.date, pausedKeyword?.date ?? 0)}
-        running={state.current > 0 && isRunning && !paused}
+        running={
+          state.current > 0 && isRunning && !paused && isCurrent(keyword)
+        }
+        current={isCurrent(keyword)}
       />
     );
   };

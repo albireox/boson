@@ -44,20 +44,33 @@ describe('power', () => {
     expect(new Set(descriptions).size).toBe(4);
   });
 
+  const isCurrent = (value: Keyword | undefined) => value !== undefined;
+
   it('warns if the FPS is moving or not folded', () => {
     const moving = { 'jaeger.fps_status': keyword('0x12') };
-    expect(getPowerWarning('on', moving)).toMatch(/stop the robots/);
-    expect(getPowerWarning('off', moving)).toMatch(/lose power/);
+    expect(getPowerWarning('on', moving, isCurrent)).toMatch(/stop the robots/);
+    expect(getPowerWarning('off', moving, isCurrent)).toMatch(/lose power/);
 
     const configured = {
       'jaeger.fps_status': keyword('0x11'),
       'jaeger.folded': keyword(false),
     };
-    expect(getPowerWarning('on', configured)).toBeUndefined();
-    expect(getPowerWarning('off', configured)).toMatch(/not folded/);
+    expect(getPowerWarning('on', configured, isCurrent)).toBeUndefined();
+    expect(getPowerWarning('off', configured, isCurrent)).toMatch(/not folded/);
 
     const folded = { ...configured, 'jaeger.folded': keyword(true) };
-    expect(getPowerWarning('off', folded)).toBeUndefined();
-    expect(getPowerWarning('off', {})).toBeUndefined();
+    expect(getPowerWarning('off', folded, isCurrent)).toBeUndefined();
+  });
+
+  it('warns if the state is not known', () => {
+    const folded = {
+      'jaeger.fps_status': keyword('0x11'),
+      'jaeger.folded': keyword(true),
+    };
+    expect(getPowerWarning('off', {}, isCurrent)).toMatch(/not known/);
+    expect(getPowerWarning('on', folded, () => false)).toMatch(/not known/);
+    // It was moving before losing the connection.
+    const moving = { 'jaeger.fps_status': keyword('0x12') };
+    expect(getPowerWarning('off', moving, () => false)).toMatch(/lose power/);
   });
 });

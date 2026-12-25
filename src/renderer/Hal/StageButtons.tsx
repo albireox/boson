@@ -7,13 +7,18 @@
 
 import { Box, ButtonBase, CircularProgress, Stack } from '@mui/material';
 import { Check, Minus, X } from 'lucide-react';
-import { useStageStatus } from 'renderer/hooks';
+import { useIsCurrent, useKeyword, useStageStatus } from 'renderer/hooks';
 import type { MacroName } from './macros';
 import { getSteps, type Step, toggleStage } from './stages';
 
-function StepIcon({ step }: { step: Step }) {
+function StepIcon({ step, current }: { step: Step; current: boolean }) {
   if (step.active) {
-    return <CircularProgress size={14} thickness={6} color='info' />;
+    return current ? (
+      <CircularProgress size={14} thickness={6} color='info' />
+    ) : (
+      // It may not be running any more.
+      '?'
+    );
   }
   if (step.failed) {
     return (
@@ -52,6 +57,7 @@ interface StageButtonsProps {
 export default function StageButtons(props: StageButtonsProps) {
   const { macro, selected = [], onChange, disabled } = props;
   const steps = getSteps(macro, useStageStatus(macro));
+  const current = useIsCurrent()(useKeyword('hal.stage_status'));
 
   return (
     <Stack
@@ -85,7 +91,7 @@ export default function StageButtons(props: StageButtonsProps) {
               border: 1,
               borderColor: isSkipped
                 ? 'transparent'
-                : step.active
+                : step.active && current
                   ? 'info.main'
                   : isSelected
                     ? 'text.primary'
@@ -113,7 +119,11 @@ export default function StageButtons(props: StageButtonsProps) {
                 typography: 'caption',
               }}
             >
-              {isSkipped ? <Minus size={14} /> : <StepIcon step={step} />}
+              {isSkipped ? (
+                <Minus size={14} />
+              ) : (
+                <StepIcon step={step} current={current} />
+              )}
             </Box>
             {step.label}
           </ButtonBase>

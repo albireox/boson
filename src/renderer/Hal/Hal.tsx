@@ -9,7 +9,12 @@ import { Box, Stack } from '@mui/material';
 import React from 'react';
 import { sendCommand } from 'renderer/api';
 import { BosonHeader, WindowContent, WindowTitle } from 'renderer/components';
-import { useIsMacroRunning, useKeyword, useObservatory } from 'renderer/hooks';
+import {
+  useConnectionStatus,
+  useIsMacroRunning,
+  useKeyword,
+  useObservatory,
+} from 'renderer/hooks';
 import { getString } from 'renderer/keywords';
 import ApogeeDomeFlat from './ApogeeDomeFlat';
 import AutoPilot from './AutoPilot';
@@ -25,9 +30,13 @@ export default function Hal() {
   const observatory = useObservatory();
   const locked = useIsMacroRunning(macro);
 
+  // Also after connecting again, since what HAL is doing may have changed.
+  const status = useConnectionStatus();
+  const connectedAt = status?.state === 'connected' ? status.connectedAt : null;
   React.useEffect(() => {
+    if (connectedAt === null) return;
     sendCommand('hal status --full', { internal: true }).catch(console.error);
-  }, []);
+  }, [connectedAt]);
 
   return (
     <Box

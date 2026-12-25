@@ -16,9 +16,11 @@ import { alpha } from '@mui/material/styles';
 import { Camera, Play, Square } from 'lucide-react';
 import React from 'react';
 import { CommandButton, StatusBadge } from 'renderer/components';
-import { useFeedback, useKeywords } from 'renderer/hooks';
+import type { Keyword } from 'renderer/api';
+import { useFeedback, useIsCurrent, useKeywords } from 'renderer/hooks';
 import { isGuiding, isIdle } from 'renderer/guiderStatus';
 import { getNumber } from 'renderer/keywords';
+import { getExposeCommand, getGuideCommand, STOP_COMMAND } from './commands';
 import {
   areCamerasBusy,
   type Badge,
@@ -43,12 +45,12 @@ function BadgeWithTooltip({ badge, title }: { badge: Badge; title: string }) {
 /** The state of the guider, and the buttons to expose and to guide. Always visible. */
 export default function GuideBar() {
   const {
-    'cherno.guider_status': status,
+    'cherno.guider_status': lastStatus,
     'cherno.acquisition_valid': acquisitionValid,
     'cherno.guide_rms': guideRms,
     'cherno.astrometry_fit': astrometryFit,
     'cherno.offset': offset,
-    'fliswarm.exposure_state': exposureState,
+    'fliswarm.exposure_state': lastExposureState,
   } = useKeywords([
     'cherno.guider_status',
     'cherno.acquisition_valid',
@@ -58,6 +60,16 @@ export default function GuideBar() {
     'fliswarm.exposure_state',
   ]);
   const { send } = useFeedback();
+  const isCurrent = useIsCurrent();
+  // With an old one it would not be possible to stop, or to start again.
+  const status = isCurrent(lastStatus) ? lastStatus : undefined;
+  const exposureState = isCurrent(lastExposureState)
+    ? lastExposureState
+    : undefined;
+  const getColor = (keyword: Keyword | undefined, badge: Badge) => ({
+    ...badge,
+    color: isCurrent(keyword) ? badge.color : undefined,
+  });
 
   // Kept if the window is reloaded.
   const [exposureTime, setExposureTime] = React.useState(
@@ -82,7 +94,7 @@ export default function GuideBar() {
 
   const guide = async () => {
     setStartedAt(statusId);
-    await send(`cherno guide -t ${exposureTime}`);
+    await send(getGuideCommand(exposureTime), { showFailure: true });
     setStartedAt(null);
   };
 
@@ -118,7 +130,8 @@ export default function GuideBar() {
         />
         {acquisitionValid && (
           <BadgeWithTooltip
-            badge={
+            badge={getColor(
+              acquisitionValid,
               solved
                 ? {
                     text:
@@ -128,15 +141,28 @@ export default function GuideBar() {
                     color: 'success',
                   }
                 : { text: 'Not solved', color: 'error' }
-            }
+            )}
             title='Whether the last iteration was successful, and with how many cameras'
           />
         )}
-        {rms && <BadgeWithTooltip badge={rms} title='RMS of the last fit' />}
-        {fwhm && <BadgeWithTooltip badge={fwhm} title='FWHM of the last fit' />}
+        {rms && (
+          <BadgeWithTooltip
+            badge={getColor(guideRms, rms)}
+            title='RMS of the last fit'
+          />
+        )}
+        {fwhm && (
+          <BadgeWithTooltip
+            badge={getColor(astrometryFit, fwhm)}
+            title='FWHM of the last fit'
+          />
+        )}
         {fieldOffset && (
           <BadgeWithTooltip
-            badge={{ text: `Offset ${fieldOffset}`, color: 'warning' }}
+            badge={getColor(offset, {
+              text: `Offset ${fieldOffset}`,
+              color: 'warning',
+            })}
             title='Offset in RA, declination, and position angle added with cherno offset'
           />
         )}
@@ -167,7 +193,7 @@ export default function GuideBar() {
           <CommandButton
             tooltip='Take a single exposure, without guiding'
             startIcon={<Camera size={15} />}
-            command={`fliswarm talk -c gfa expose ${exposureTime}`}
+            command={getExposeCommand(exposureTime)}
             disabled={guiding || areCamerasBusy(exposureState) || !isValid}
           >
             Expose
@@ -186,7 +212,7 @@ export default function GuideBar() {
             color='error'
             startIcon={<Square size={14} />}
             disabled={isIdle(status)}
-            onClick={() => void send('cherno stop')}
+            onClick={() => void send(STOP_COMMAND, { showFailure: true })}
           >
             Stop
           </Button>

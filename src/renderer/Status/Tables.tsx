@@ -26,12 +26,13 @@ import {
   getSlew,
   getSlewProgress,
   hasValue,
+  type StatusKeyword,
 } from 'renderer/tcc';
 
 interface Props {
   keywords: Record<string, Keyword | undefined>;
-  /** Whether the values are reliable. */
-  current: boolean;
+  /** Whether the values of all of these keywords are reliable. */
+  isCurrent: (...names: StatusKeyword[]) => boolean;
 }
 
 interface AxesProps extends Props {
@@ -41,11 +42,15 @@ interface AxesProps extends Props {
 
 interface OffsetTableProps {
   headers: string[];
-  rows: [label: string, values: string[]][];
-  current: boolean;
+  rows: {
+    label: string;
+    values: string[];
+    /** Whether each value is reliable. */
+    current: boolean[];
+  }[];
 }
 
-function OffsetTable({ headers, rows, current }: OffsetTableProps) {
+function OffsetTable({ headers, rows }: OffsetTableProps) {
   return (
     <Table sx={{ '& td, & th': { whiteSpace: 'nowrap' } }}>
       <TableHead>
@@ -59,14 +64,14 @@ function OffsetTable({ headers, rows, current }: OffsetTableProps) {
         </TableRow>
       </TableHead>
       <TableBody>
-        {rows.map(([label, values], row) => (
+        {rows.map(({ label, values, current }, row) => (
           <TableRow key={row}>
             <TableCell sx={{ color: 'text.secondary' }}>{label}</TableCell>
             {headers.map((header, index) => (
               <TableCell
                 key={header}
                 align='right'
-                sx={{ color: getValueColor(current) }}
+                sx={{ color: getValueColor(current[index]) }}
               >
                 {values[index]}
               </TableCell>
@@ -78,9 +83,22 @@ function OffsetTable({ headers, rows, current }: OffsetTableProps) {
   );
 }
 
-export function Offsets({ keywords, current }: Props) {
+export function Offsets({ keywords, isCurrent }: Props) {
   const format = useAngleFormat();
   const { labels, object, rotated, boresight } = getOffsets(keywords, format);
+  const objectCurrent = [
+    isCurrent('tcc.ObjArcOff'),
+    isCurrent('tcc.ObjArcOff', 'tcc.ObjInstAng'),
+    isCurrent('tcc.Boresight'),
+  ];
+  const getAxisRow = (
+    label: string,
+    name: 'tcc.CalibOff' | 'tcc.GuideOff'
+  ) => ({
+    label,
+    values: getAxisOffsets(keywords[name], format),
+    current: Array(3).fill(isCurrent(name)),
+  });
 
   return (
     <Panel title='Offsets' note={getAngleUnit(format)} flush>
@@ -93,18 +111,24 @@ export function Offsets({ keywords, current }: Props) {
         <OffsetTable
           headers={['Object arc', 'Object (X, Y)', 'Boresight']}
           rows={[
-            [`${labels[0]} / X`, [object.x, rotated.x, boresight.x]],
-            [`${labels[1]} / Y`, [object.y, rotated.y, boresight.y]],
+            {
+              label: `${labels[0]} / X`,
+              values: [object.x, rotated.x, boresight.x],
+              current: objectCurrent,
+            },
+            {
+              label: `${labels[1]} / Y`,
+              values: [object.y, rotated.y, boresight.y],
+              current: objectCurrent,
+            },
           ]}
-          current={current}
         />
         <OffsetTable
           headers={['Az', 'Alt', 'Rot']}
           rows={[
-            ['Calibration', getAxisOffsets(keywords['tcc.CalibOff'], format)],
-            ['Guide', getAxisOffsets(keywords['tcc.GuideOff'], format)],
+            getAxisRow('Calibration', 'tcc.CalibOff'),
+            getAxisRow('Guide', 'tcc.GuideOff'),
           ]}
-          current={current}
         />
       </Box>
     </Panel>
@@ -123,9 +147,9 @@ const AXES_WIDTHS = {
   error: 165,
 };
 
-export function Axes({ keywords, current, isApo }: AxesProps) {
+export function Axes({ keywords, isCurrent, isApo }: AxesProps) {
   const slew = getSlew(keywords);
-  const isSlewing = slew.visible && current;
+  const isSlewing = slew.visible && isCurrent('tcc.AxisCmdState');
   const now = useNow(isSlewing ? 100 : null);
   const { percent, remaining } = getSlewProgress(
     (now - slew.start) / 1000,
@@ -181,33 +205,40 @@ export function Axes({ keywords, current, isApo }: AxesProps) {
         </TableHead>
         <TableBody>
           {getAxes(keywords).map((axis) => {
-            const color = getValueColor(current);
+            const hasCurrentState = isCurrent('tcc.AxisCmdState');
+            const hasCurrentError = isCurrent('tcc.AxisErrCode');
             return (
               <TableRow key={axis.name}>
                 <TableCell sx={{ color: 'text.secondary' }}>
                   {axis.name}
                 </TableCell>
-                <TableCell align='right' sx={{ color }}>
+                <TableCell
+                  align='right'
+                  sx={{ color: getValueColor(isCurrent('tcc.AxePos')) }}
+                >
                   {axis.position}
                 </TableCell>
                 {isApo && (
-                  <TableCell align='right' sx={{ color }}>
+                  <TableCell
+                    align='right'
+                    sx={{ color: getValueColor(isCurrent('tcc.TCCPos')) }}
+                  >
                     {axis.target}
                   </TableCell>
                 )}
                 <TableCell>
                   <StatusBadge
                     text={axis.state}
-                    color={current ? axis.stateColor : undefined}
+                    color={hasCurrentState ? axis.stateColor : undefined}
                   />
                 </TableCell>
                 {isApo && (
                   <>
-                    <TableCell sx={{ color }}>
+                    <TableCell sx={{ color: getValueColor(hasCurrentError) }}>
                       {hasValue(axis.errorText) ? (
                         <StatusBadge
                           text={axis.errorText}
-                          color={current ? axis.errorColor : undefined}
+                          color={hasCurrentError ? axis.errorColor : undefined}
                         />
                       ) : (
                         axis.errorText
@@ -215,7 +246,10 @@ export function Axes({ keywords, current, isApo }: AxesProps) {
                     </TableCell>
                     <TableCell
                       sx={{
-                        color: getValueColor(current, axis.status.severity),
+                        color: getValueColor(
+                          isCurrent(`tcc.${axis.name}Stat`),
+                          axis.status.severity
+                        ),
                       }}
                     >
                       {axis.status.text}

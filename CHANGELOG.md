@@ -119,6 +119,12 @@
 - The _To target_ button in the slew window asks before moving the telescope if a spectrograph is exposing or the guider is running, as the other ones.
 - The count of a running macro in the HAL window was sent with each key, so writing 12 first sent 1. Now it is sent with Enter or the _Set_ button, only if it is a positive number. For the expose macro it also asks for confirmation, since HAL replaces all the options of the exposures and not only the count.
 - The log window shows an error if the connection is lost while a command is running. The buttons and menus that did not show whether their command failed, such as those in the alerts window, the auto pilot, or the button to stop the telescope, now show an error.
+- The values received before the last connection looked current in several windows, or the opposite:
+  - They are grey, without colours or animations, in the telescope status, HAL, FPS, guider, snapshots, and alerts windows.
+  - After connecting again, the values that the hub confirmed that had not changed stayed grey until the actor sent them again.
+  - In the guider window an old status could disable the buttons to guide or to stop, and the axes to correct could be changed without knowing the current ones.
+  - Powering the FPS on or off warns if it is not known whether it is moving.
+  - The HAL window asks for the status of HAL again after each connection, and not only when it is opened.
 
 ### ⚙️ Engineering
 

@@ -7,6 +7,7 @@
 
 // The commands to power the FPS on and off. See `actor/commands/power.py` in jaeger.
 
+import type { Keyword } from 'renderer/api';
 import { isFpsMoving } from 'renderer/fpsStatus';
 import { getBoolean } from 'renderer/keywords';
 import type { Keywords } from './ieb';
@@ -41,14 +42,24 @@ export function getPowerDescription({ mode, gfas }: PowerAction) {
 
 export const POWER_WARNING_KEYWORDS = ['jaeger.fps_status', 'jaeger.folded'];
 
-/** Why it may not be a good moment to change the power. */
-export function getPowerWarning(mode: PowerMode, keywords: Keywords) {
+/**
+ * Why it may not be a good moment to change the power. `isCurrent` tells whether the value
+ * of a keyword is reliable.
+ */
+export function getPowerWarning(
+  mode: PowerMode,
+  keywords: Keywords,
+  isCurrent: (keyword: Keyword | undefined) => boolean
+) {
   const { 'jaeger.fps_status': status, 'jaeger.folded': folded } = keywords;
   if (isFpsMoving(status)) {
     // Powering on also initialises the robots, which stops them.
     return mode === 'on'
       ? 'The FPS is moving. This will stop the robots.'
       : 'The FPS is moving. The robots will lose power in the middle of the move.';
+  }
+  if (!isCurrent(status)) {
+    return 'The state of the FPS is not known, so it may be moving.';
   }
   if (mode === 'off' && getBoolean(folded) === false) {
     return 'The FPS is not folded.';

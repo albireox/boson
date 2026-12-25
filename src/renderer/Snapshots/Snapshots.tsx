@@ -26,8 +26,8 @@ import {
 } from 'renderer/components';
 import { getFpsState } from 'renderer/fpsStatus';
 import {
-  useConnectionStatus,
   useFeedback,
+  useIsCurrent,
   useKeywords,
   useServerChanges,
 } from 'renderer/hooks';
@@ -41,7 +41,8 @@ import useSnapshots from './useSnapshots';
 const MAX_STEP = Math.log2(MAX_ZOOM);
 const MARKS = Array.from({ length: MAX_STEP + 1 }, (_, value) => ({ value }));
 
-function SnapshotsView({ connected }: { connected: boolean }) {
+function SnapshotsView() {
+  const isCurrent = useIsCurrent();
   const { showError } = useFeedback();
   const snapshots = useSnapshots();
   const keywords = useKeywords([
@@ -184,14 +185,15 @@ function SnapshotsView({ connected }: { connected: boolean }) {
             No snapshots yet
           </Typography>
         )}
-        {connected && state && <FpsStatus state={state} />}
+        {isCurrent(keywords['jaeger.fps_status']) && state && (
+          <FpsStatus state={state} />
+        )}
       </Box>
     </>
   );
 }
 
 export default function Snapshots() {
-  const status = useConnectionStatus();
   const server = useServerChanges();
 
   return (
@@ -205,7 +207,7 @@ export default function Snapshots() {
       }}
     >
       {/* The snapshots of other server are not valid. */}
-      <SnapshotsView key={server} connected={status?.state === 'connected'} />
+      <SnapshotsView key={server} />
     </Box>
   );
 }

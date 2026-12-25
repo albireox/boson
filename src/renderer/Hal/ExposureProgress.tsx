@@ -16,10 +16,12 @@ interface ExposureProgressProps {
   since: number;
   /** Whether the time is counting down. */
   running: boolean;
+  /** Whether the values are reliable. */
+  current: boolean;
 }
 
 export default function ExposureProgress(props: ExposureProgressProps) {
-  const { label, state, since, running } = props;
+  const { label, state, since, running, current } = props;
 
   const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
@@ -40,16 +42,20 @@ export default function ExposureProgress(props: ExposureProgressProps) {
       <Box sx={{ flexGrow: 1 }}>
         <LinearProgress
           aria-label={`${label} exposure`}
-          variant={state.current > 0 ? 'determinate' : 'indeterminate'}
+          variant={
+            state.current > 0 || !current ? 'determinate' : 'indeterminate'
+          }
           value={getProgress(left, state.total)}
         />
       </Box>
       <Typography
         variant='caption'
-        color='textSecondary'
-        sx={{ whiteSpace: 'nowrap' }}
+        sx={{
+          whiteSpace: 'nowrap',
+          color: current ? 'text.secondary' : 'text.disabled',
+        }}
       >
-        {`${Math.round(left)}s (${state.current}/${state.count})`}
+        {`${Math.round(left)} s (${state.current}/${state.count})`}
       </Typography>
     </Stack>
   );

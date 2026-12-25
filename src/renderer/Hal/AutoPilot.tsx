@@ -19,6 +19,7 @@ import React from 'react';
 import { StatusBadge } from 'renderer/components';
 import {
   useFeedback,
+  useIsCurrent,
   useIsMacroRunning,
   useKeyword,
   useKeywordListener,
@@ -86,7 +87,9 @@ export default function AutoPilot({ macro }: { macro: string }) {
 
   const isRunning = useIsMacroRunning(macro);
   const { failed, cancelled } = getStagesResult(useStageStatus(macro));
-  const known = useKeyword('hal.running_macros') !== undefined;
+  const runningMacros = useKeyword('hal.running_macros');
+  const known = runningMacros !== undefined;
+  const current = useIsCurrent()(runningMacros);
   const message = useAutoPilotMessage(
     macro,
     known ? isRunning : undefined,
@@ -128,7 +131,7 @@ export default function AutoPilot({ macro }: { macro: string }) {
   return (
     <Section
       title='Auto pilot'
-      highlighted={isRunning}
+      highlighted={isRunning && current}
       controls={
         <>
           {/* Another user may have started it with a different value. */}
@@ -153,11 +156,19 @@ export default function AutoPilot({ macro }: { macro: string }) {
             onChange={changeHartmann}
           />
           {failed ? (
-            <StatusBadge text='Failed' color='error' />
+            <StatusBadge text='Failed' color={current ? 'error' : undefined} />
           ) : cancelled ? (
-            <StatusBadge text='Cancelled' color='warning' />
+            <StatusBadge
+              text='Cancelled'
+              color={current ? 'warning' : undefined}
+            />
           ) : (
-            isRunning && <StatusBadge text='Running' color='success' />
+            isRunning && (
+              <StatusBadge
+                text='Running'
+                color={current ? 'success' : undefined}
+              />
+            )
           )}
         </>
       }

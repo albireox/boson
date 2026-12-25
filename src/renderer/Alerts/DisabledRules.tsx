@@ -18,7 +18,7 @@ import {
 import { EllipsisVertical } from 'lucide-react';
 import React from 'react';
 import { HeaderIconButton, Panel, StatusBadge } from 'renderer/components';
-import { useFeedback, useKeywords } from 'renderer/hooks';
+import { useFeedback, useIsCurrent, useKeywords } from 'renderer/hooks';
 import {
   getClearRuleCommand,
   getInstrumentNames,
@@ -41,6 +41,9 @@ export default function DisabledRules() {
     null
   );
 
+  const isCurrent = useIsCurrent();
+  const areRulesCurrent = isCurrent(keywords['alerts.disabledAlertRules']);
+  const areInstrumentsCurrent = isCurrent(keywords['alerts.downInstruments']);
   const rules = parseRules(
     keywords['alerts.disabledAlertRules'],
     keywords['alerts.downInstruments']
@@ -75,20 +78,29 @@ export default function DisabledRules() {
           {rules.map((rule) => {
             const isRule = rule.kind === 'rule';
             const name = isRule ? rule.alertId : rule.instrument;
+            const current = isRule ? areRulesCurrent : areInstrumentsCurrent;
             return (
               <TableRow
                 key={rule.id}
                 hover
                 onContextMenu={(event) => open(event, rule)}
+                sx={{
+                  '& td': { color: current ? undefined : 'text.disabled' },
+                }}
               >
                 <TableCell>
                   {isRule ? (
                     <StatusBadge
                       text={getSeverityLabel(rule.severity)}
-                      color={getSeverityColor(rule.severity)}
+                      color={
+                        current ? getSeverityColor(rule.severity) : undefined
+                      }
                     />
                   ) : (
-                    <StatusBadge text='Down' color='error' />
+                    <StatusBadge
+                      text='Down'
+                      color={current ? 'error' : undefined}
+                    />
                   )}
                 </TableCell>
                 <TableCell sx={{ width: '100%', overflowWrap: 'anywhere' }}>
@@ -113,7 +125,9 @@ export default function DisabledRules() {
                 align='center'
                 sx={{ py: 1.5, color: 'text.secondary' }}
               >
-                No disabled alert rules
+                {areRulesCurrent && areInstrumentsCurrent
+                  ? 'No disabled alert rules'
+                  : 'The rules are not known'}
               </TableCell>
             </TableRow>
           )}

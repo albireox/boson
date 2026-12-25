@@ -88,7 +88,13 @@ function Section({ title, note, children }: SectionProps) {
   );
 }
 
-function Overview({ keywords }: { keywords: Keywords }) {
+interface KeywordsProps {
+  keywords: Keywords;
+  /** Only those with a reliable value. */
+  currentKeywords: Keywords;
+}
+
+function Overview({ keywords, currentKeywords }: KeywordsProps) {
   const state = getFpsState(
     keywords['jaeger.fps_status'],
     keywords['jaeger.folded'],
@@ -99,7 +105,15 @@ function Overview({ keywords }: { keywords: Keywords }) {
   );
   const hasId = state === 'configured' && configurationId !== undefined;
   const cold = getFpsCold(keywords['jaeger.fps_status']);
+  const isStateCurrent = [
+    'jaeger.fps_status',
+    'jaeger.folded',
+    'jaeger.locked',
+  ].every((name) => !keywords[name] || currentKeywords[name]);
+  const isIdCurrent =
+    currentKeywords['jaeger.configuration_loaded'] !== undefined;
   const alerts = getActiveAlerts(keywords);
+  const currentAlerts = getActiveAlerts(currentKeywords);
 
   return (
     <Stack
@@ -113,11 +127,19 @@ function Overview({ keywords }: { keywords: Keywords }) {
         sx={{ gap: 0.75, width: hasId ? '100%' : undefined }}
       >
         {state ? (
-          <StatusBadge {...FPS_STATES[state]} />
+          <StatusBadge
+            text={FPS_STATES[state].text}
+            color={isStateCurrent ? FPS_STATES[state].color : undefined}
+          />
         ) : (
           <StatusBadge text='Unknown' />
         )}
-        {cold && <StatusBadge text={cold} color='warning' />}
+        {cold && (
+          <StatusBadge
+            text={cold}
+            color={isStateCurrent ? 'warning' : undefined}
+          />
+        )}
         {hasId && (
           <Tooltip title='Configuration ID'>
             <Typography
@@ -125,6 +147,7 @@ function Overview({ keywords }: { keywords: Keywords }) {
               component='span'
               sx={{
                 fontFamily: 'fontFamilyMono',
+                color: isIdCurrent ? undefined : 'text.disabled',
                 display: 'inline-flex',
                 alignItems: 'center',
                 ml: 'auto',
@@ -139,8 +162,12 @@ function Overview({ keywords }: { keywords: Keywords }) {
           </Tooltip>
         )}
       </Stack>
-      {alerts.map(({ label, tone }) => (
-        <StatusBadge key={label} text={label} color={tone} />
+      {alerts.map((alert) => (
+        <StatusBadge
+          key={alert.label}
+          text={alert.label}
+          color={currentAlerts.includes(alert) ? alert.tone : undefined}
+        />
       ))}
     </Stack>
   );
@@ -171,7 +198,7 @@ interface PositionersProps {
 }
 
 function Positioners({ data, onHighlight, onSelect }: PositionersProps) {
-  const { layout, positioners, keywords } = data;
+  const { layout, positioners, keywords, currentKeywords } = data;
 
   // Those in the diagram, and any others that jaeger knows.
   const byState = React.useMemo(() => {
@@ -195,7 +222,7 @@ function Positioners({ data, onHighlight, onSelect }: PositionersProps) {
   const date = getLastDate(positioners);
   // While they move the positions cannot be updated.
   const outdated = useDelayed(
-    !isFpsMoving(keywords['jaeger.fps_status']) &&
+    !isFpsMoving(currentKeywords['jaeger.fps_status']) &&
       areOutdated(positioners, keywords['jaeger.move_time']),
     POSITIONS_DELAY
   );
@@ -334,12 +361,13 @@ function Value({
   );
 }
 
-function Sensors({ keywords }: { keywords: Keywords }) {
+function Sensors({ keywords, currentKeywords }: KeywordsProps) {
   const temperature = keywords['jaeger.temperature'];
   const getNote = () => {
     if (!temperature) return undefined;
-    // It is not known when it was sent.
-    return temperature.isCopy ? 'Old values' : formatTime(temperature.date);
+    // It is not known when it was sent, or if it has changed since then.
+    const isOld = temperature.isCopy || !currentKeywords['jaeger.temperature'];
+    return isOld ? 'Old values' : formatTime(temperature.date);
   };
 
   return (
@@ -358,7 +386,11 @@ function Sensors({ keywords }: { keywords: Keywords }) {
                 value={
                   value === undefined ? '?' : `${value.toFixed(1)} ${unit}`
                 }
-                color={getTextColor(tone)}
+                color={
+                  currentKeywords[sensor.keyword]
+                    ? getTextColor(tone)
+                    : 'text.disabled'
+                }
               />
             </div>
           </Tooltip>
@@ -369,7 +401,7 @@ function Sensors({ keywords }: { keywords: Keywords }) {
 }
 
 /** Only at APO. */
-function Chiller({ keywords }: { keywords: Keywords }) {
+function Chiller({ keywords, currentKeywords }: KeywordsProps) {
   const getText = (name: string, unit: string) => {
     const value = getNumber(keywords[`jaeger.chiller_${name}_value`]);
     const target = getNumber(keywords[`jaeger.chiller_${name}_setpoint`]);
@@ -386,11 +418,25 @@ function Chiller({ keywords }: { keywords: Keywords }) {
       <Value
         label='Temperature'
         value={temperature ?? '?'}
-        color={getTextColor(
-          getAlertTone(keywords, ['jaeger.alert_chiller_dew_point'])
-        )}
+        color={
+          currentKeywords['jaeger.chiller_temperature_value']
+            ? getTextColor(
+                getAlertTone(currentKeywords, [
+                  'jaeger.alert_chiller_dew_point',
+                ])
+              )
+            : 'text.disabled'
+        }
       />
-      <Value label='Flow' value={flow ?? '?'} />
+      <Value
+        label='Flow'
+        value={flow ?? '?'}
+        color={
+          currentKeywords['jaeger.chiller_flow_value']
+            ? undefined
+            : 'text.disabled'
+        }
+      />
     </Section>
   );
 }
@@ -401,11 +447,11 @@ interface SidePanelProps extends PositionersProps {
 
 export default function SidePanel(props: SidePanelProps) {
   const { data, selected, ...rest } = props;
-  const { keywords } = data;
+  const { keywords, currentKeywords } = data;
 
   return (
     <Box sx={{ columnWidth: 226, columnGap: 3 }}>
-      <Overview keywords={keywords} />
+      <Overview keywords={keywords} currentKeywords={currentKeywords} />
       {selected !== undefined && (
         <Section title='Selected'>
           <Details item={{ kind: 'positioner', id: selected }} data={data} />
@@ -420,9 +466,9 @@ export default function SidePanel(props: SidePanelProps) {
         </Section>
       )}
       <Positioners data={data} {...rest} />
-      <Power keywords={keywords} />
-      <Sensors keywords={keywords} />
-      <Chiller keywords={keywords} />
+      <Power keywords={currentKeywords} />
+      <Sensors keywords={keywords} currentKeywords={currentKeywords} />
+      <Chiller keywords={keywords} currentKeywords={currentKeywords} />
     </Box>
   );
 }

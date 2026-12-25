@@ -20,7 +20,12 @@ import {
 import { EllipsisVertical } from 'lucide-react';
 import React from 'react';
 import { HeaderIconButton, Panel, StatusBadge } from 'renderer/components';
-import { useFeedback, useKeywordListener } from 'renderer/hooks';
+import {
+  useFeedback,
+  useIsCurrent,
+  useKeyword,
+  useKeywordListener,
+} from 'renderer/hooks';
 import {
   getAckCommand,
   type Alert,
@@ -56,6 +61,7 @@ export default function ActiveAlerts() {
   // Several alerts arrive together, and all of them matter.
   useKeywordListener(['alerts.activeAlerts', 'alerts.alert'], dispatch);
 
+  const current = useIsCurrent()(useKeyword('alerts.activeAlerts'));
   const sorted = sortAlerts(alerts);
   const shown = sorted.filter((alert) => showDisabled || alert.isEnabled);
   const numDisabled = sorted.filter((alert) => !alert.isEnabled).length;
@@ -86,7 +92,9 @@ export default function ActiveAlerts() {
   return (
     <Panel
       title='Active alerts'
-      note={sorted.length > 0 && sorted.length}
+      note={
+        sorted.length > 0 && (current ? sorted.length : `${sorted.length}, old`)
+      }
       flush
       actions={
         <FormControlLabel
@@ -118,14 +126,19 @@ export default function ActiveAlerts() {
               hover
               onContextMenu={(event) => open(event, item)}
               sx={{
-                '& td': { color: item.isEnabled ? undefined : 'text.disabled' },
+                '& td': {
+                  color:
+                    item.isEnabled && current ? undefined : 'text.disabled',
+                },
               }}
             >
               <TableCell>
                 <StatusBadge
                   text={getSeverityLabel(item.severity)}
                   color={
-                    item.isEnabled ? getSeverityColor(item.severity) : undefined
+                    item.isEnabled && current
+                      ? getSeverityColor(item.severity)
+                      : undefined
                   }
                 />
               </TableCell>
@@ -152,7 +165,9 @@ export default function ActiveAlerts() {
                   <Typography
                     variant='caption'
                     component='div'
-                    color={item.isEnabled ? 'textSecondary' : 'inherit'}
+                    color={
+                      item.isEnabled && current ? 'textSecondary' : 'inherit'
+                    }
                   >
                     {item.value}
                   </Typography>
@@ -179,7 +194,7 @@ export default function ActiveAlerts() {
                 align='center'
                 sx={{ py: 1.5, color: 'text.secondary' }}
               >
-                No active alerts
+                {current ? 'No active alerts' : 'The alerts are not known'}
               </TableCell>
             </TableRow>
           )}

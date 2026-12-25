@@ -64,12 +64,23 @@ pub struct Keyword {
     /// and `date` is that of the copy.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub is_copy: bool,
+    /// The last time that a copy confirmed that this is still the value, if any. `date` is
+    /// still when the actor sent it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub confirmed_at: Option<i64>,
     /// `<actor>.<keyword>`.
     pub name: String,
     pub values: Vec<Value>,
     /// Who sent the command that this replies to, if any.
     pub commander: Option<String>,
     pub code: ReplyCode,
+}
+
+impl Keyword {
+    /// Whether it was received, or confirmed, after a date.
+    pub fn is_known_since(&self, date: i64) -> bool {
+        self.confirmed_at.unwrap_or(self.date) >= date
+    }
 }
 
 /// The keywords that have changed, for a window that shows all of them.
@@ -113,6 +124,7 @@ impl KeywordTracker {
                 id: self.last_id,
                 date: known.map_or(date, |last| last.date),
                 is_copy: known.map_or(is_copy, |last| last.is_copy),
+                confirmed_at: known.map(|_| date),
                 name,
                 values: values.clone(),
                 commander: reply.commander_id.clone(),
@@ -358,6 +370,28 @@ mod tests {
         // The date is known if it has not changed since then.
         assert_eq!(last("keys_jaeger", 1, 30), (20, false));
         assert_eq!(last("keys_jaeger", 2, 40), (40, true));
+    }
+
+    #[test]
+    fn copies_confirm_the_values() {
+        let mut tracker = KeywordTracker::default();
+        let names = ["hal.stages".to_string()];
+        tracker.add(&reply("hal", "hal", "stages", 1), 10);
+        let sent = tracker.watch(&names).remove(0);
+        assert!(sent.is_known_since(10) && !sent.is_known_since(20));
+
+        // After connecting again at 20.
+        tracker.add(&reply("keys_hal", "hal", "stages", 1), 21);
+        let confirmed = tracker.watch(&names).remove(0);
+        assert_eq!((confirmed.date, confirmed.is_copy), (10, false));
+        assert!(confirmed.is_known_since(20) && !confirmed.is_known_since(30));
+        assert_eq!(
+            serde_json::to_value(&confirmed).unwrap()["confirmedAt"],
+            21
+        );
+
+        tracker.add(&reply("hal", "hal", "stages", 1), 40);
+        assert_eq!(tracker.watch(&names)[0].confirmed_at, None);
     }
 
     #[test]

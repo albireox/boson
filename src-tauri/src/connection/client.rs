@@ -180,7 +180,7 @@ impl Client {
             let is_current = |name: &str| {
                 known
                     .iter()
-                    .any(|keyword| keyword.name == name && keyword.date >= connected_at)
+                    .any(|keyword| keyword.name == name && keyword.is_known_since(connected_at))
             };
 
             let mut missing: BTreeMap<&str, Vec<&str>> = BTreeMap::new();

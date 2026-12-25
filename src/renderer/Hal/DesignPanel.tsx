@@ -9,7 +9,12 @@ import { Button, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { ListPlus } from 'lucide-react';
 import React from 'react';
 import { StatusBadge } from 'renderer/components';
-import { useFeedback, useIsExposing, useKeyword } from 'renderer/hooks';
+import {
+  useFeedback,
+  useIsCurrent,
+  useIsExposing,
+  useKeyword,
+} from 'renderer/hooks';
 import { getString } from 'renderer/keywords';
 import { getLoadDesignCommand } from './commands';
 import PreloadedDesign from './PreloadedDesign';
@@ -21,6 +26,7 @@ export default function DesignPanel() {
   const designId = getString(configuration, 1);
   const fieldId = getString(configuration, 2);
   const cloned = Boolean(configuration?.values[9]);
+  const current = useIsCurrent()(configuration);
 
   // What the user is typing, discarded when a new configuration is loaded.
   const [draft, setDraft] = React.useState<{
@@ -61,9 +67,11 @@ export default function DesignPanel() {
 
   const color = failed
     ? 'error.main'
-    : configurationId === undefined || Number(configurationId) < 0
-      ? 'warning.main'
-      : 'text.primary';
+    : configuration && !current && !editing
+      ? 'text.disabled'
+      : configurationId === undefined || Number(configurationId) < 0
+        ? 'warning.main'
+        : 'text.primary';
 
   return (
     <Section
@@ -82,7 +90,7 @@ export default function DesignPanel() {
           >
             <TextField
               value={value}
-              placeholder='-'
+              placeholder='?'
               onChange={(event) =>
                 setDraft({ id: configuration?.id, text: event.target.value })
               }
@@ -105,10 +113,18 @@ export default function DesignPanel() {
               Load
             </Button>
           </Stack>
-          <Typography variant='caption' color='textSecondary'>
-            Config. {configurationId ?? '-'} · Field {fieldId ?? '-'}
+          <Typography
+            variant='caption'
+            sx={{ color: current ? 'text.secondary' : 'text.disabled' }}
+          >
+            Config. {configurationId ?? '?'} · Field {fieldId ?? '?'}
           </Typography>
-          {cloned && <StatusBadge text='Cloned' color='warning' />}
+          {cloned && (
+            <StatusBadge
+              text='Cloned'
+              color={current ? 'warning' : undefined}
+            />
+          )}
         </>
       }
       actions={

@@ -19,12 +19,13 @@ import {
   toTai,
   toUtc,
   hasValue,
+  type StatusKeyword,
 } from 'renderer/tcc';
 
 interface Props {
   keywords: Record<string, Keyword | undefined>;
-  /** Whether the values are reliable. */
-  current: boolean;
+  /** Whether the values of all of these keywords are reliable. */
+  isCurrent: (...names: StatusKeyword[]) => boolean;
   /** Whether to show the values that only the TCC at APO has. */
   isApo: boolean;
 }
@@ -51,52 +52,85 @@ function Item({ label, value, unit, current }: ItemProps) {
   );
 }
 
-export function NetPosition({ keywords, current, isApo }: Props) {
+export function NetPosition({ keywords, isCurrent, isApo }: Props) {
   const position = getNetPosition(keywords, useAngleFormat());
+  const isPositionCurrent = isCurrent('tcc.ObjNetPos');
 
   return (
     <Panel title='Net position'>
-      {isApo && <Item label='Name' value={position.name} current={current} />}
+      {isApo && (
+        <Item
+          label='Name'
+          value={position.name}
+          current={isCurrent('tcc.ObjName')}
+        />
+      )}
       <Item
         label={position.labels[0]}
         value={position.pos1.value}
         unit={position.pos1.unit}
-        current={current}
+        current={isPositionCurrent}
       />
       <Item
         label={position.labels[1]}
         value={position.pos2.value}
         unit={position.pos2.unit}
-        current={current}
+        current={isPositionCurrent}
       />
-      <Item label='Coord. system' value={position.system} current={current} />
+      <Item
+        label='Coord. system'
+        value={position.system}
+        current={isCurrent('tcc.ObjSys')}
+      />
       {isApo && (
         <Item
           label='Rot'
           value={position.rotator}
           unit={`° ${position.rotatorType}`.trim()}
-          current={current}
+          current={isCurrent('tcc.RotPos', 'tcc.RotType')}
         />
       )}
     </Panel>
   );
 }
 
-export function Pointing({ keywords, current, isApo }: Props) {
+export function Pointing({ keywords, isCurrent, isApo }: Props) {
   const observatory = useObservatory();
   const seconds = useNow(1000) / 1000;
   const pointing = getPointing(keywords, observatory);
   const longitude = observatory === 'LCO' ? LONGITUDES.LCO : LONGITUDES.APO;
 
   // From the telescope and from the clock.
+  const isAxisCurrent = isCurrent('tcc.AxePos');
   const telescope: ItemProps[] = [
-    { label: 'HA', value: pointing.hourAngle, unit: 'hms' },
-    { label: 'Airmass', value: pointing.airmass },
-    { label: 'ZD', value: pointing.zenithDistance, unit: '°' },
-    { label: 'Focus', value: pointing.focus, unit: 'μm' },
+    {
+      label: 'HA',
+      value: pointing.hourAngle,
+      unit: 'hms',
+      current:
+        observatory === 'LCO' ? isCurrent('lcotcc.tccHA') : isAxisCurrent,
+    },
+    { label: 'Airmass', value: pointing.airmass, current: isAxisCurrent },
+    {
+      label: 'ZD',
+      value: pointing.zenithDistance,
+      unit: '°',
+      current: isAxisCurrent,
+    },
+    {
+      label: 'Focus',
+      value: pointing.focus,
+      unit: 'μm',
+      current: isCurrent('tcc.SecFocus'),
+    },
   ];
   if (isApo) {
-    telescope.push({ label: 'Scale', value: pointing.scale, unit: '×1e6' });
+    telescope.push({
+      label: 'Scale',
+      value: pointing.scale,
+      unit: '×1e6',
+      current: isCurrent('tcc.ScaleFac'),
+    });
   }
   const clock: ItemProps[] = [
     { label: 'LMST', value: toShortHms(lmst(seconds, longitude)), unit: 'hms' },
@@ -116,7 +150,7 @@ export function Pointing({ keywords, current, isApo }: Props) {
       >
         <div>
           {telescope.map((item) => (
-            <Item key={item.label} {...item} current={current} />
+            <Item key={item.label} {...item} />
           ))}
         </div>
         <div>
@@ -127,7 +161,7 @@ export function Pointing({ keywords, current, isApo }: Props) {
             <Item
               label='Instrument'
               value={pointing.instrument}
-              current={current}
+              current={isCurrent('tcc.Inst')}
             />
           )}
         </div>
