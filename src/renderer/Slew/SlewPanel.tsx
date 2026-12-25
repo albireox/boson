@@ -25,8 +25,19 @@ import {
   Panel,
   Value,
 } from 'renderer/components';
-import { useNow, useObservatory, useTccKeywords } from 'renderer/hooks';
-import { airmass, toDms, toHms, toShortHms } from 'renderer/tcc';
+import {
+  useAngleFormat,
+  useNow,
+  useObservatory,
+  useTccKeywords,
+} from 'renderer/hooks';
+import {
+  airmass,
+  type AngleFormat,
+  formatAlternative,
+  formatCoordinate,
+  toShortHms,
+} from 'renderer/tcc';
 import { splitPair } from './angles';
 import HistoryMenu from './HistoryMenu';
 import { getHorizontal } from './horizontal';
@@ -84,6 +95,7 @@ interface PreviewProps {
 /** The target as it was understood, and where it is now in the sky. */
 function Preview({ slew, observatory, limits }: PreviewProps) {
   const seconds = useNow(1000) / 1000;
+  const format = useAngleFormat();
   const { system, position, equinox } = slew;
   const sky =
     position &&
@@ -99,10 +111,10 @@ function Preview({ slew, observatory, limits }: PreviewProps) {
             <Value>
               {value === undefined
                 ? '-'
-                : `${(index === 0 && system.isHours ? toHms : toDms)(value)}  `}
+                : `${formatCoordinate(value, axis, format).text}  `}
               {value !== undefined && (
                 <Box component='span' sx={{ color: 'text.secondary' }}>
-                  {value.toFixed(5)}°
+                  {formatAlternative(value, axis, format)}
                 </Box>
               )}
             </Value>
@@ -135,16 +147,14 @@ function Preview({ slew, observatory, limits }: PreviewProps) {
   );
 }
 
-function getLabel(target: Target, slew: Slew) {
+function getLabel(target: Target, slew: Slew, format: AngleFormat) {
   const { system, position } = slew;
   if (!position) return '';
-  const pos1 = (system.isHours ? toHms : toDms)(position[0]);
+  const coordinates = position.map(
+    (value, index) => formatCoordinate(value, system.axes[index], format).text
+  );
   const date = target.date.trim() && ` ${target.date.trim()}`;
-  return [
-    target.name.trim(),
-    `${pos1} ${toDms(position[1])}`,
-    `${system.label}${date}`,
-  ]
+  return [target.name.trim(), coordinates.join(' '), `${system.label}${date}`]
     .filter(Boolean)
     .join(' · ');
 }
@@ -159,6 +169,7 @@ export default function SlewPanel() {
     DEFAULT_TARGET
   );
   const askWarnings = useWarnings();
+  const format = useAngleFormat();
   // The command that is running, since the form can change in the meantime.
   const [sent, setSent] = React.useState<string | null>(null);
   const limits = getLimits(
@@ -211,7 +222,7 @@ export default function SlewPanel() {
     });
     if (proceed) {
       setSent(command);
-      addToHistory({ label: getLabel(target, slew), value: target });
+      addToHistory({ label: getLabel(target, slew, format), value: target });
     }
     return proceed;
   };

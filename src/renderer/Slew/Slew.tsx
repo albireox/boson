@@ -8,7 +8,7 @@
 import { Box } from '@mui/material';
 import { BosonHeader, WindowContent, WindowTitle } from 'renderer/components';
 import { useObservatory, useTccKeywords } from 'renderer/hooks';
-import { getNetPosition } from 'renderer/tcc';
+import { getCoordinateLabels } from 'renderer/tcc';
 import OffsetPanel from './OffsetPanel';
 import SlewPanel from './SlewPanel';
 import TelescopeBar, { TELESCOPE_KEYWORDS } from './TelescopeBar';
@@ -39,7 +39,7 @@ export default function Slew() {
           }}
         >
           <SlewPanel />
-          <OffsetPanel labels={getNetPosition(keywords).labels} />
+          <OffsetPanel labels={getCoordinateLabels(keywords)} />
         </Box>
       </WindowContent>
     </Box>

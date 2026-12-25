@@ -38,6 +38,7 @@
 - The _BOSS_ window has two columns if it is wide enough.
 - The chat is now a tab of the main window, and can be moved to its own window. The number of unread messages is shown in the tab and in the icon of the application, and the notifications work even if the chat has not been opened.
 - A discreet sound for the new chat messages, unless the chat is visible in the window that has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat.
+- Options in the _Interface_ preferences to show RA in hours or degrees, and the coordinates and offsets of the telescope as sexagesimal or decimal, in the telescope status and slew windows. By default RA is now in sexagesimal degrees, instead of hours.
 
 ### ✨ Improved
 

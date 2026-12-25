@@ -278,6 +278,8 @@
   },
   "interface": {
     "mode": "system",
+    "raUnits": "degrees",
+    "angleStyle": "sexagesimal",
     "saveWindows": true,
     "saveOnlyOnRequest": false
   },

@@ -9,7 +9,12 @@ import { Button, LinearProgress, Stack, Typography } from '@mui/material';
 import { Square } from 'lucide-react';
 import type { Keyword } from 'renderer/api';
 import { StatusBadge, Value } from 'renderer/components';
-import { useFeedback, useIsCurrent, useNow } from 'renderer/hooks';
+import {
+  useAngleFormat,
+  useFeedback,
+  useIsCurrent,
+  useNow,
+} from 'renderer/hooks';
 import {
   getAxes,
   getNetPosition,
@@ -67,7 +72,7 @@ export default function TelescopeBar({
 
   const states = keywords['tcc.AxisCmdState'];
   const state = getTelescopeState(states);
-  const position = getNetPosition(keywords);
+  const position = getNetPosition(keywords, useAngleFormat());
   const slew = getSlew(keywords);
   const isSlewing = slew.visible && isCurrent(states);
   const now = useNow(isSlewing ? 200 : null);
@@ -114,12 +119,12 @@ export default function TelescopeBar({
           <>
             <Item
               label={position.labels[0]}
-              value={position.pos1}
+              value={position.pos1.text}
               current={isPositionCurrent}
             />
             <Item
               label={position.labels[1]}
-              value={position.pos2}
+              value={position.pos2.text}
               current={isPositionCurrent}
             />
           </>

@@ -16,8 +16,9 @@ import {
 } from '@mui/material';
 import type { Keyword } from 'renderer/api';
 import { getValueColor, Panel } from 'renderer/components';
-import { useNow } from 'renderer/hooks';
+import { useAngleFormat, useNow } from 'renderer/hooks';
 import {
+  getAngleUnit,
   getAxes,
   getAxisOffsets,
   getOffsets,
@@ -76,10 +77,11 @@ function OffsetTable({ headers, rows, current }: OffsetTableProps) {
 }
 
 export function Offsets({ keywords, current }: Props) {
-  const { labels, object, rotated, boresight } = getOffsets(keywords);
+  const format = useAngleFormat();
+  const { labels, object, rotated, boresight } = getOffsets(keywords, format);
 
   return (
-    <Panel title='Offsets' note={`° ' "`} flush>
+    <Panel title='Offsets' note={getAngleUnit(format)} flush>
       <Box
         sx={{
           display: 'grid',
@@ -97,8 +99,8 @@ export function Offsets({ keywords, current }: Props) {
         <OffsetTable
           headers={['Az', 'Alt', 'Rot']}
           rows={[
-            ['Calibration', getAxisOffsets(keywords['tcc.CalibOff'])],
-            ['Guide', getAxisOffsets(keywords['tcc.GuideOff'])],
+            ['Calibration', getAxisOffsets(keywords['tcc.CalibOff'], format)],
+            ['Guide', getAxisOffsets(keywords['tcc.GuideOff'], format)],
           ]}
           current={current}
         />

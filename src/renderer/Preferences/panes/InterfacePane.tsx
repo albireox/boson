@@ -14,6 +14,8 @@ import Pane from '../components/Pane';
 import { Section, SettingList, SettingRow } from '../components/Section';
 
 const MODES = { light: 'Light', dark: 'Dark', system: 'System' };
+const RA_UNITS = { hours: 'Hours', degrees: 'Degrees' };
+const ANGLE_STYLES = { sexagesimal: 'Sexagesimal', decimal: 'Decimal' };
 
 function Appearance() {
   const [mode, setMode] = useStore<string>('interface.mode');
@@ -30,6 +32,40 @@ function Appearance() {
             options={MODES}
             value={mode}
             onChange={setMode}
+          />
+        </SettingRow>
+      </SettingList>
+    </Section>
+  );
+}
+
+function Coordinates() {
+  const [raUnits, setRaUnits] = useStore<string>('interface.raUnits');
+  const [style, setStyle] = useStore<string>('interface.angleStyle');
+
+  return (
+    <Section title='Coordinates'>
+      <SettingList>
+        <SettingRow
+          title='Right ascension'
+          description='Units used to show it. Does not change how the values that you write are read.'
+        >
+          <SegmentedControl
+            label='Right ascension'
+            options={RA_UNITS}
+            value={raUnits}
+            onChange={setRaUnits}
+          />
+        </SettingRow>
+        <SettingRow
+          title='Format'
+          description='For the coordinates and offsets of the telescope. The hour angle and sidereal time are always sexagesimal.'
+        >
+          <SegmentedControl
+            label='Coordinate format'
+            options={ANGLE_STYLES}
+            value={style}
+            onChange={setStyle}
           />
         </SettingRow>
       </SettingList>
@@ -71,6 +107,7 @@ export default function InterfacePane() {
   return (
     <Pane title='Interface'>
       <Appearance />
+      <Coordinates />
       <WindowManagement />
     </Pane>
   );

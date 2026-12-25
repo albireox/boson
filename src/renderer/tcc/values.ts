@@ -15,10 +15,14 @@ import {
   APO_LATITUDE,
   hourAngle,
   rotate,
-  toDms,
-  toHms,
   toShortHms,
 } from './convert';
+import {
+  type AngleFormat,
+  type Coordinate,
+  formatAngle,
+  formatCoordinate,
+} from './format';
 
 /** For the values that are not known. */
 export const NOT_KNOWN = '?';
@@ -101,18 +105,26 @@ function getSystem(keywords: Keywords) {
   };
 }
 
-export function getNetPosition(keywords: Keywords) {
+/** Names of the coordinates of the current target. */
+export const getCoordinateLabels = (keywords: Keywords) =>
+  getSystem(keywords).labels;
+
+export function getNetPosition(keywords: Keywords, angleFormat: AngleFormat) {
   const system = getSystem(keywords);
   const position = keywords['tcc.ObjNetPos'];
-  const isRa = system.labels[0] === 'RA';
+  const getCoordinate = (index: number, axis: string): Coordinate => {
+    const value = getNumber(position, index);
+    return value === undefined || !Number.isFinite(value)
+      ? { value: NOT_KNOWN, unit: '', text: NOT_KNOWN }
+      : formatCoordinate(value, axis, angleFormat);
+  };
 
   return {
     name: getString(keywords['tcc.ObjName']) ?? NOT_KNOWN,
     system: system.name,
     labels: system.labels,
-    pos1: format(getNumber(position, 0), isRa ? toHms : toDms),
-    pos1Unit: isRa ? 'hms' : `°'"`,
-    pos2: format(getNumber(position, 3), toDms),
+    pos1: getCoordinate(0, system.labels[0]),
+    pos2: getCoordinate(3, system.labels[1]),
     rotator: format(getNumber(keywords['tcc.RotPos']), (value) =>
       value.toFixed(2)
     ),
@@ -120,7 +132,8 @@ export function getNetPosition(keywords: Keywords) {
   };
 }
 
-export function getOffsets(keywords: Keywords) {
+export function getOffsets(keywords: Keywords, angleFormat: AngleFormat) {
+  const toText = (value: number) => formatAngle(value, angleFormat);
   const offset = keywords['tcc.ObjArcOff'];
   const x = getNumber(offset, 0);
   const y = getNumber(offset, 3);
@@ -130,24 +143,31 @@ export function getOffsets(keywords: Keywords) {
   let rotated = { x: NOT_KNOWN, y: NOT_KNOWN };
   if (x !== undefined && y !== undefined && angle !== undefined) {
     const result = rotate(x, y, angle);
-    rotated = { x: toDms(result.x), y: toDms(result.y) };
+    rotated = { x: toText(result.x), y: toText(result.y) };
   }
 
   return {
     labels: getSystem(keywords).labels,
-    object: { x: format(x, toDms), y: format(y, toDms) },
+    object: { x: format(x, toText), y: format(y, toText) },
     rotated,
     boresight: {
-      x: format(getNumber(boresight, 0), toDms),
+      x: format(getNumber(boresight, 0), toText),
       // Each coordinate is its position, velocity, and time.
-      y: format(getNumber(boresight, 3), toDms),
+      y: format(getNumber(boresight, 3), toText),
     },
   };
 }
 
 /** The offsets in azimuth, altitude, and rotator. */
-export function getAxisOffsets(keyword: Keyword | undefined) {
-  return [0, 3, 6].map((index) => format(getNumber(keyword, index), toDms));
+export function getAxisOffsets(
+  keyword: Keyword | undefined,
+  angleFormat: AngleFormat
+) {
+  return [0, 3, 6].map((index) =>
+    format(getNumber(keyword, index), (value) =>
+      formatAngle(value, angleFormat)
+    )
+  );
 }
 
 /** The meaning of the bits of the status of an axis, and if they are errors. */

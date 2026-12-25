@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
+import type { AngleFormat } from './format';
 import {
   NO_VALUE,
   NOT_KNOWN,
@@ -19,6 +20,9 @@ import {
   getSlew,
   getSlewProgress,
 } from './values';
+
+const SEXAGESIMAL: AngleFormat = { raUnits: 'hours', style: 'sexagesimal' };
+const DECIMAL: AngleFormat = { raUnits: 'degrees', style: 'decimal' };
 
 function keywords(values: Record<string, unknown[]>) {
   return Object.fromEntries(
@@ -33,23 +37,42 @@ describe('net position', () => {
   it('uses hours only for right ascension', () => {
     const position = [83.633, 0, 0, 22.0145, 0, 0];
     expect(
-      getNetPosition(keywords({ ObjSys: ['ICRS'], ObjNetPos: position }))
+      getNetPosition(
+        keywords({ ObjSys: ['ICRS'], ObjNetPos: position }),
+        SEXAGESIMAL
+      )
     ).toMatchObject({
-      pos1: '05:34:31.92',
-      pos1Unit: 'hms',
+      pos1: { value: '05:34:31.92', unit: 'hms' },
+      pos2: { value: '22:00:52.20', unit: `°'"` },
       system: 'ICRS',
     });
     expect(
-      getNetPosition(keywords({ ObjSys: ['Mount'], ObjNetPos: position }))
-    ).toMatchObject({ pos1: '83:37:58.80', labels: ['Az', 'Alt'] });
+      getNetPosition(
+        keywords({ ObjSys: ['Mount'], ObjNetPos: position }),
+        SEXAGESIMAL
+      )
+    ).toMatchObject({ pos1: { value: '83:37:58.80' }, labels: ['Az', 'Alt'] });
+  });
+
+  it('uses the format chosen by the user', () => {
+    const values = keywords({
+      ObjSys: ['ICRS'],
+      ObjNetPos: [83.633, 0, 0, 22.0145, 0, 0],
+    });
+    expect(getNetPosition(values, DECIMAL)).toMatchObject({
+      pos1: { value: '83.63300', unit: '°' },
+      pos2: { value: '22.01450', unit: '°' },
+    });
   });
 
   it('accepts missing values', () => {
-    expect(getNetPosition({})).toMatchObject({
-      pos1: NOT_KNOWN,
+    expect(getNetPosition({}, DECIMAL)).toMatchObject({
+      pos1: { value: NOT_KNOWN, unit: '', text: NOT_KNOWN },
       name: NOT_KNOWN,
     });
-    expect(getNetPosition(keywords({ ObjSys: [null] }))).toMatchObject({
+    expect(
+      getNetPosition(keywords({ ObjSys: [null] }), SEXAGESIMAL)
+    ).toMatchObject({
       system: 'None',
       labels: ['', ''],
     });
@@ -58,7 +81,7 @@ describe('net position', () => {
 
 describe('coordinate system', () => {
   const getSystem = (...values: unknown[]) =>
-    getNetPosition(keywords({ ObjSys: values })).system;
+    getNetPosition(keywords({ ObjSys: values }), SEXAGESIMAL).system;
 
   it('has the equinox', () => {
     expect(getSystem('FK5', 2000)).toBe('FK5 J2000.0');
@@ -69,7 +92,10 @@ describe('coordinate system', () => {
 
   it('has the angle of the rotator', () => {
     expect(
-      getNetPosition(keywords({ RotPos: [12.3456, 0, 1], RotType: ['Obj'] }))
+      getNetPosition(
+        keywords({ RotPos: [12.3456, 0, 1], RotType: ['Obj'] }),
+        SEXAGESIMAL
+      )
     ).toMatchObject({ rotator: '12.35', rotatorType: 'Obj' });
   });
 });
@@ -78,20 +104,24 @@ describe('offsets', () => {
   const values = { ObjArcOff: [0.01, 0, 0, 0.02, 0, 0] };
 
   it('rotates the offset', () => {
-    const offsets = getOffsets(keywords({ ...values, ObjInstAng: [90] }));
+    const offsets = getOffsets(
+      keywords({ ...values, ObjInstAng: [90] }),
+      SEXAGESIMAL
+    );
     expect(offsets.object).toEqual({ x: '00:00:36.00', y: '00:01:12.00' });
     expect(offsets.rotated.x.startsWith('-00:01:')).toBe(true);
   });
 
   it('does not rotate without the angle', () => {
     expect(
-      getOffsets(keywords({ ...values, ObjInstAng: [null] })).rotated
+      getOffsets(keywords({ ...values, ObjInstAng: [null] }), SEXAGESIMAL)
+        .rotated
     ).toEqual({ x: NOT_KNOWN, y: NOT_KNOWN });
   });
 
   it('gets the positions of the boresight', () => {
     const boresight = keywords({ Boresight: [0.01, 9, 1, -0.02, 9, 1] });
-    expect(getOffsets(boresight).boresight).toEqual({
+    expect(getOffsets(boresight, SEXAGESIMAL).boresight).toEqual({
       x: '00:00:36.00',
       y: '-00:01:12.00',
     });
@@ -99,9 +129,22 @@ describe('offsets', () => {
 
   it('takes one of every three values of the axis offsets', () => {
     const offset = keywords({ GuideOff: [1, 0, 0, 2, 0, 0, null, 0, 0] });
-    expect(getAxisOffsets(offset['tcc.GuideOff'])).toEqual([
+    expect(getAxisOffsets(offset['tcc.GuideOff'], SEXAGESIMAL)).toEqual([
       '01:00:00.00',
       '02:00:00.00',
+      NOT_KNOWN,
+    ]);
+  });
+
+  it('can be decimal, always in degrees', () => {
+    const offset = keywords({ ...values, GuideOff: [1, 0, 0, -2, 0, 0] });
+    expect(getOffsets(offset, DECIMAL).object).toEqual({
+      x: '0.01000',
+      y: '0.02000',
+    });
+    expect(getAxisOffsets(offset['tcc.GuideOff'], DECIMAL)).toEqual([
+      '1.00000',
+      '-2.00000',
       NOT_KNOWN,
     ]);
   });

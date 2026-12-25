@@ -8,7 +8,7 @@
 import { Box } from '@mui/material';
 import type { Keyword } from 'renderer/api';
 import { Field, Panel, Value } from 'renderer/components';
-import { useNow, useObservatory } from 'renderer/hooks';
+import { useAngleFormat, useNow, useObservatory } from 'renderer/hooks';
 import {
   getNetPosition,
   getPointing,
@@ -52,21 +52,21 @@ function Item({ label, value, unit, current }: ItemProps) {
 }
 
 export function NetPosition({ keywords, current, isApo }: Props) {
-  const position = getNetPosition(keywords);
+  const position = getNetPosition(keywords, useAngleFormat());
 
   return (
     <Panel title='Net position'>
       {isApo && <Item label='Name' value={position.name} current={current} />}
       <Item
         label={position.labels[0]}
-        value={position.pos1}
-        unit={position.pos1Unit}
+        value={position.pos1.value}
+        unit={position.pos1.unit}
         current={current}
       />
       <Item
         label={position.labels[1]}
-        value={position.pos2}
-        unit={`°'"`}
+        value={position.pos2.value}
+        unit={position.pos2.unit}
         current={current}
       />
       <Item label='Coord. system' value={position.system} current={current} />
