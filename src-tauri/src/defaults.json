@@ -1,28 +1,18 @@
 {
   "connection": {
-    "name": "Local",
-    "serverType": "rabbitmq",
+    "name": "APO",
+    "serverType": "tron",
     "observatory": "APO",
-    "user": "guest",
-    "host": "localhost",
-    "port": 5672,
+    "program": "apo",
+    "user": "",
+    "host": "sdss5-hub.apo.nmsu.edu",
+    "port": 9877,
     "virtualHost": "/",
     "exchange": "sdss_exchange",
-    "program": "",
-    "httpHost": "localhost",
-    "httpPort": 8080
+    "httpHost": "sdss5-hub.apo.nmsu.edu",
+    "httpPort": 80
   },
   "profiles": {
-    "Local": {
-      "serverType": "rabbitmq",
-      "observatory": "APO",
-      "user": "guest",
-      "host": "localhost",
-      "port": 5672,
-      "virtualHost": "/",
-      "httpHost": "localhost",
-      "httpPort": 8080
-    },
     "APO": {
       "serverType": "tron",
       "observatory": "APO",

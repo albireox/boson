@@ -249,18 +249,18 @@ mod tests {
     fn defaults_can_be_overridden_and_restored() {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::load(&dir.path().join("config.json"));
-        assert_eq!(store.get("connection.port"), Some(json!(5672)));
+        assert_eq!(store.get("connection.port"), Some(json!(9877)));
 
         store.set("connection.port", json!(1234));
         assert_eq!(store.get_as::<u16>("connection.port"), Some(1234));
         assert_eq!(
             store.get("connection").unwrap()["host"],
-            json!("localhost")
+            json!("sdss5-hub.apo.nmsu.edu")
         );
         assert_eq!(store.all()["connection"]["port"], json!(1234));
 
         store.delete("connection.port");
-        assert_eq!(store.get("connection.port"), Some(json!(5672)));
+        assert_eq!(store.get("connection.port"), Some(json!(9877)));
         store.delete("does.not.exist");
         assert_eq!(store.get("does.not.exist"), None);
     }
@@ -314,9 +314,7 @@ mod tests {
                 Some(json!("me"))
             );
         }
-        // It is an account in RabbitMQ.
-        assert_eq!(user("profiles.Local.user"), Some(json!("guest")));
-        assert_eq!(user("connection.user"), Some(json!("guest")));
+        assert_eq!(user("connection.user"), Some(json!("me")));
 
         let write = |server_type: &str, user: &str| {
             let connection = json!({ "serverType": server_type, "user": user });
@@ -327,6 +325,7 @@ mod tests {
         assert_eq!(user("connection.user"), Some(json!("me")));
         write("tron", "other");
         assert_eq!(user("connection.user"), Some(json!("other")));
+        // It is an account in RabbitMQ.
         write("rabbitmq", "");
         assert_eq!(user("connection.user"), Some(json!("")));
 
@@ -337,6 +336,17 @@ mod tests {
         )
         .unwrap();
         assert_eq!(user("connection"), Some(json!(1)));
+    }
+
+    #[test]
+    fn default_connection_is_one_of_the_profiles() {
+        let defaults: Value = serde_json::from_str(DEFAULTS).unwrap();
+        let connection = &defaults["connection"];
+        let profile = &defaults["profiles"][connection["name"].as_str().unwrap()];
+
+        for (key, value) in profile.as_object().unwrap() {
+            assert_eq!(&connection[key], value, "{key}");
+        }
     }
 
     #[test]

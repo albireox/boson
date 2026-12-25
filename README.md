@@ -6,9 +6,9 @@ This is a prototype of the next version, which does not use Electron. It include
 
 ## Usage
 
-When it starts, `boson` connects as `guest` to a RabbitMQ broker in `localhost:5672`. To use a different one select its profile in the main window, which can be changed while `boson` is not connected, or in the login dialog, if the user or password are not valid. The saved password of the profile is tried first. The profiles are in the preferences, where they can be added or edited, and _Use_ connects with one of them at any time. The passwords are stored in the system keychain.
+When it starts, `boson` connects with the last profile used. The first time it is the one for APO, and `boson` asks for the user and password. To use a different one select its profile in the main window, which can be changed while `boson` is not connected, or in the login dialog, if the user or password are not valid. The saved password of the profile is tried first. The profiles are in the preferences, where they can be added or edited, and _Use_ connects with one of them at any time. The passwords are stored in the system keychain.
 
-Each connection has a type of server, RabbitMQ or Tron, and `boson` works in the same way with both. There are profiles for the Tron hubs at APO and LCO, and to use them with a tunnel in `localhost:9877`.
+Each connection has a type of server, RabbitMQ or Tron, and `boson` works in the same way with both. There are profiles for the Tron hubs at APO and LCO, and to use them with a tunnel in `localhost:9877`. To connect to RabbitMQ create a profile in the preferences.
 
 With RabbitMQ:
 
@@ -82,7 +82,7 @@ set -Ux BOSON_SIGNING_IDENTITY "Developer ID Application: <name> (<team ID>)"
 
 The keychain asks once more for each password after the first time that it is signed: select _Always Allow_. If `codesign` fails with `unable to build chain to self-signed root`, install the [intermediate certificate](https://www.apple.com/certificateauthority/) from Apple that issued yours. If it still fails, check in Keychain Access that the trust settings of your certificate are the system defaults, and not _Always Trust_.
 
-To test it without the observatory systems start a local broker and any CLU actor:
+To test it without the observatory systems start a local broker and any CLU actor, and create a RabbitMQ profile for `localhost:5672` with the user and password `guest`:
 
 ```console
 docker run --rm -p 5672:5672 rabbitmq:4
