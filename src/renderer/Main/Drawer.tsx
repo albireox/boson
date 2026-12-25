@@ -5,8 +5,9 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, List } from '@mui/material';
+import { Box, Divider, List } from '@mui/material';
 import {
+  AudioWaveform,
   Crosshair,
   Hexagon,
   Gauge,
@@ -16,6 +17,7 @@ import {
   type LucideIcon,
   PanelLeftClose,
   PanelLeftOpen,
+  Rainbow,
   Rows3,
   ScrollText,
   Settings,
@@ -27,50 +29,79 @@ import { openWindow } from 'renderer/api';
 import { DrawerListItem, PersistentDrawer } from 'renderer/components';
 import { useObservatory } from 'renderer/hooks';
 
-const WINDOWS: {
+interface WindowItem {
   name: string;
   text: string;
   Icon: LucideIcon;
   /** If it is only useful in one of them. */
   observatory?: string;
-}[] = [
-  { name: 'log', text: 'New log window', Icon: ScrollText },
-  { name: 'snapshots', text: 'Snapshots', Icon: Images },
-  { name: 'guider', text: 'Guider', Icon: Crosshair },
-  { name: 'HAL', text: 'HAL', Icon: Workflow },
-  { name: 'FPS', text: 'FPS', Icon: Hexagon },
-  { name: 'status', text: 'Status', Icon: Gauge },
-  { name: 'slew', text: 'Slews and offsets', Icon: Telescope },
+}
+
+/** Those in each group are sorted by importance. */
+const GROUPS: { name: string; windows: WindowItem[] }[] = [
   {
-    name: 'mirrorstatus',
-    text: 'Mirror status',
-    Icon: Rows3,
-    observatory: 'APO',
+    name: 'Tools',
+    windows: [
+      { name: 'log', text: 'New log window', Icon: ScrollText },
+      { name: 'HAL', text: 'HAL', Icon: Workflow },
+      { name: 'guider', text: 'Guider', Icon: Crosshair },
+    ],
   },
-  { name: 'mcp', text: 'MCP', Icon: Lightbulb, observatory: 'APO' },
-  { name: 'lamps', text: 'Lamps', Icon: Lightbulb, observatory: 'LCO' },
-  { name: 'interlocks', text: 'Interlocks', Icon: Lock, observatory: 'APO' },
+  {
+    name: 'Instruments',
+    windows: [
+      { name: 'FPS', text: 'FPS', Icon: Hexagon },
+      { name: 'boss', text: 'BOSS', Icon: Rainbow },
+      { name: 'apogee', text: 'APOGEE', Icon: AudioWaveform },
+      { name: 'snapshots', text: 'Snapshots', Icon: Images },
+    ],
+  },
+  {
+    name: 'TCC',
+    windows: [
+      { name: 'status', text: 'Status', Icon: Gauge },
+      { name: 'slew', text: 'Slews and offsets', Icon: Telescope },
+      { name: 'mcp', text: 'MCP', Icon: Lightbulb, observatory: 'APO' },
+      { name: 'lamps', text: 'Lamps', Icon: Lightbulb, observatory: 'LCO' },
+      {
+        name: 'interlocks',
+        text: 'Interlocks',
+        Icon: Lock,
+        observatory: 'APO',
+      },
+      {
+        name: 'mirrorstatus',
+        text: 'Mirror status',
+        Icon: Rows3,
+        observatory: 'APO',
+      },
+    ],
+  },
 ];
 
 export default function Drawer() {
   const [open, setOpen] = React.useState(false);
   const current = useObservatory();
-  const windows = WINDOWS.filter(
-    ({ observatory }) => !observatory || observatory === current
-  );
+  const isAvailable = ({ observatory }: WindowItem) =>
+    !observatory || observatory === current;
 
   return (
     <PersistentDrawer open={open}>
       <List disablePadding sx={{ overflowY: 'auto', overflowX: 'hidden' }}>
-        {windows.map(({ name, text, Icon }) => (
-          <DrawerListItem
-            key={name}
-            name={name}
-            Icon={Icon}
-            text={text}
-            onClick={openWindow}
-            open={open}
-          />
+        {GROUPS.map((group, index) => (
+          <React.Fragment key={group.name}>
+            {index > 0 && <Divider component='li' sx={{ mx: 2, my: 0.5 }} />}
+            {group.windows.filter(isAvailable).map(({ name, text, Icon }) => (
+              <DrawerListItem
+                key={name}
+                name={name}
+                Icon={Icon}
+                text={text}
+                onClick={openWindow}
+                open={open}
+              />
+            ))}
+          </React.Fragment>
         ))}
       </List>
       <Box data-tauri-drag-region sx={{ flexGrow: 1 }} />

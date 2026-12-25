@@ -68,7 +68,7 @@
     "openWindows": ["main"],
     "main": {
       "width": 635,
-      "height": 590,
+      "height": 670,
       "minWidth": 420,
       "minHeight": 400,
       "maxWidth": 760,
