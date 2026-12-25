@@ -19,6 +19,7 @@ import {
 } from 'renderer/components';
 import { useFeedback, useIsCurrent, useKeywords } from 'renderer/hooks';
 import { getString } from 'renderer/keywords';
+import Columns from './Columns';
 import EnvironmentPanel from './EnvironmentPanel';
 import ExposeForm from './ExposeForm';
 import LcoCollimator from './LcoCollimator';
@@ -219,11 +220,19 @@ function Environment() {
 /** The BOSS spectrograph at LCO, from the keywords of `yao`. */
 export default function LcoBoss() {
   return (
-    <>
-      <Exposure />
-      <SpecMech />
-      <Environment />
-      <LcoCollimator />
-    </>
+    <Columns
+      first={
+        <>
+          <Exposure />
+          <SpecMech />
+        </>
+      }
+      second={
+        <>
+          <Environment />
+          <LcoCollimator />
+        </>
+      }
+    />
   );
 }

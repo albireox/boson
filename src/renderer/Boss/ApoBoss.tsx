@@ -8,6 +8,7 @@
 import { Field, Panel, Value } from 'renderer/components';
 import { useIsCurrent, useKeywords } from 'renderer/hooks';
 import CollimatorPanel from './CollimatorPanel';
+import Columns from './Columns';
 import {
   ENVIRONMENT_KEYWORDS,
   getProblems,
@@ -87,11 +88,19 @@ function Environment() {
 /** The BOSS spectrograph at APO, from the keywords of `boss`. */
 export default function ApoBoss() {
   return (
-    <>
-      <ExposureState />
-      <Spectrograph />
-      <Environment />
-      <Collimator />
-    </>
+    <Columns
+      first={
+        <>
+          <ExposureState />
+          <Spectrograph />
+        </>
+      }
+      second={
+        <>
+          <Environment />
+          <Collimator />
+        </>
+      }
+    />
   );
 }

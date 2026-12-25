@@ -5,7 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, Stack } from '@mui/material';
+import { Box } from '@mui/material';
 import { BosonHeader, WindowContent, WindowTitle } from 'renderer/components';
 import { useObservatory } from 'renderer/hooks';
 import ApoBoss from './ApoBoss';
@@ -30,7 +30,7 @@ export default function Boss() {
         {isLco && <UpdateButton />}
       </BosonHeader>
       <WindowContent sx={{ px: 2, py: 1.5 }}>
-        <Stack spacing={1.5}>{isLco ? <LcoBoss /> : <ApoBoss />}</Stack>
+        {isLco ? <LcoBoss /> : <ApoBoss />}
       </WindowContent>
     </Box>
   );

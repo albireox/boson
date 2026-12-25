@@ -33,6 +33,7 @@
 - _Lamps_, a window for LCO with the state of the calibration lamps and buttons to control them, including the flat field lamp of the TCS, and the altitudes of the telescope and the flat field screen.
 - The _BOSS_ window works at LCO, with the state of the spectrograph from `yao`, buttons for the shutter, the Hartmann doors, and the fan, forms to expose and to move the collimator, and a button to acknowledge that the specMech has restarted.
 - The _BOSS_ window has a form to expose at APO, for object, arc, flat, and bias exposures, and a button to stop them.
+- The _BOSS_ window has two columns if it is wide enough.
 - A discreet sound for the new chat messages, unless the chat window has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat.
 
 ### ✨ Improved
