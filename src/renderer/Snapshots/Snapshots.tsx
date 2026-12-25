@@ -24,6 +24,7 @@ import {
   SearchBox,
   WindowTitle,
 } from 'renderer/components';
+import { getFpsState } from 'renderer/fpsStatus';
 import {
   useConnectionStatus,
   useFeedback,
@@ -32,7 +33,7 @@ import {
 } from 'renderer/hooks';
 import FpsStatus from './FpsStatus';
 import PdfViewer from './PdfViewer';
-import { getFileName, getFpsState, getLockingPositioner } from './model';
+import { getFileName, getLockingPositioner } from './model';
 import useSnapshots from './useSnapshots';
 
 function SnapshotsView({ connected }: { connected: boolean }) {

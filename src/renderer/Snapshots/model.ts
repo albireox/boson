@@ -42,18 +42,3 @@ export function getLockingPositioner(
 ) {
   return getBoolean(locked) ? getString(lockedBy) : undefined;
 }
-
-export type FpsState = 'locked' | 'moving' | 'folded' | 'configured';
-
-export function getFpsState(
-  status: Keyword | undefined,
-  folded: Keyword | undefined,
-  locked: Keyword | undefined
-): FpsState | undefined {
-  if (!status && !folded && !locked) return undefined;
-
-  if (getBoolean(locked)) return 'locked';
-  // The status is a bit mask, sent as `0x...`. The second bit means moving.
-  if ((Number(getString(status)) & 2) > 0) return 'moving';
-  return (getBoolean(folded) ?? true) ? 'folded' : 'configured';
-}

@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
 import {
   getFileName,
-  getFpsState,
   getSnapshots,
   getLockingPositioner,
   matchesPositioner,
@@ -49,16 +48,5 @@ describe('snapshots', () => {
     ).toBeUndefined();
     expect(getLockingPositioner(keyword([true]), keyword([]))).toBeUndefined();
     expect(getLockingPositioner(undefined, undefined)).toBeUndefined();
-  });
-
-  it('gets the state of the FPS', () => {
-    const yes = keyword([true]);
-    const no = keyword([false]);
-    expect(getFpsState(undefined, undefined, undefined)).toBeUndefined();
-    expect(getFpsState(keyword(['0x2']), yes, yes)).toBe('locked');
-    expect(getFpsState(keyword(['0x1f']), yes, no)).toBe('moving');
-    expect(getFpsState(keyword(['0x1']), yes, no)).toBe('folded');
-    expect(getFpsState(keyword([2]), no, no)).toBe('moving');
-    expect(getFpsState(undefined, no, no)).toBe('configured');
   });
 });

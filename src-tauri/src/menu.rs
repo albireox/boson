@@ -105,6 +105,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         )?)
         .item(&item("guider", "Guider", "CmdOrCtrl+Shift+G")?)
         .item(&item("HAL", "HAL", "CmdOrCtrl+Shift+H")?)
+        .item(&item("FPS", "FPS", "CmdOrCtrl+Shift+F")?)
         .text("collimate", "Collimate")
         .text("chat", "Chat")
         .text("alerts", "Alerts")

@@ -15,7 +15,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
     - `client.rs` — The client used by the application, which reconnects and keeps the replies.
     - `session.rs` — A single connection to any type of server.
     - `amqp/`, `tron/` — The implementation for each type of server. `session.rs` has the connection and `message.rs` the message format.
-    - `keywords.rs` — The last value of each keyword, and the history of a few of them.
+    - `keywords.rs` — The last value of each keyword, the history of a few of them, and the last value for each element (such as a positioner) of those that are sent once for each one.
     - `types.rs` — The types common to all the servers, and those shared with the front-end.
   - `src/commands.rs` — The functions that the front-end can call.
   - `src/lib.rs` — Start-up, and the names of the events sent to the front-end.
@@ -36,11 +36,13 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
     - `keywords.ts` — The keywords used in the window.
   - `App.tsx` — The theme, and which component is shown in each window. The window label (`main`, `preferences`, `log1`, etc.) selects it.
   - `Main/`, `Log/`, `Hal/`, `Guider/`, etc. — One directory per window.
+  - `Fps/layouts/` — The positions of the robots, fiducials, and GFAs at each observatory. Do not edit them: use `scripts/create-fps-layouts.mjs`.
   - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
   - `keywords.ts` — Functions to read the values of the keywords.
   - `theme/` — The style of the application. `colors.ts` has the colours for each mode, and `theme.ts` the MUI theme.
   - `components/`, `hooks/` — Shared components and hooks.
 - `packages/fits-viewer/` — Library to read and show FITS images. See its `README.md`.
+- `scripts/create-fps-layouts.mjs` — Creates the layouts of the FPS window from a copy of [fps_calibrations](https://github.com/sdss/fps_calibrations). Run it when robots are replaced, since their IDs change.
 - `CHANGELOG.md` — Changes in each version.
 - `vite.config.ts` — Configuration of the build, tests, linter, and formatter.
 - `.github/workflows/` — `test.yml` (checks and tests) and `release.yml` (packages and draft releases).
@@ -77,7 +79,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 
 - The type of server only matters to edit the connection and to log in. Nothing else can depend on it, or parse the text of a reply: use its `code`, `mine`, and `keywords`.
 - Do not call `invoke` or `listen` outside `src/renderer/api`. When changing a command, an event, or its types update both sides: `commands.rs`, `lib.rs`, and `connection/types.rs` in the back-end, and `api/` in the front-end.
-- Get the keywords with `useKeywords`, or with `useKeywordListener` if the previous values also matter, since several can arrive at the same time. They can be missing or incomplete: read them with the functions in `keywords.ts`.
+- Get the keywords with `useKeywords`, or with `useKeywordListener` if the previous values also matter, since several can arrive at the same time. They can be missing or incomplete: read them with the functions in `keywords.ts`. If `isCopy` is set it is not known when the actor sent the value, so do not show its date as such or compare it with others.
 - Send the commands with `CommandButton` or the `send` function of `useFeedback`, which show the errors, and never when a window opens or a keyword changes. The only exceptions are `hal status --full` and `hal script get-steps`, in the HAL window, which only ask for information. Test the functions that create the commands.
 - Use `useObservatory` for what is different at each observatory, instead of the configuration, which may have changed after connecting.
 - Use `useStore` for the configuration. The changes are shared with the other windows.

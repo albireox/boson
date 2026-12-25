@@ -28,6 +28,16 @@ const WITH_HISTORY: [(&str, usize); 7] = [
 /// Values kept for most of those keywords.
 const MAX_HISTORY: usize = 20_000;
 
+/// Keywords that are sent once for each element, such as a positioner or a camera, whose
+/// name is the first value. The last ones of each element are kept.
+const BY_ELEMENT: [&str; 5] = [
+    "fliswarm.exposure_state",
+    "fliswarm.node",
+    "fliswarm.status",
+    "fliswarm.temperature",
+    "jaeger.positioner_status",
+];
+
 /// A keyword sent to the front-end.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -36,6 +46,10 @@ pub struct Keyword {
     pub id: u64,
     /// UNIX time, in milliseconds, at which it was received.
     pub date: i64,
+    /// Whether it is a copy of a value sent before boson connected. It is not known when,
+    /// and `date` is that of the copy.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub is_copy: bool,
     /// `<actor>.<keyword>`.
     pub name: String,
     pub values: Vec<Value>,
@@ -49,6 +63,8 @@ pub struct Keyword {
 pub struct KeywordTracker {
     last: HashMap<String, Keyword>,
     history: HashMap<String, VecDeque<Keyword>>,
+    /// The last values of those in `BY_ELEMENT`, for each element.
+    elements: HashMap<String, HashMap<String, Keyword>>,
     watched: HashSet<String>,
     /// Values of the watched keywords that have not been sent to the application.
     unsent: Vec<Keyword>,
@@ -59,17 +75,33 @@ impl KeywordTracker {
     pub fn add(&mut self, reply: &ActorReply, date: i64) {
         for (name, values) in &reply.keywords {
             self.last_id += 1;
+            let name = format!("{}.{name}", reply.actor);
+            let is_copy = reply.actor != reply.sender;
+            // When boson connects again it receives copies of the values that it has.
+            let known = self
+                .last
+                .get(&name)
+                .filter(|last| is_copy && last.values == *values);
             let keyword = Keyword {
                 id: self.last_id,
-                date,
-                name: format!("{}.{name}", reply.actor),
+                date: known.map_or(date, |last| last.date),
+                is_copy: known.map_or(is_copy, |last| last.is_copy),
+                name,
                 values: values.clone(),
                 commander: reply.commander_id.clone(),
                 code: reply.code,
             };
 
-            // If the actor is not the sender this is a copy of a previous value.
-            if reply.actor == reply.sender
+            if !is_copy
+                && BY_ELEMENT.contains(&keyword.name.as_str())
+                && let Some(element) = keyword.values.first()
+            {
+                self.elements
+                    .entry(keyword.name.clone())
+                    .or_default()
+                    .insert(element.to_string(), keyword.clone());
+            }
+            if !is_copy
                 && let Some((_, max_values)) =
                     WITH_HISTORY.iter().find(|(name, _)| *name == keyword.name)
             {
@@ -95,9 +127,14 @@ impl KeywordTracker {
             .collect()
     }
 
-    /// All the values received of a keyword, oldest first. Empty if it is not one of
-    /// those for which they are kept.
+    /// All the values received of a keyword, or only the last ones of each element if it
+    /// is one of `BY_ELEMENT`, oldest first. Empty if they are not kept.
     pub fn history(&self, name: &str) -> Vec<Keyword> {
+        if let Some(elements) = self.elements.get(name) {
+            let mut keywords: Vec<_> = elements.values().cloned().collect();
+            keywords.sort_by_key(|keyword| keyword.id);
+            return keywords;
+        }
         self.history
             .get(name)
             .map(|history| history.iter().cloned().collect())
@@ -112,6 +149,7 @@ impl KeywordTracker {
     pub fn clear(&mut self) {
         self.last.clear();
         self.history.clear();
+        self.elements.clear();
         self.unsent.clear();
     }
 }
@@ -191,6 +229,53 @@ mod tests {
         }
         let users = values(&tracker.history("hub.user"));
         assert_eq!((users.len(), &users[0]), (500, &json!(1)));
+    }
+
+    #[test]
+    fn keeps_last_values_of_elements() {
+        let status = |sender: &str, id: i64, alpha: f64| {
+            let mut reply = reply(sender, "jaeger", "positioner_status", 0);
+            let values = vec![json!(id), json!(alpha)];
+            reply.keywords = Keywords::from([("positioner_status".into(), values)]);
+            reply
+        };
+        let mut tracker = KeywordTracker::default();
+        tracker.add(&status("jaeger", 1, 10.0), 1);
+        tracker.add(&status("jaeger", 2, 20.0), 1);
+        tracker.add(&status("jaeger", 1, 30.0), 2);
+        tracker.add(&status("keys_jaeger", 2, 40.0), 3);
+
+        let history: Vec<_> = tracker
+            .history("jaeger.positioner_status")
+            .into_iter()
+            .map(|keyword| (keyword.values, keyword.date))
+            .collect();
+        assert_eq!(
+            history,
+            [
+                (vec![json!(2), json!(20.0)], 1),
+                (vec![json!(1), json!(30.0)], 2)
+            ]
+        );
+
+        tracker.clear();
+        assert!(tracker.history("jaeger.positioner_status").is_empty());
+    }
+
+    #[test]
+    fn marks_copies() {
+        let mut tracker = KeywordTracker::default();
+        let names = ["jaeger.folded".to_string()];
+        let mut last = |sender: &str, value: i64, date: i64| {
+            tracker.add(&reply(sender, "jaeger", "folded", value), date);
+            let keyword = tracker.watch(&names).remove(0);
+            (keyword.date, keyword.is_copy)
+        };
+        assert_eq!(last("keys_jaeger", 1, 10), (10, true));
+        assert_eq!(last("jaeger", 1, 20), (20, false));
+        // The date is known if it has not changed since then.
+        assert_eq!(last("keys_jaeger", 1, 30), (20, false));
+        assert_eq!(last("keys_jaeger", 2, 40), (40, true));
     }
 
     #[test]

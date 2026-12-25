@@ -7,7 +7,7 @@
 
 import { Paper } from '@mui/material';
 import { StatusBadge, type StatusColor } from 'renderer/components';
-import type { FpsState } from './model';
+import type { FpsState } from 'renderer/fpsStatus';
 
 const STATES: Record<FpsState, { text: string; color?: StatusColor }> = {
   locked: { text: 'FPS is locked', color: 'error' },

@@ -340,6 +340,29 @@ mod tests {
     }
 
     #[test]
+    fn parses_positioner_status() {
+        // As sent by the `status` command of jaeger.
+        let body = "positioner_status=932,9.9951,-999,0x6100901,T,F,F,F,04.01.21,3,2,?";
+        assert_eq!(
+            parse_keywords(body)["positioner_status"],
+            [
+                json!(932),
+                json!(9.9951),
+                json!(-999),
+                json!("0x6100901"),
+                json!(true),
+                json!(false),
+                json!(false),
+                json!(false),
+                json!("04.01.21"),
+                json!(3),
+                json!(2),
+                json!("?"),
+            ]
+        );
+    }
+
+    #[test]
     fn parses_keywords() {
         let keywords = parse_keywords(concat!(
             r#"i=42; x=-1.5e3; t=T; f=f; none=None; nan=NaN; empty=; bare; hex=0x1f; "#,
