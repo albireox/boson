@@ -25,6 +25,7 @@ export { default as HeaderIconButton } from './HeaderIconButton';
 export { default as ObservatoryWindow } from './ObservatoryWindow';
 export { default as Panel } from './Panel';
 export { default as PersistentDrawer } from './PersistentDrawer';
+export { default as ResetZoomButton } from './ResetZoomButton';
 export { default as SearchBox } from './SearchBox';
 export { default as SegmentedControl } from './SegmentedControl';
 export { default as StatusBadge, type StatusColor } from './StatusBadge';

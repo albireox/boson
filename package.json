@@ -43,7 +43,6 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-highlight-words": "^1.0.0",
-    "react-pdf": "^11.1.0",
     "react-virtuoso": "^4.18.27"
   },
   "devDependencies": {

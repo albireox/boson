@@ -40,6 +40,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `plc/` — The interlocks at APO, used by the interlocks, signals, and MCP windows. `logic.json` has the signals and their logic. Do not edit it: use `scripts/create-interlocks.mjs`. `evaluate.ts` calculates the state of the interlocks, in which a signal can also be unknown, and what prevents something.
   - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
   - `keywords.ts` — Functions to read the values of the keywords.
+  - `panZoom.ts` — The part that is visible of something that can be zoomed and moved with the mouse, with `hooks/usePanZoom.ts`. Used by the FPS and snapshots windows. The FITS images have their own in `fits-viewer`.
   - `theme/` — The style of the application. `colors.ts` has the colours for each mode, and `theme.ts` the MUI theme.
   - `components/`, `hooks/` — Shared components and hooks.
 - `packages/fits-viewer/` — Library to read and show FITS images. See its `README.md`.

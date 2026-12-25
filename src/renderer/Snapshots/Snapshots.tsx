@@ -31,10 +31,15 @@ import {
   useKeywords,
   useServerChanges,
 } from 'renderer/hooks';
+import { FULL_VIEW } from 'renderer/panZoom';
 import FpsStatus from './FpsStatus';
+import { MAX_ZOOM } from './geometry';
 import PdfViewer from './PdfViewer';
 import { getFileName, getLockingPositioner } from './model';
 import useSnapshots from './useSnapshots';
+
+const MAX_STEP = Math.log2(MAX_ZOOM);
+const MARKS = Array.from({ length: MAX_STEP + 1 }, (_, value) => ({ value }));
 
 function SnapshotsView({ connected }: { connected: boolean }) {
   const { showError } = useFeedback();
@@ -53,7 +58,8 @@ function SnapshotsView({ connected }: { connected: boolean }) {
   const path =
     choice.count === snapshots.length ? choice.path : snapshots.at(-1);
 
-  const [zoom, setZoom] = React.useState(1);
+  // The next snapshots are shown with the same one, to compare them.
+  const [view, setView] = React.useState(FULL_VIEW);
   const [menuAnchor, setMenuAnchor] = React.useState<HTMLElement | null>(null);
 
   // Search the positioner that locks the FPS, but let the user change it.
@@ -88,15 +94,28 @@ function SnapshotsView({ connected }: { connected: boolean }) {
           </Button>
         </Box>
         <Tooltip title='Zoom'>
-          <Box sx={{ width: 90, px: 1.5, display: 'flex', flexShrink: 0 }}>
+          <Box
+            sx={{
+              // As large as possible without cutting the name of the file.
+              width: 'clamp(90px, 100vw - 592px, 260px)',
+              px: 1.5,
+              display: 'flex',
+              flexShrink: 0,
+            }}
+          >
             <Slider
               aria-label='Zoom'
-              value={zoom}
-              onChange={(_, value) => setZoom(value)}
-              min={1}
-              max={6}
-              step={1}
-              marks
+              // Each step multiplies the zoom, as the wheel does.
+              value={Math.log2(view.zoom)}
+              onChange={(_, value) =>
+                setView(({ center }) => ({ center, zoom: 2 ** value }))
+              }
+              min={0}
+              max={MAX_STEP}
+              step={0.05}
+              shiftStep={0.5}
+              marks={MARKS}
+              getAriaValueText={(value) => `${(2 ** value).toFixed(1)}×`}
             />
           </Box>
         </Tooltip>
@@ -156,7 +175,8 @@ function SnapshotsView({ connected }: { connected: boolean }) {
           <PdfViewer
             key={path}
             path={path}
-            zoom={zoom}
+            view={view}
+            setView={setView}
             searchText={searchText}
           />
         ) : (

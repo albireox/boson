@@ -1,12 +1,18 @@
 /*
  *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
  *  @Date: 2026-12-24
- *  @Filename: useView.ts
+ *  @Filename: usePanZoom.ts
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
 import React from 'react';
-import { FULL_VIEW, pan, type View, zoomAt } from './view';
+import {
+  constrain,
+  type Limits,
+  pan,
+  type View,
+  zoomAt,
+} from 'renderer/panZoom';
 
 /** WebKit uses these events when the user pinches the trackpad. */
 interface GestureEvent extends UIEvent {
@@ -28,32 +34,39 @@ interface Drag {
 
 const CLICK_DISTANCE = 4;
 
+interface PanZoomOptions {
+  view: View;
+  setView: React.Dispatch<React.SetStateAction<View>>;
+  limits: Limits;
+  /** Called before the user changes the view. */
+  onChange?: () => void;
+}
+
 /**
  * Zooms with the wheel, or pinching, and moves by dragging, as in `fits-viewer`. Returns
- * the properties for the element. `onChange` is called before the user changes the view.
+ * the properties for the element.
  */
-export default function useView(onChange: () => void) {
-  const [view, setView] = React.useState<View>(FULL_VIEW);
+export default function usePanZoom(options: PanZoomOptions) {
+  const { view, setView, limits, onChange } = options;
   const [isDragging, setIsDragging] = React.useState(false);
-  const ref = React.useRef<SVGSVGElement>(null);
+  const [element, ref] = React.useState<Element | null>(null);
   const drag = React.useRef<Drag | null>(null);
 
   const handleZoom = React.useEffectEvent(
     (factor: number, { clientX, clientY }: Position) => {
-      const box = ref.current?.getBoundingClientRect();
+      const box = element?.getBoundingClientRect();
       if (!box?.width) return;
-      onChange();
+      onChange?.();
       const point = {
         x: (clientX - box.left) / box.width - 0.5,
         y: (clientY - box.top) / box.height - 0.5,
       };
-      setView((current) => zoomAt(current, factor, point));
+      setView((current) => zoomAt(current, factor, point, limits));
     }
   );
 
   // React adds these events as passive, and then the page would also scroll or zoom.
   React.useEffect(() => {
-    const element = ref.current;
     if (!element) return undefined;
     let lastScale = 1;
 
@@ -77,13 +90,13 @@ export default function useView(onChange: () => void) {
 
     const controller = new AbortController();
     const options = { signal: controller.signal, passive: false };
-    element.addEventListener('wheel', handleWheel, options);
+    element.addEventListener('wheel', handleWheel as EventListener, options);
     element.addEventListener('gesturestart', handleGesture, options);
     element.addEventListener('gesturechange', handleGesture, options);
     return () => controller.abort();
-  }, []);
+  }, [element]);
 
-  const isZoomed = view.zoom > 1;
+  const isZoomed = constrain(view, limits).zoom > 1;
 
   const handlePointerUp = () => {
     setIsDragging(false);
@@ -100,7 +113,7 @@ export default function useView(onChange: () => void) {
     /** Returns whether it is moving the diagram. */
     onPointerMove: (event: React.PointerEvent<Element>) => {
       const { current } = drag;
-      const box = ref.current?.getBoundingClientRect();
+      const box = element?.getBoundingClientRect();
       if (!current || !box?.width) return false;
       const { clientX, clientY } = event;
       const dx = clientX - current.last.clientX;
@@ -111,10 +124,12 @@ export default function useView(onChange: () => void) {
         event.currentTarget.setPointerCapture(event.pointerId);
         current.moved = true;
         setIsDragging(true);
-        onChange();
+        onChange?.();
       }
       current.last = { clientX, clientY };
-      setView((previous) => pan(previous, dx / box.width, dy / box.height));
+      setView((previous) =>
+        pan(previous, dx / box.width, dy / box.height, limits)
+      );
       return true;
     },
     onPointerUp: handlePointerUp,
@@ -129,5 +144,10 @@ export default function useView(onChange: () => void) {
     },
   };
 
-  return { ref, view, setView, isZoomed, isDragging, handlers };
+  const getCursor = () => {
+    if (isDragging) return 'grabbing';
+    return isZoomed ? 'grab' : undefined;
+  };
+
+  return { ref, isZoomed, isDragging, cursor: getCursor(), handlers };
 }

@@ -55,6 +55,7 @@
   - The axes to correct are selected in the table with the corrections.
   - The fields to offset the field have been removed. The offsets sent with `cherno offset` are still shown.
 - New icon, with a drawing of the Sloan telescope, and new background for the window of the DMG.
+- The snapshots can be zoomed with the mouse or the trackpad, together with the slider, and moved by dragging. Without zoom the whole figure is visible, the zoom keeps the centre and is not lost with a new snapshot, and searching for a positioner moves the figure if it is not visible. With a large zoom it also uses much less memory.
 - The main window hides the icon when there is not enough height for it.
 - A button in the FPS window to go back to all the positioners when one is selected.
 - The windows in the _Tools_, _TCC_, and _Instruments_ menus are in alphabetical order.
@@ -79,6 +80,7 @@
   - With Tron, the APOGEE window did not show the vacuum, LN2, and temperature alarms, or the power of the array.
   - The LN2 pressure in the BOSS monitor window was not visible if it was over 10.5 psi.
   - Many labels and notes were not grey as intended.
+- The circle around the positioner that is being searched in a snapshot is centred on it.
 - The menus that open when the pointer is over a button, such as the list of actors in the log window, do not close while moving the pointer to them.
 
 ### ⚙️ Engineering

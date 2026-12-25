@@ -10,15 +10,10 @@ export default defineConfig({
         find: /^renderer(?=\/|$)/,
         replacement: fileURLToPath(new URL('./src/renderer', import.meta.url)),
       },
-      // The default build of pdf.js needs a very recent WebKit. The version must be the
-      // one that react-pdf uses.
+      // The default build of pdf.js needs a very recent WebKit.
       {
         find: /^pdfjs-dist$/,
         replacement: 'pdfjs-dist/legacy/build/pdf.mjs',
-      },
-      {
-        find: /^pdfjs-dist\/web\/pdf_viewer\.mjs$/,
-        replacement: 'pdfjs-dist/legacy/web/pdf_viewer.mjs',
       },
     ],
   },

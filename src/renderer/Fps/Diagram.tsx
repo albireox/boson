@@ -7,9 +7,10 @@
 
 import { Box } from '@mui/material';
 import { alpha, type CSSObject, type Theme } from '@mui/material/styles';
-import { RotateCcw } from 'lucide-react';
 import React from 'react';
-import { HeaderIconButton } from 'renderer/components';
+import { ResetZoomButton } from 'renderer/components';
+import { usePanZoom } from 'renderer/hooks';
+import { FULL_VIEW, showPoint } from 'renderer/panZoom';
 import type { Gfa } from './gfas';
 import { type Item, parseItemKey, toItemKey } from './items';
 import {
@@ -27,8 +28,7 @@ import {
 } from './positioners';
 import { getToneColor, getToneStyle } from 'renderer/components/ToneSwatch';
 import { isProblem, type Tone } from 'renderer/components/tones';
-import useView from './useView';
-import { FULL_VIEW, getViewBox, showPoint } from './view';
+import { getViewBox, LIMITS } from './view';
 
 /** Half of the size of the diagram, in mm. */
 const LIMIT = 372;
@@ -362,9 +362,13 @@ export default function Diagram(props: DiagramProps) {
   };
 
   // Hides the details until the pointer moves again, since the items move.
-  const { ref, view, setView, isZoomed, isDragging, handlers } = useView(() =>
-    setHovered(null)
-  );
+  const [view, setView] = React.useState(FULL_VIEW);
+  const { ref, isZoomed, isDragging, cursor, handlers } = usePanZoom({
+    view,
+    setView,
+    limits: LIMITS,
+    onChange: () => setHovered(null),
+  });
 
   // The one that the user has searched may be out of the view.
   const [lastSelected, setLastSelected] = React.useState(selected);
@@ -373,7 +377,7 @@ export default function Diagram(props: DiagramProps) {
     const item = layout.positioners.find(({ id }) => id === selected);
     if (item) {
       const point = { x: item.x / (2 * LIMIT), y: -item.y / (2 * LIMIT) };
-      setView((current) => showPoint(current, point));
+      setView((current) => showPoint(current, point, LIMITS));
     }
   }
 
@@ -402,11 +406,6 @@ export default function Diagram(props: DiagramProps) {
     ),
     [layout, positioners, gfas, robotPower, canPower, highlighted, selected]
   );
-  const getCursor = () => {
-    if (isDragging) return 'grabbing';
-    return isZoomed ? 'grab' : undefined;
-  };
-
   return (
     <>
       <Box
@@ -426,28 +425,13 @@ export default function Diagram(props: DiagramProps) {
           const item = getItem(getElement(event));
           onSelect(item?.kind === 'positioner' ? item.id : undefined);
         }}
-        style={{ cursor: getCursor() }}
+        style={{ cursor }}
         className={isDragging ? 'dragging' : undefined}
         sx={getStyles}
       >
         {shapes}
       </Box>
-      {isZoomed && (
-        <HeaderIconButton
-          Icon={RotateCcw}
-          label='Reset the zoom'
-          onClick={() => setView(FULL_VIEW)}
-          sx={{
-            position: 'absolute',
-            top: 8,
-            right: 8,
-            border: 1,
-            borderColor: 'divider',
-            bgcolor: 'background.paper',
-            '&:hover': { bgcolor: 'background.paper', color: 'text.primary' },
-          }}
-        />
-      )}
+      {isZoomed && <ResetZoomButton onClick={() => setView(FULL_VIEW)} />}
     </>
   );
 }
