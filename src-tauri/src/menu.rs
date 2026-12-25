@@ -98,33 +98,32 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             "CmdOrCtrl+N",
         )?)
         .separator()
+        .text("alerts", "Alerts")
+        .text("chat", "Chat")
+        .text("collimate", "Collimate")
+        .text("focus_plot", "Focus plot")
+        .item(&item("FPS", "FPS", "CmdOrCtrl+Shift+F")?)
+        .item(&item("guider", "Guider", "CmdOrCtrl+Shift+G")?)
+        .item(&item("HAL", "HAL", "CmdOrCtrl+Shift+H")?)
         .item(&item(
             "snapshots",
             "Snapshots",
             "CmdOrCtrl+Shift+S",
         )?)
-        .item(&item("guider", "Guider", "CmdOrCtrl+Shift+G")?)
-        .item(&item("HAL", "HAL", "CmdOrCtrl+Shift+H")?)
-        .item(&item("FPS", "FPS", "CmdOrCtrl+Shift+F")?)
-        .text("collimate", "Collimate")
-        .text("chat", "Chat")
-        .text("alerts", "Alerts")
-        .separator()
-        .text("focus_plot", "Focus plot")
         .build()?;
 
     let tcc = SubmenuBuilder::new(app, "TCC")
-        .text("status", "Status")
-        .text("mirrorstatus", "Mirror status")
-        .text("mcp", "MCP")
-        .text("interlocks", "Interlocks")
         .text("fiducials", "Fiducials")
+        .text("interlocks", "Interlocks")
+        .text("mcp", "MCP")
+        .text("mirrorstatus", "Mirror status")
+        .text("status", "Status")
         .build()?;
 
     let instruments = SubmenuBuilder::new(app, "Instruments")
+        .text("apogee", "APOGEE")
         .text("boss", "BOSS")
         .text("bossmonitor", "BOSS monitor")
-        .text("apogee", "APOGEE")
         .build()?;
 
     let window = SubmenuBuilder::new(app, "Window")

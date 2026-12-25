@@ -57,6 +57,7 @@
 - New icon, with a drawing of the Sloan telescope, and new background for the window of the DMG.
 - The main window hides the icon when there is not enough height for it.
 - A button in the FPS window to go back to all the positioners when one is selected.
+- The windows in the _Tools_, _TCC_, and _Instruments_ menus are in alphabetical order.
 
 ### 🔧 Fixed
 
