@@ -7,7 +7,7 @@
 
 import type { Keyword } from 'renderer/api';
 import { getBoolean, getNumber, getString } from 'renderer/keywords';
-import { getLimitTone, isProblem, type Tone } from './tones';
+import { getLimitTone, isProblem, type Tone } from 'renderer/components/tones';
 
 /** The limits of the alerts of jaeger, in `etc/jaeger_APO.yml` and `jaeger_LCO.yml`. */
 const BASE_LIMITS = { warning: 30, error: 35 };

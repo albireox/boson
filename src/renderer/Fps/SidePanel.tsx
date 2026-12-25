@@ -34,7 +34,7 @@ import {
   type PositionerState,
 } from './positioners';
 import PowerButtons from './PowerButtons';
-import ToneSwatch, { getTextColor } from './ToneSwatch';
+import ToneSwatch, { getTextColor } from 'renderer/components/ToneSwatch';
 
 const FPS_STATES: Record<FpsState, { text: string; color?: StatusColor }> = {
   locked: { text: 'Locked', color: 'error' },

@@ -12,8 +12,8 @@ import { getPowerTone, type Keywords } from './ieb';
 import { getPositionerName, type Item } from './items';
 import type { Layout } from './layout';
 import { type Positioner, POSITIONER_STATES } from './positioners';
-import ToneSwatch, { getTextColor } from './ToneSwatch';
-import type { Tone } from './tones';
+import ToneSwatch, { getTextColor } from 'renderer/components/ToneSwatch';
+import type { Tone } from 'renderer/components/tones';
 import { getNumber } from 'renderer/keywords';
 
 export interface FpsData {

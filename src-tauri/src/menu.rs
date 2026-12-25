@@ -116,6 +116,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let tcc = SubmenuBuilder::new(app, "TCC")
         .text("status", "Status")
         .text("mirrorstatus", "Mirror status")
+        .text("mcp", "MCP")
+        .text("interlocks", "Interlocks")
         .build()?;
 
     let instruments = SubmenuBuilder::new(app, "Instruments")

@@ -9,7 +9,7 @@
 
 import type { Keyword } from 'renderer/api';
 import type { Severity } from 'renderer/components';
-import { getNumber, getString } from 'renderer/keywords';
+import { getNumber, getString, parseStatusWord } from 'renderer/keywords';
 import {
   airmass,
   APO_LATITUDE,
@@ -160,17 +160,6 @@ const BITS = new Map<number, [string, 'error' | 'warning']>([
   [4, ['Velocity limited', 'warning']],
   [5, ['Acceleration limited', 'warning']],
 ]);
-
-/** The status word of an axis, which may be written in hexadecimal. */
-export function parseStatusWord(value: unknown) {
-  const word =
-    typeof value === 'string' && /^0x[0-9a-f]+$/i.test(value)
-      ? Number(value)
-      : value;
-  return typeof word === 'number' && Number.isInteger(word) && word >= 0
-    ? word
-    : undefined;
-}
 
 interface AxisState {
   text: string;

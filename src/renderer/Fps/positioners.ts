@@ -7,7 +7,7 @@
 
 import type { Keyword } from 'renderer/api';
 import { getBoolean, getNumber, getString } from 'renderer/keywords';
-import type { Tone } from './tones';
+import type { Tone } from 'renderer/components/tones';
 import type { Movements } from './trajectory';
 
 export type PositionerState =

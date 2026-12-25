@@ -147,6 +147,27 @@
       "minHeight": 520,
       "maxWidth": 1400
     },
+    "interlocks": {
+      "width": 1120,
+      "height": 850,
+      "minWidth": 900,
+      "minHeight": 560,
+      "maxWidth": 1240
+    },
+    "mcp": {
+      "width": 860,
+      "height": 720,
+      "minWidth": 760,
+      "minHeight": 480,
+      "maxWidth": 1040
+    },
+    "signals": {
+      "width": 860,
+      "height": 700,
+      "minWidth": 640,
+      "minHeight": 400,
+      "maxWidth": 1100
+    },
     "guider": {
       "width": 920,
       "height": 975,

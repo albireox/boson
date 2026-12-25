@@ -28,6 +28,17 @@ export function getBoolean(keyword: Keyword | undefined, index = 0) {
   return typeof value === 'boolean' ? value : undefined;
 }
 
+/** A word in which each bit is a flag. It may be written in hexadecimal. */
+export function parseStatusWord(value: unknown) {
+  const word =
+    typeof value === 'string' && /^0x[0-9a-f]+$/i.test(value)
+      ? Number(value)
+      : value;
+  return typeof word === 'number' && Number.isInteger(word) && word >= 0
+    ? word
+    : undefined;
+}
+
 /** All the values as text. Empty if the keyword is not known. */
 export function getStrings(keyword: Keyword | undefined) {
   return (keyword?.values ?? []).map((value) =>

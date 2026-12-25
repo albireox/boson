@@ -7,7 +7,7 @@
 
 import type { Keyword } from 'renderer/api';
 import { getBoolean, getNumber } from 'renderer/keywords';
-import { getLimitTone, type Tone } from './tones';
+import { getLimitTone, type Tone } from 'renderer/components/tones';
 
 export type Keywords = Record<string, Keyword | undefined>;
 

@@ -24,9 +24,12 @@ const WINDOWS: Record<string, React.ComponentType> = {
   collimate: React.lazy(() => import('./Collimate')),
   focus_plot: React.lazy(() => import('./FocusPlot')),
   guider: React.lazy(() => import('./Guider')),
+  interlocks: React.lazy(() => import('./Interlocks')),
   main: Main,
+  mcp: React.lazy(() => import('./Mcp')),
   mirrorstatus: React.lazy(() => import('./MirrorStatus')),
   preferences: Preferences,
+  signals: React.lazy(() => import('./Signals')),
   snapshots: React.lazy(() => import('./Snapshots')),
   status: React.lazy(() => import('./Status')),
 };

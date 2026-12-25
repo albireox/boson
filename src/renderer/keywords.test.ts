@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vite-plus/test';
-import { getTccKeyword } from './keywords';
+import { getTccKeyword, parseStatusWord } from './keywords';
 
 describe('keywords of the TCC', () => {
   it('uses the names of lcotcc at LCO', () => {
@@ -23,5 +23,15 @@ describe('keywords of the TCC', () => {
     expect(getTccKeyword('fliswarm.filename_bundle', 'LCO')).toBe(
       'fliswarm.filename_bundle'
     );
+  });
+});
+
+describe('parseStatusWord', () => {
+  it('reads status words as numbers or hexadecimal', () => {
+    expect(parseStatusWord('0x2000')).toBe(8192);
+    expect(parseStatusWord('0xaaaa000f')).toBe(2863267855);
+    expect(parseStatusWord(8192)).toBe(8192);
+    expect(parseStatusWord(-1)).toBeUndefined();
+    expect(parseStatusWord(null)).toBeUndefined();
   });
 });
