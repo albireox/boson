@@ -5,9 +5,13 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import { Bell, BellOff } from 'lucide-react';
-import { BosonHeader, HeaderIconButton } from 'renderer/components';
+import {
+  BosonHeader,
+  HeaderIconButton,
+  WindowTitle,
+} from 'renderer/components';
 import { useStore } from 'renderer/hooks';
 import MessageInput from './MessageInput';
 import MessageList from './MessageList';
@@ -29,9 +33,7 @@ export default function Chat() {
       }}
     >
       <BosonHeader>
-        <Typography variant='h6' noWrap sx={{ flexGrow: 1 }}>
-          Chat
-        </Typography>
+        <WindowTitle sx={{ flexGrow: 1 }}>Chat</WindowTitle>
         <HeaderIconButton
           Icon={notifications ? Bell : BellOff}
           label={

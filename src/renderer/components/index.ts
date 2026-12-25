@@ -26,3 +26,4 @@ export { default as SearchBox } from './SearchBox';
 export { default as SegmentedControl } from './SegmentedControl';
 export { default as StatusBadge, type StatusColor } from './StatusBadge';
 export { default as WindowContent } from './WindowContent';
+export { default as WindowTitle } from './WindowTitle';

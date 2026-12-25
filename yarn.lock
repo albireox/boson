@@ -339,13 +339,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource/cmu-serif@npm:^5.2.2":
-  version: 5.2.2
-  resolution: "@fontsource/cmu-serif@npm:5.2.2"
-  checksum: 10c0/d60ec21c1ec603ac09aa8a810ef3143000ffaadebe2f3f534f046b7da8d6b7272640921db6d4c069d0a2add478c72b4eb59627e7c4b3703a789f484b87436b4c
-  languageName: node
-  linkType: hard
-
 "@gar/promise-retry@npm:^1.0.0":
   version: 1.0.2
   resolution: "@gar/promise-retry@npm:1.0.2"
@@ -2066,7 +2059,6 @@ __metadata:
     "@emotion/styled": "npm:^11.14.1"
     "@fontsource-variable/jetbrains-mono": "npm:^5.3.1"
     "@fontsource-variable/source-sans-3": "npm:^5.3.2"
-    "@fontsource/cmu-serif": "npm:^5.2.2"
     "@mui/material": "npm:^9.6.0"
     "@mui/system": "npm:^9.6.0"
     "@mui/x-charts": "npm:^9.20.0"

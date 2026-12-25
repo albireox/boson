@@ -11,12 +11,9 @@ declare module '@mui/material/styles' {
   interface TypographyVariants {
     /** For labels, buttons, values, and the log. */
     fontFamilyMono: string;
-    /** For titles. */
-    fontFamilyTitle: string;
   }
 
   interface TypographyVariantsOptions {
     fontFamilyMono?: string;
-    fontFamilyTitle?: string;
   }
 }

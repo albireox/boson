@@ -5,18 +5,17 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { alpha, type CSSObject, createTheme } from '@mui/material/styles';
+import { alpha, createTheme, type CSSObject } from '@mui/material/styles';
 import { Square, SquareCheck, SquareMinus } from 'lucide-react';
 import { createElement } from 'react';
 import { COLORS, type Mode } from './colors';
 
 const SANS = "'Source Sans 3 Variable', system-ui, sans-serif";
 const MONO = "'JetBrains Mono Variable', ui-monospace, monospace";
-const TITLE = "'CMU Serif', Georgia, serif";
 
 /** Small capitals, for the labels of fields and sections. */
 const LABEL = {
-  fontFamily: MONO,
+  fontFamily: SANS,
   fontSize: 11,
   fontWeight: 400,
   lineHeight: 1.45,
@@ -42,11 +41,11 @@ export default function createBosonTheme(mode: Mode) {
     outlineOffset: 1,
   };
   const title = (fontSize: number) => ({
-    fontFamily: TITLE,
+    fontFamily: SANS,
     fontSize,
-    fontWeight: 700,
+    fontWeight: 600,
     lineHeight: 1.3,
-    letterSpacing: 0,
+    letterSpacing: '-0.01em',
   });
 
   return createTheme({
@@ -74,13 +73,14 @@ export default function createBosonTheme(mode: Mode) {
     typography: {
       fontFamily: SANS,
       fontFamilyMono: MONO,
-      fontFamilyTitle: TITLE,
-      h1: title(32),
-      h2: title(25),
+      h1: title(28),
+      h2: title(22),
+      // The title of a window.
       h3: title(20),
-      h4: title(18),
-      h5: title(16),
-      h6: title(16),
+      h4: title(15),
+      h5: title(14),
+      // The title of a part of a window.
+      h6: title(14),
       subtitle1: { fontSize: 15, lineHeight: 1.45, letterSpacing: 0 },
       subtitle2: { fontSize: 14, lineHeight: 1.45, letterSpacing: 0 },
       body1: { fontSize: 15, lineHeight: 1.45, letterSpacing: 0 },
@@ -224,7 +224,7 @@ export default function createBosonTheme(mode: Mode) {
       MuiDialog: {
         styleOverrides: { paper: { ...floating, borderRadius: 12 } },
       },
-      MuiDialogTitle: { styleOverrides: { root: title(20) } },
+      MuiDialogTitle: { styleOverrides: { root: title(16) } },
       MuiDialogActions: {
         styleOverrides: { root: { padding: '8px 24px 20px' } },
       },

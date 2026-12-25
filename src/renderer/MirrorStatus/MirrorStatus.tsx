@@ -18,7 +18,7 @@ import {
   Typography,
 } from '@mui/material';
 import type { Keyword } from 'renderer/api';
-import { BosonHeader, WindowContent } from 'renderer/components';
+import { BosonHeader, WindowContent, WindowTitle } from 'renderer/components';
 import { useTccKeywords } from 'renderer/hooks';
 import {
   formatValues,
@@ -142,9 +142,7 @@ export default function MirrorStatus() {
       sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}
     >
       <BosonHeader>
-        <Typography variant='h6' component='h1' noWrap>
-          Mirror status
-        </Typography>
+        <WindowTitle>Mirror status</WindowTitle>
       </BosonHeader>
       <WindowContent sx={{ p: 1 }}>
         <Stack spacing={2}>

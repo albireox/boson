@@ -1,6 +1,5 @@
 import '@fontsource-variable/jetbrains-mono';
 import '@fontsource-variable/source-sans-3';
-import '@fontsource/cmu-serif/700.css';
 
 import { createRoot } from 'react-dom/client';
 import { loadStore, watchKeywords } from './api';

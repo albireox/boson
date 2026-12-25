@@ -10,7 +10,7 @@ import { useTheme } from '@mui/material/styles';
 import { LineChart } from '@mui/x-charts/LineChart';
 import { Eraser } from 'lucide-react';
 import React from 'react';
-import { BosonHeader } from 'renderer/components';
+import { BosonHeader, WindowTitle } from 'renderer/components';
 import { useKeywords, useNow } from 'renderer/hooks';
 import { getNumber } from 'renderer/keywords';
 import { getTimes, resample, TIME_RANGE } from './data';
@@ -124,9 +124,7 @@ export default function BossMonitor() {
       }}
     >
       <BosonHeader>
-        <Typography variant='h3' component='h1' noWrap>
-          BOSS monitor
-        </Typography>
+        <WindowTitle>BOSS monitor</WindowTitle>
         <Box sx={{ flexGrow: 1 }} />
         <Button
           size='small'

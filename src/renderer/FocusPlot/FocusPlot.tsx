@@ -16,7 +16,7 @@ import { ChartsYAxis } from '@mui/x-charts/ChartsYAxis';
 import { LinePlot } from '@mui/x-charts/LineChart';
 import { ScatterPlot } from '@mui/x-charts/ScatterChart';
 import React from 'react';
-import { BosonHeader } from 'renderer/components';
+import { BosonHeader, WindowTitle } from 'renderer/components';
 import { useKeywords, useObservatory } from 'renderer/hooks';
 import { getNumber } from 'renderer/keywords';
 import {
@@ -60,9 +60,7 @@ export default function FocusPlot() {
       }}
     >
       <BosonHeader>
-        <Typography variant='h6' noWrap>
-          Secondary focus: {secFocus ?? 'N/A'}
-        </Typography>
+        <WindowTitle>Secondary focus: {secFocus ?? 'N/A'}</WindowTitle>
       </BosonHeader>
       <Typography
         variant='caption'

@@ -18,7 +18,12 @@ import {
 import { ChevronDown, ExternalLink, X } from 'lucide-react';
 import React from 'react';
 import { openInBrowser } from 'renderer/api';
-import { BosonHeader, HeaderIconButton, SearchBox } from 'renderer/components';
+import {
+  BosonHeader,
+  HeaderIconButton,
+  SearchBox,
+  WindowTitle,
+} from 'renderer/components';
 import {
   useConnectionStatus,
   useFeedback,
@@ -76,9 +81,9 @@ function SnapshotsView({ connected }: { connected: boolean }) {
             endIcon={path && <ChevronDown size={14} />}
             sx={{ minWidth: 0 }}
           >
-            <Typography component='span' variant='h6' noWrap>
+            <WindowTitle component='span'>
               {path ? getFileName(path) : 'Snapshots'}
-            </Typography>
+            </WindowTitle>
           </Button>
         </Box>
         <Tooltip title='Zoom'>

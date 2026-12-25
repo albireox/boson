@@ -5,9 +5,9 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import React from 'react';
-import { BosonHeader } from 'renderer/components';
+import { BosonHeader, WindowTitle } from 'renderer/components';
 import CalBox from './components/CalBox';
 import Collimator from './components/Collimator';
 import Exposure from './components/Exposure';
@@ -31,9 +31,7 @@ export default function Apogee() {
       }}
     >
       <BosonHeader>
-        <Typography variant='h3' component='h1' noWrap>
-          APOGEE
-        </Typography>
+        <WindowTitle>APOGEE</WindowTitle>
       </BosonHeader>
       <Exposure message={message} onMessage={setMessage}>
         <ExposureStatus />

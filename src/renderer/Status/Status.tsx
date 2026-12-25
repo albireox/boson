@@ -5,8 +5,8 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, Stack, Typography } from '@mui/material';
-import { BosonHeader, WindowContent } from 'renderer/components';
+import { Box, Stack } from '@mui/material';
+import { BosonHeader, WindowContent, WindowTitle } from 'renderer/components';
 import { useTccKeywords } from 'renderer/hooks';
 import { NetPosition, Pointing, Slew } from './Position';
 import { STATUS_KEYWORDS } from './values';
@@ -21,9 +21,7 @@ export default function Status() {
       sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}
     >
       <BosonHeader>
-        <Typography variant='h6' component='h1' noWrap>
-          Telescope status
-        </Typography>
+        <WindowTitle>Telescope status</WindowTitle>
       </BosonHeader>
       <WindowContent sx={{ pb: 1 }}>
         <Stack

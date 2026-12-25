@@ -8,7 +8,7 @@
 import { Box, Button, Typography } from '@mui/material';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import React from 'react';
-import { BosonHeader, WindowContent } from 'renderer/components';
+import { BosonHeader, WindowContent, WindowTitle } from 'renderer/components';
 import { useIsCurrent, useKeywords } from 'renderer/hooks';
 import ExposureState from './ExposureState';
 import {
@@ -87,9 +87,7 @@ export default function Boss() {
       }}
     >
       <BosonHeader>
-        <Typography variant='h3' component='h1' noWrap>
-          BOSS
-        </Typography>
+        <WindowTitle>BOSS</WindowTitle>
       </BosonHeader>
 
       <WindowContent sx={{ px: 2, py: 1.5 }}>

@@ -5,10 +5,10 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, Stack, Typography } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 import React from 'react';
 import { sendCommand } from 'renderer/api';
-import { BosonHeader, WindowContent } from 'renderer/components';
+import { BosonHeader, WindowContent, WindowTitle } from 'renderer/components';
 import { useIsMacroRunning, useKeyword } from 'renderer/hooks';
 import { getString } from 'renderer/keywords';
 import ApogeeDomeFlat from './ApogeeDomeFlat';
@@ -34,9 +34,7 @@ export default function Hal() {
       sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}
     >
       <BosonHeader>
-        <Typography variant='h5' component='h1'>
-          HAL
-        </Typography>
+        <WindowTitle>HAL</WindowTitle>
       </BosonHeader>
       <WindowContent sx={{ px: 2, py: 1.5 }}>
         <Stack spacing={1.5}>

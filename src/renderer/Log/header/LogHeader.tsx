@@ -7,7 +7,7 @@
 
 import { Box, Divider, Typography } from '@mui/material';
 import React from 'react';
-import { BosonHeader } from 'renderer/components';
+import { BosonHeader, WindowTitle } from 'renderer/components';
 import type { MessageViewportHandle } from '../viewports/MessageViewport';
 import { useLogConfig } from '../useLogConfig';
 import ActorButton from './ActorButton';
@@ -50,9 +50,7 @@ export default function LogHeader(props: LogHeaderProps) {
 
   return (
     <BosonHeader>
-      <Typography variant='h3' component='h1' noWrap sx={{ flexShrink: 0 }}>
-        Log {logId}
-      </Typography>
+      <WindowTitle sx={{ flexShrink: 0 }}>Log {logId}</WindowTitle>
       <ActorInfo actors={actors} />
       <Box sx={{ flexGrow: 1 }} />
       <ActorButton />
