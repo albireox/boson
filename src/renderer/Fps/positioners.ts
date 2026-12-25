@@ -20,11 +20,12 @@ export type PositionerState =
   | 'missing'
   | 'unknown';
 
-/** From the most to the least important. */
+/** In the order of the side panel: ready, and then from the most to the least important. */
 export const POSITIONER_STATES: Record<
   PositionerState,
   { label: string; tone: Tone }
 > = {
+  ready: { label: 'Ready', tone: 'success' },
   collided: { label: 'Collided', tone: 'error' },
   notReady: { label: 'Not initialised', tone: 'error' },
   disabled: { label: 'Disabled', tone: 'warning' },
@@ -32,7 +33,6 @@ export const POSITIONER_STATES: Record<
   missing: { label: 'Not connected', tone: 'off' },
   unknown: { label: 'Unknown', tone: 'unknown' },
   moving: { label: 'Moving', tone: 'info' },
-  ready: { label: 'Ready', tone: 'success' },
 };
 
 export interface Positioner {
