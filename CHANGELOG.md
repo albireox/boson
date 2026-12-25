@@ -27,6 +27,7 @@
   - _Log function_, a summary of the night with the fields, the macros, the guider, the exposures, and the changes in the instruments, at both observatories.
   - _Loop commands_, to send a list of commands several times.
   - _Test actors_, to know which actors do not reply.
+- Prototype of external scripts, which are written and built outside `boson` and loaded from the `scripts` directory of its configuration. They can only send commands to the actors in their manifest, and cannot move the telescope or take the semaphore of the MCP. See the [documentation](packages/boson-script/README.md).
 - A discreet sound for the new chat messages, unless the chat window has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat.
 
 ### ✨ Improved

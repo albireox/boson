@@ -37,6 +37,7 @@ In both cases:
   - _Log function_ is a summary of the night: the configurations, the macros and scripts of HAL, the guider, the exposures, the Hartmanns, and the changes in the collimator, the gang connector, the FPS, and the enclosure. It includes what happened before opening the window, as long as the messages are still in the log. _Clear logs_, in the _boson_ menu, also clears it. The events can be copied as text.
   - _Loop commands_ sends a list of commands, one per line, up to 1000 times, waiting until each one is done. The lines that start with `#` are ignored, and `wait 5` is a pause of five seconds. _Stop_ does not send any more commands, but the actor continues with the last one. The loop also stops if the window is closed or the connection is lost, and never continues by itself.
   - _Test actors_ sends a `ping` to all the actors, and shows which ones do not reply.
+- The _Scripts_ menu also has the [external scripts](packages/boson-script/README.md), which are not part of `boson`, from the `scripts` directory of its configuration. They can only send commands to the actors in their manifest, and cannot move the telescope or take the semaphore of the MCP. This is a prototype.
 - The images of the guider and the snapshots come from the web server of the observatory, which is part of the connection settings. With a tunnel, forward that port as well.
 - The list of users, in the main window, and the chat are provided by the Tron hub, so they are not available with RabbitMQ.
 
@@ -48,9 +49,10 @@ If the connection is lost `boson` reconnects by itself, but it does not receive 
 
 ## Development
 
-The code has two parts:
+The code has these parts:
 
 - `src-tauri`: the back-end, written in [Rust](https://rust-lang.org) with [Tauri](https://tauri.app). It manages the connection to RabbitMQ or Tron (`src/connection`), the configuration, the passwords, the files created by the actors, the sounds, and the windows.
+- `packages/boson-script`: the [interface](packages/boson-script/README.md) for the external scripts, with an example.
 - `packages/fits-viewer`: the [library](packages/fits-viewer/README.md) that shows the FITS images.
 - `src/renderer`: the front-end, written in [TypeScript](https://typescriptlang.org) with [React](https://react.dev) and [Material UI](https://mui.com). It only uses the back-end via the functions in `src/renderer/api`.
 

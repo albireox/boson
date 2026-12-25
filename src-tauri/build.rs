@@ -1,3 +1,36 @@
+/// The functions that the front-end can call, which have to be allowed in `capabilities`.
+/// Otherwise all the windows, including those of the external scripts, could call them.
+const COMMANDS: &[&str] = &[
+    "store_load",
+    "store_set",
+    "store_delete",
+    "store_clear",
+    "connection_status",
+    "connect",
+    "disconnect",
+    "set_password",
+    "send_command",
+    "get_replies",
+    "watch_keywords",
+    "keyword_history",
+    "fetch_file",
+    "open_in_browser",
+    "open_in_ds9",
+    "notify_message",
+    "open_window",
+    "set_content_height",
+    "list_sounds",
+    "play_sound",
+    "add_sound",
+    "update_status",
+    "install_update",
+    "script_info",
+    "check_command",
+    "sleep",
+];
+
 fn main() {
-    tauri_build::build();
+    let manifest = tauri_build::AppManifest::new().commands(COMMANDS);
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
+        .expect("failed to run the build script of Tauri");
 }

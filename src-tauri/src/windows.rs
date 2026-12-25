@@ -15,19 +15,21 @@ use std::time::Duration;
 use anyhow::{Result, bail};
 use serde::Deserialize;
 use serde_json::json;
+use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::PageLoadEvent;
 use tauri::window::Monitor;
 use tauri::{
-    AppHandle, LogicalPosition, LogicalSize, LogicalUnit, Manager, WebviewUrl, WebviewWindow,
+    AppHandle, LogicalPosition, LogicalSize, LogicalUnit, Manager, Url, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, WindowEvent, WindowSizeConstraints,
 };
 
 use crate::fit::Fit;
+use crate::scripts::{self, Scripts};
 use crate::store::Store;
 
 const MAIN: &str = "main";
-/// All the windows, except those of the log. Used in the configuration, so do not change
-/// the existing ones.
+/// All the windows, except those of the log and the scripts. Used in the configuration, so
+/// do not change the existing ones. They also have to be in `capabilities/default.json`.
 const WINDOWS: [&str; 24] = [
     MAIN,
     "preferences",
@@ -159,6 +161,31 @@ fn kind(label: &str) -> Option<&str> {
     }
 }
 
+/// The size and limits of a window, or `None` if it does not exist.
+fn default_params(app: &AppHandle, label: &str) -> Option<WindowParams> {
+    let scripts = app.state::<Scripts>();
+    if scripts.exists(label) {
+        // The window explains what is wrong with the manifest.
+        let size = scripts.get(label).map(|manifest| manifest.window);
+        return Some(
+            size.ok()
+                .and_then(|size| serde_json::from_value(size).ok())
+                .unwrap_or_default(),
+        );
+    }
+    kind(label).map(|kind| WindowParams::get(&app.state::<Store>(), kind))
+}
+
+fn title(app: &AppHandle, label: &str) -> String {
+    let manifest = app.state::<Scripts>().get(label);
+    manifest.map_or_else(|_| label.to_string(), |manifest| manifest.name)
+}
+
+/// Whether an address is that of the application, and not of an external page.
+fn is_application(url: &Url) -> bool {
+    url.scheme() == "tauri" || (cfg!(dev) && url.host_str() == Some("localhost"))
+}
+
 /// Opens a window, or focuses it if it is already open. The name can be `log` to open a
 /// new log window, or `log<N>` for a specific one.
 pub fn open(app: &AppHandle, name: &str) -> Result<()> {
@@ -168,7 +195,7 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
         name.to_string()
     };
 
-    let Some(kind) = kind(&label) else {
+    let Some(defaults) = default_params(app, &label) else {
         bail!("unknown window {name:?}");
     };
 
@@ -180,7 +207,6 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
     }
 
     let store = app.state::<Store>();
-    let defaults = WindowParams::get(&store, kind);
     let saved = WindowParams::get(&store, &label);
     let width = initial_width(&saved, &defaults);
     let height = saved
@@ -190,7 +216,7 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
         .min(defaults.max_height.unwrap_or(f64::MAX));
 
     let builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::default())
-        .title(&label)
+        .title(title(app, &label))
         // Shown once the page loads, to avoid a flash.
         .visible(false)
         .on_page_load(|window, payload| {
@@ -206,6 +232,15 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
     let builder = builder
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true);
+
+    let builder = if scripts::is_script(&label) {
+        builder
+            // They continue running while the window is hidden.
+            .background_throttling(BackgroundThrottlingPolicy::Disabled)
+            .on_navigation(is_application)
+    } else {
+        builder
+    };
 
     // Ignore the position if the display where the window was is not there any more.
     let builder = match (saved.x, saved.y) {
@@ -276,10 +311,11 @@ fn apply_constraints(window: &WebviewWindow) -> Result<()> {
         .get(window.label())
         .and_then(|state| state.fit.max());
     // They are applied when leaving the full screen.
-    if let (Some(_), Some(kind)) = (content, kind(window.label()))
-        && !fills_screen(window)
+    if let (Some(_), Some(defaults)) = (
+        content,
+        default_params(window.app_handle(), window.label()),
+    ) && !fills_screen(window)
     {
-        let defaults = WindowParams::get(&window.state::<Store>(), kind);
         window.set_size_constraints(defaults.constraints(content))?;
     }
     Ok(())
@@ -491,6 +527,22 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    #[test]
+    fn all_the_windows_have_permissions() {
+        let capability: serde_json::Value =
+            serde_json::from_str(include_str!("../capabilities/default.json")).unwrap();
+        let labels: Vec<String> = serde_json::from_value(capability["windows"].clone()).unwrap();
+        for name in WINDOWS.into_iter().chain(["log*"]) {
+            assert!(labels.iter().any(|label| label == name), "{name}");
+        }
+        // Those of the scripts have their own.
+        assert!(
+            labels
+                .iter()
+                .all(|label| label == "log*" || !label.contains(['*', '?', '[', '{']))
+        );
     }
 
     #[test]

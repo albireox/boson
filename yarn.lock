@@ -2050,6 +2050,12 @@ __metadata:
   languageName: node
   linkType: hard
 
+"boson-script@workspace:*, boson-script@workspace:packages/boson-script":
+  version: 0.0.0-use.local
+  resolution: "boson-script@workspace:packages/boson-script"
+  languageName: unknown
+  linkType: soft
+
 "boson@workspace:.":
   version: 0.0.0-use.local
   resolution: "boson@workspace:."
@@ -2069,6 +2075,7 @@ __metadata:
     "@types/react-dom": "npm:^19.3.0"
     "@types/react-highlight-words": "npm:^0.20.1"
     "@vitejs/plugin-react": "npm:^6.4.0"
+    boson-script: "workspace:*"
     emoji-mart: "npm:^5.6.0"
     fits-viewer: "workspace:*"
     lucide-react: "npm:^1.96.0"

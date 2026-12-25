@@ -1,0 +1,26 @@
+{
+  "name": "boson-script",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Interface for the external scripts of boson",
+  "author": {
+    "name": "José Sánchez-Gallego",
+    "email": "gallegoj@uw.edu"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/albireox/boson",
+    "directory": "packages/boson-script"
+  },
+  "license": "BSD-3-Clause",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts"
+    },
+    "./build": {
+      "types": "./build.d.ts",
+      "default": "./build.js"
+    }
+  }
+}
