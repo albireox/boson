@@ -63,6 +63,9 @@ const STATES: Record<ConnectionState, [string, StatusColor]> = {
   disconnected: ['Disconnected', 'error'],
 };
 
+/** Height of the contents with the icon. With less space only the name is shown. */
+const MIN_HEIGHT_ICON = 430;
+
 interface MainStatusProps {
   status: ConnectionStatus | null;
   onLogin: () => void;
@@ -90,7 +93,18 @@ export default function MainStatus(props: MainStatusProps) {
   return (
     <Stack spacing={2} sx={{ alignItems: 'center' }}>
       <Stack sx={{ alignItems: 'center' }}>
-        <img width={96} alt='' src={icon} draggable={false} />
+        <Box
+          component='img'
+          width={96}
+          alt=''
+          src={icon}
+          draggable={false}
+          sx={{
+            [`@container (max-height: ${MIN_HEIGHT_ICON}px)`]: {
+              display: 'none',
+            },
+          }}
+        />
         <Typography variant='h1' sx={{ mt: 1 }}>
           boson
         </Typography>

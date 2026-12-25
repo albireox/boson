@@ -101,6 +101,8 @@ export default function Main() {
               flexGrow: 1,
               minHeight: 0,
               overflow: 'auto',
+              // The icon is hidden if there is not enough height for it.
+              containerType: 'size',
               p: 3,
               // Leave space to scroll the buttons above the notice.
               pb: hasNotice ? 10 : 3,
