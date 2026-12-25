@@ -9,8 +9,17 @@ import { Box } from '@mui/material';
 import type { Keyword } from 'renderer/api';
 import { Field, Panel, Value } from 'renderer/components';
 import { useNow, useObservatory } from 'renderer/hooks';
-import { LONGITUDES, lmst, toShortHms, toSjd, toTai, toUtc } from './convert';
-import { getNetPosition, getPointing, NA } from './values';
+import {
+  getNetPosition,
+  getPointing,
+  LONGITUDES,
+  lmst,
+  NA,
+  toShortHms,
+  toSjd,
+  toTai,
+  toUtc,
+} from 'renderer/tcc';
 
 interface Props {
   keywords: Record<string, Keyword | undefined>;

@@ -38,6 +38,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `Main/`, `Log/`, `Hal/`, `Guider/`, etc. — One directory per window.
   - `Fps/layouts/` — The positions of the robots, fiducials, and GFAs at each observatory. Do not edit them: use `scripts/create-fps-layouts.mjs`.
   - `plc/` — The interlocks at APO, used by the interlocks, signals, and MCP windows. `logic.json` has the signals and their logic. Do not edit it: use `scripts/create-interlocks.mjs`. `evaluate.ts` calculates the state of the interlocks, in which a signal can also be unknown, and what prevents something.
+  - `tcc/` — The values of the keywords of the TCC, and the conversions of coordinates and times, used by the status and slew windows.
   - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
   - `keywords.ts` — Functions to read the values of the keywords.
   - `panZoom.ts` — The part that is visible of something that can be zoomed and moved with the mouse, with `hooks/usePanZoom.ts`. Used by the FPS and snapshots windows. The FITS images have their own in `fits-viewer`.
@@ -107,6 +108,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - `packages/fits-viewer` must work outside boson: it cannot import anything from `src`, or depend on React, MUI, or Tauri. It must also be small, so discuss it with the user before adding dependencies.
 - The windows that are only for one observatory use `ObservatoryWindow`, which says so in the other one, and are hidden from the side bar of the main window (`Main/Drawer.tsx`).
 - The MCP window only controls the lamps, the petals, and the acknowledgement of a restart. Do not add commands that move the axes, brakes, or counterweights, or that take the semaphore, unless the user asks for it.
+- The commands of the slew window are different at each observatory, because the TCC at LCO only accepts some of them, without the qualifiers of the one at APO. Check them against the parsers of the actors (`tccCmdParser.py` in tcc and `tccLCOCmdParser.py` in lcoTCC), and not STUI, which has some that they do not accept.
 - The log can receive many messages per second. Avoid work proportional to the number of replies each time that one arrives.
 
 ### Names in the front-end

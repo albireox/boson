@@ -117,6 +117,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .text("interlocks", "Interlocks")
         .text("mcp", "MCP")
         .text("mirrorstatus", "Mirror status")
+        .text("slew", "Slew and offset")
         .text("status", "Status")
         .build()?;
 
