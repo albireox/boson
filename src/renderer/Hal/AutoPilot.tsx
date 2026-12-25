@@ -12,12 +12,9 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  Paper,
-  Stack,
-  Switch,
   Typography,
 } from '@mui/material';
-import { Plane } from 'lucide-react';
+import { Plane, Square } from 'lucide-react';
 import React from 'react';
 import { StatusBadge } from 'renderer/components';
 import {
@@ -38,6 +35,7 @@ import {
 import CountNotice from './CountNotice';
 import { Field, Option } from './Fields';
 import PauseResumeButton from './PauseResumeButton';
+import Section from './Section';
 import { getStagesResult } from './stages';
 
 /**
@@ -127,16 +125,33 @@ export default function AutoPilot({ macro }: { macro: string }) {
   };
 
   return (
-    <Paper
-      component='section'
-      aria-label='Auto pilot'
-      variant='outlined'
-      sx={{ flexShrink: 0, px: 2, py: 1.5 }}
-    >
-      <Stack spacing={1.25}>
-        <Stack direction='row' spacing={1} sx={{ alignItems: 'center' }}>
-          <Plane size={17} strokeWidth={1.75} />
-          <Typography variant='h6'>Auto pilot</Typography>
+    <Section
+      title='Auto pilot'
+      highlighted={isRunning}
+      controls={
+        <>
+          {/* Another user may have started it with a different value. */}
+          {!isRunning && (
+            <Field
+              label='Preload'
+              unit='s'
+              value={preload}
+              onChange={setPreload}
+              width={122}
+            />
+          )}
+          <Field
+            label='Count'
+            type='number'
+            value={count}
+            onChange={changeCount}
+            width={104}
+          />
+          <Option
+            label='Hartmann'
+            checked={hartmann}
+            onChange={changeHartmann}
+          />
           {failed ? (
             <StatusBadge text='Failed' color='error' />
           ) : cancelled ? (
@@ -144,55 +159,31 @@ export default function AutoPilot({ macro }: { macro: string }) {
           ) : (
             isRunning && <StatusBadge text='Running' color='success' />
           )}
-          <Stack
-            direction='row'
-            spacing={1}
-            sx={{ flexGrow: 1, justifyContent: 'flex-end' }}
+        </>
+      }
+      actions={
+        <>
+          {isRunning && <PauseResumeButton macro='auto' />}
+          <Button
+            variant={isRunning ? 'outlined' : 'contained'}
+            color={isRunning ? 'error' : 'primary'}
+            startIcon={isRunning ? <Square size={14} /> : <Plane size={15} />}
+            onClick={toggle}
           >
-            {isRunning && <PauseResumeButton macro='auto' />}
-          </Stack>
-          <Switch
-            checked={isRunning}
-            onChange={toggle}
-            slotProps={{ input: { 'aria-label': 'Run the auto pilot' } }}
-          />
-        </Stack>
-        <Stack
-          direction='row'
-          useFlexGap
-          spacing={1.5}
-          sx={{ flexWrap: 'wrap', alignItems: 'flex-end' }}
+            {isRunning ? 'Stop' : 'Start'}
+          </Button>
+        </>
+      }
+    >
+      {message && (
+        <Typography
+          variant='body2'
+          color={failed ? 'error' : 'textSecondary'}
+          sx={{ maxHeight: 80, overflowY: 'auto', overflowWrap: 'anywhere' }}
         >
-          <Field
-            label='Preload (s)'
-            value={preload}
-            onChange={setPreload}
-            disabled={isRunning}
-            width={100}
-          />
-          <Field
-            label='Count'
-            type='number'
-            value={count}
-            onChange={changeCount}
-            width={70}
-          />
-          <Option
-            label='Hartmann'
-            checked={hartmann}
-            onChange={changeHartmann}
-          />
-        </Stack>
-        {message && (
-          <Typography
-            variant='body2'
-            color={failed ? 'error.main' : 'text.secondary'}
-            sx={{ maxHeight: 80, overflowY: 'auto', overflowWrap: 'anywhere' }}
-          >
-            {message}
-          </Typography>
-        )}
-      </Stack>
+          {message}
+        </Typography>
+      )}
       <CountNotice count={newCount} onClose={() => setNewCount(null)} />
       <Dialog open={asksStop} onClose={() => setAsksStop(false)}>
         <DialogTitle data-tauri-drag-region='deep'>
@@ -211,6 +202,6 @@ export default function AutoPilot({ macro }: { macro: string }) {
           </Button>
         </DialogActions>
       </Dialog>
-    </Paper>
+    </Section>
   );
 }

@@ -12,13 +12,20 @@ export function createEmptySelection(autoMode: boolean) {
   return autoMode ? ['auto'] : [];
 }
 
-/** The selection after the menu reports the new value, with the last one at the end. */
+/** The selection after the user changes it, with what they clicked last at the end. */
 export function getNextSelection(selected: string[], autoMode: boolean) {
   const last = selected.at(-1);
   if (last === undefined) return createEmptySelection(autoMode);
   if (last === 'auto') return ['auto'];
   if (last === 'all') return [];
   return selected.filter((value) => value !== 'auto' && value !== 'all');
+}
+
+/** The stages after clicking on a stage, which adds or removes it. */
+export function toggleStage(selected: string[], stage: string) {
+  return selected.includes(stage)
+    ? selected.filter((name) => name !== stage)
+    : [...selected, stage];
 }
 
 /** The stages of the macro among those that HAL is running. */
@@ -55,16 +62,17 @@ export interface Step {
   active: boolean;
   completed: boolean;
   failed: boolean;
+  /** HAL has reported the stages that it runs, and this is not one of them. */
+  skipped: boolean;
+  /** Whether the user can choose to run it. */
+  selectable: boolean;
 }
 
 function capitalise(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
 }
 
-/**
- * The steps to show for a macro. All of them if HAL has not reported their status, and
- * otherwise only those that it reports.
- */
+/** The steps of a macro, with the status that HAL has reported. */
 export function getSteps(
   macro: MacroName,
   status: ReadonlyMap<string, string>
@@ -91,24 +99,22 @@ export function getSteps(
     }
   );
 
-  const shown = trimmed.size
-    ? all.filter(({ name }) => trimmed.has(name))
-    : all;
-  const indices = [...new Set(shown.map(({ index }) => index))];
   // Only the first cancelled stage is marked.
-  const cancelled = shown.find(
+  const cancelled = all.find(
     ({ name }) => trimmed.get(name) === 'cancelled'
   )?.name;
 
-  return shown.map(({ name, index }) => {
+  return all.map(({ name, index }) => {
     const value = trimmed.get(name);
     return {
       name,
       label: descriptions[name] ?? capitalise(name),
-      position: indices.indexOf(index),
+      position: index,
       active: value === 'active',
       completed: value === 'finished',
       failed: value === 'failed' || name === cancelled,
+      skipped: trimmed.size > 0 && !trimmed.has(name),
+      selectable: stages.includes(name),
     };
   });
 }

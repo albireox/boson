@@ -40,6 +40,10 @@
   - BOSS: the temperatures, pressures, and humidity of the spectrograph, and which ones are out of range.
   - BOSS monitor: the last values, and the times in UTC.
   - Alerts: the severity, when they started, and who acknowledged or disabled them. A button asks for the current alerts.
+- [#54](https://github.com/albireox/boson/pull/54): The HAL window is more compact:
+  - Buttons to load a design, to preload the next one, and to start or stop the auto pilot, which is highlighted while it is running.
+  - The stages of the macros are buttons that select which ones to run and show their state, including those that are skipped.
+  - The button to stop the exposures is at the top, and is always visible.
 
 ### 🔧 Fixed
 

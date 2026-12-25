@@ -89,11 +89,11 @@
       "maxHeight": 1120
     },
     "HAL": {
-      "width": 740,
-      "height": 800,
+      "width": 780,
+      "height": 700,
       "minWidth": 740,
-      "minHeight": 600,
-      "maxWidth": 800
+      "minHeight": 400,
+      "maxWidth": 860
     },
     "alerts": {
       "width": 720,

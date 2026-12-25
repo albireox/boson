@@ -40,7 +40,7 @@ export default function ExposureProgress(props: ExposureProgressProps) {
       <Box sx={{ flexGrow: 1 }}>
         <LinearProgress
           aria-label={`${label} exposure`}
-          variant={running ? 'determinate' : 'indeterminate'}
+          variant={state.current > 0 ? 'determinate' : 'indeterminate'}
           value={getProgress(left, state.total)}
         />
       </Box>

@@ -5,20 +5,15 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import {
-  Box,
-  Chip,
-  CircularProgress,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
-import { RefreshCw } from 'lucide-react';
+import { Button, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { ListPlus } from 'lucide-react';
 import React from 'react';
-import { HeaderIconButton } from 'renderer/components';
+import { StatusBadge } from 'renderer/components';
 import { useFeedback, useIsExposing, useKeyword } from 'renderer/hooks';
 import { getString } from 'renderer/keywords';
 import { getLoadDesignCommand } from './commands';
+import PreloadedDesign from './PreloadedDesign';
+import Section from './Section';
 
 export default function DesignPanel() {
   const configuration = useKeyword('jaeger.configuration_loaded');
@@ -35,16 +30,16 @@ export default function DesignPanel() {
   const editing = draft !== null && draft.id === configuration?.id;
   const value = editing ? draft.text : (designId ?? '');
 
-  const [loading, setLoading] = React.useState(false);
+  const [running, setRunning] = React.useState<'load' | 'preload' | null>(null);
   const [failed, setFailed] = React.useState(false);
   const exposing = useIsExposing();
   const { confirm, send, showError } = useFeedback();
 
-  const run = async (command: string) => {
-    setLoading(true);
+  const run = async (name: 'load' | 'preload', command: string) => {
+    setRunning(name);
     setFailed(false);
     setFailed(!(await send(command)));
-    setLoading(false);
+    setRunning(null);
   };
 
   const load = async () => {
@@ -61,7 +56,7 @@ export default function DesignPanel() {
       });
       if (!accepted) return;
     }
-    await run(command);
+    await run('load', command);
   };
 
   const color = failed
@@ -71,45 +66,70 @@ export default function DesignPanel() {
       : 'text.primary';
 
   return (
-    <Stack
-      direction='row'
-      spacing={2}
-      sx={{ alignItems: 'flex-end', flexShrink: 0 }}
+    <Section
+      title='Design'
+      controls={
+        <>
+          <Stack
+            direction='row'
+            spacing={1}
+            onBlur={({ currentTarget, target, relatedTarget }) => {
+              // Not when going to the button, or to another window.
+              if (currentTarget.contains(relatedTarget)) return;
+              if (document.activeElement === target) return;
+              setDraft(null);
+            }}
+          >
+            <TextField
+              value={value}
+              placeholder='-'
+              onChange={(event) =>
+                setDraft({ id: configuration?.id, text: event.target.value })
+              }
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !running) void load();
+              }}
+              slotProps={{
+                htmlInput: { 'aria-label': 'Design', inputMode: 'numeric' },
+              }}
+              sx={{ width: 90, '& input': { color } }}
+            />
+            <Button
+              variant={editing ? 'contained' : 'outlined'}
+              disabled={running !== null || value.trim() === ''}
+              loading={running === 'load'}
+              // Keep the focus in the input, which otherwise would lose what was typed.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => void load()}
+            >
+              Load
+            </Button>
+          </Stack>
+          <Typography variant='caption' color='textSecondary'>
+            Config. {configurationId ?? '-'} · Field {fieldId ?? '-'}
+          </Typography>
+          {cloned && <StatusBadge text='Cloned' color='warning' />}
+        </>
+      }
+      actions={
+        <Tooltip title='Preload the next design in the queue'>
+          <span>
+            <Button
+              startIcon={<ListPlus size={16} />}
+              disabled={running !== null}
+              loading={running === 'preload'}
+              loadingPosition='start'
+              onClick={() =>
+                void run('preload', 'jaeger configuration preload')
+              }
+            >
+              Preload next
+            </Button>
+          </span>
+        </Tooltip>
+      }
     >
-      <TextField
-        label='Design'
-        value={value}
-        placeholder='—'
-        onChange={(event) =>
-          setDraft({ id: configuration?.id, text: event.target.value })
-        }
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && !loading) void load();
-        }}
-        onBlur={() => setDraft(null)}
-        slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-        sx={{ width: 130, '& input': { color } }}
-      />
-      <Stack sx={{ flexGrow: 1, minWidth: 0 }}>
-        <Typography variant='caption' color='textSecondary'>
-          Configuration {configurationId ?? '—'}
-        </Typography>
-        <Typography variant='caption' color='textSecondary'>
-          Field {fieldId ?? '—'}
-        </Typography>
-      </Stack>
-      {cloned && <Chip label='Cloned' color='warning' />}
-      <Box sx={{ display: 'flex', justifyContent: 'center', width: 32 }}>
-        {loading ? (
-          <CircularProgress size={20} color='inherit' />
-        ) : (
-          <HeaderIconButton
-            Icon={RefreshCw}
-            label='Preload from queue'
-            onClick={() => void run('jaeger configuration preload')}
-          />
-        )}
-      </Box>
-    </Stack>
+      <PreloadedDesign />
+    </Section>
   );
 }

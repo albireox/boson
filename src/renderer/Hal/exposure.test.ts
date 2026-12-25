@@ -53,8 +53,8 @@ describe('estimateExposure', () => {
         'APO'
       )
     ).toEqual({ apogee: 'APOGEE: ~975 s (2 A)' });
-    expect(estimateExposure({ ...OPTIONS, stages: ['auto'] }, 'APO').boss).toBe(
-      'BOSS: ??? s (auto)'
+    expect(estimateExposure({ ...OPTIONS, stages: ['auto'] }, 'APO')).toEqual(
+      {}
     );
     expect(estimateExposure({ ...OPTIONS, bossTime: 'x' }, 'APO').boss).toBe(
       'BOSS: ~? s (2x?)'

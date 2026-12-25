@@ -15,9 +15,8 @@ export function estimateExposure(options: ExposeOptions, observatory: string) {
   const { stages, pairs } = options;
   const result: { boss?: string; apogee?: string } = {};
 
-  if (stages.includes('auto')) {
-    return { boss: 'BOSS: ??? s (auto)', apogee: 'APOGEE: ??? s (auto)' };
-  }
+  // HAL decides the cameras and exposure times.
+  if (stages.includes('auto')) return result;
 
   const overhead = observatory === 'APO' ? 80 : 40;
   const readout = observatory === 'APO' ? 67 : 35;

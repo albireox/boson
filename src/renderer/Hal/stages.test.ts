@@ -12,6 +12,7 @@ import {
   getNextSelection,
   getRunningStages,
   syncSelection,
+  toggleStage,
 } from './stages';
 
 describe('nextSelection', () => {
@@ -30,6 +31,18 @@ describe('nextSelection', () => {
   });
 });
 
+describe('toggleStage', () => {
+  it('adds and removes stages', () => {
+    const toggle = (selected: string[], stage: string) =>
+      getNextSelection(toggleStage(selected, stage), true);
+    expect(toggle(['auto'], 'slew')).toEqual(['slew']);
+    expect(toggle([], 'slew')).toEqual(['slew']);
+    expect(toggle(['slew'], 'fvc')).toEqual(['slew', 'fvc']);
+    expect(toggle(['slew', 'fvc'], 'slew')).toEqual(['fvc']);
+    expect(toggle(['fvc'], 'fvc')).toEqual(['auto']);
+  });
+});
+
 describe('getSteps', () => {
   it('shows all of them, with concurrent stages in the same position', () => {
     const steps = getSteps('expose', new Map());
@@ -41,7 +54,7 @@ describe('getSteps', () => {
     ]);
   });
 
-  it('only shows the stages reported', () => {
+  it('marks the stages that are not reported', () => {
     const steps = getSteps(
       'goto_field',
       new Map([
@@ -50,13 +63,17 @@ describe('getSteps', () => {
         ['guide', 'waiting'],
       ])
     );
-    expect(steps.map((step) => [step.name, step.position])).toEqual([
+    expect(steps).toHaveLength(12);
+    const reported = steps.filter((step) => !step.skipped);
+    expect(reported.map((step) => [step.name, step.position])).toEqual([
       ['prepare', 0],
       ['reconfigure', 1],
-      ['guide', 2],
+      ['guide', 8],
     ]);
-    expect(steps[0].completed).toBe(true);
-    expect(steps[1].active).toBe(true);
+    expect(reported[0].completed).toBe(true);
+    expect(reported[0].selectable).toBe(false);
+    expect(reported[1].active).toBe(true);
+    expect(reported[1].selectable).toBe(true);
   });
 
   it('marks failures and only the first cancelled stage', () => {
@@ -68,7 +85,13 @@ describe('getSteps', () => {
         ['cleanup', 'failed'],
       ])
     );
-    expect(steps.map((step) => step.failed)).toEqual([true, false, true]);
+    expect(steps.map((step) => step.failed)).toEqual([
+      false,
+      true,
+      false,
+      false,
+      true,
+    ]);
   });
 });
 

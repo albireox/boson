@@ -5,12 +5,11 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Button, Stack, Typography } from '@mui/material';
+import { Stack, Typography } from '@mui/material';
 import React from 'react';
 import { type Keyword } from 'renderer/api';
 import { CommandButton } from 'renderer/components';
 import {
-  useCommand,
   useFeedback,
   useIsMacroRunning,
   useKeywordListener,
@@ -23,25 +22,12 @@ import CountNotice from './CountNotice';
 import { estimateExposure, getExposureState } from './exposure';
 import ExposureProgress from './ExposureProgress';
 import { Field, Option } from './Fields';
-import MacroSection from './MacroSection';
-import MacroStepper from './MacroStepper';
 import { EXPOSE_DEFAULTS } from './macros';
 import PauseResumeButton from './PauseResumeButton';
-import StageSelect from './StageSelect';
+import Section from './Section';
+import StageButtons from './StageButtons';
+import StageMode from './StageMode';
 import useStageSelection from './useStageSelection';
-
-function StopExposures() {
-  const { state, onClick } = useCommand({
-    command: 'hal abort-exposures',
-    requireConfirmation: true,
-  });
-
-  return (
-    <Button color='error' aria-busy={state === 'running'} onClick={onClick}>
-      Stop exposures
-    </Button>
-  );
-}
 
 /** The stages of the expose macro that HAL is running. Empty if not known. */
 function useActorStages() {
@@ -109,64 +95,48 @@ export default function Expose({ locked }: { locked: boolean }) {
     );
   };
 
+  const hasBoss = stages.length === 0 || stages.includes('expose_boss');
+  const hasApogee = stages.includes('expose_apogee');
+
   return (
-    <MacroSection
+    <Section
       title='Expose'
       color='info'
       locked={locked}
-      unlockedActions={<StopExposures />}
-      actions={
+      controls={
         <>
-          {isRunning && <PauseResumeButton macro='expose' />}
-          <CommandButton
-            command={getExposeCommand(options)}
-            abortCommand='hal expose --stop'
-            isRunning={isRunning}
-          >
-            Run
-          </CommandButton>
-        </>
-      }
-    >
-      <Stack spacing={1.25}>
-        <Stack
-          direction='row'
-          useFlexGap
-          spacing={1.5}
-          sx={{ flexWrap: 'wrap', alignItems: 'flex-end' }}
-        >
-          <StageSelect
-            macro='expose'
+          <StageMode
             selected={stages}
             onChange={selection.select}
             autoMode
             disabled={isRunning}
           />
-          {(stages.length === 0 || stages.includes('expose_boss')) && (
+          {hasBoss && (
             <Field
-              label='BOSS exp (s)'
+              label='BOSS'
+              unit='s'
               value={bossTime}
               onChange={setBossTime}
               disabled={isRunning}
-              width={110}
+              width={114}
             />
           )}
-          {!stages.includes('expose_boss') &&
-            stages.includes('expose_apogee') && (
-              <Field
-                label='AP reads'
-                type='number'
-                value={apogeeReads}
-                onChange={setApogeeReads}
-                disabled={isRunning}
-              />
-            )}
+          {!hasBoss && hasApogee && (
+            <Field
+              label='Reads'
+              type='number'
+              value={apogeeReads}
+              onChange={setApogeeReads}
+              disabled={isRunning}
+              width={114}
+            />
+          )}
           <Field
             label='Count'
             type='number'
             value={count}
             onChange={changeCount}
-            width={70}
+            width={104}
           />
           <Option
             label='Pairs'
@@ -174,36 +144,59 @@ export default function Expose({ locked }: { locked: boolean }) {
             onChange={setPairs}
             disabled={isRunning}
           />
-        </Stack>
-        {isRunning ? (
-          <Stack spacing={0.5}>
-            {progress('BOSS', 'boss', keywords['hal.exposure_state_boss'])}
-            {progress(
-              'APOGEE',
-              'apogee',
-              keywords['hal.exposure_state_apogee']
-            )}
-          </Stack>
-        ) : (
-          <Stack
-            direction='row'
-            useFlexGap
-            spacing={3}
-            sx={{ flexWrap: 'wrap', justifyContent: 'center' }}
+        </>
+      }
+      actions={
+        <>
+          {isRunning && <PauseResumeButton macro='expose' />}
+          <CommandButton
+            command={getExposeCommand(options)}
+            abortCommand='hal expose --stop'
+            isRunning={isRunning}
+            runningText='Stop'
           >
-            {[estimate.boss, estimate.apogee].map(
+            Run
+          </CommandButton>
+        </>
+      }
+    >
+      <Stack direction='row' spacing={2} sx={{ alignItems: 'center' }}>
+        <StageButtons
+          macro='expose'
+          selected={stages}
+          onChange={selection.select}
+          disabled={isRunning || locked}
+        />
+        <Stack spacing={0.5} sx={{ width: '50%', flexShrink: 0 }}>
+          {isRunning ? (
+            <>
+              {progress('BOSS', 'boss', keywords['hal.exposure_state_boss'])}
+              {progress(
+                'APOGEE',
+                'apogee',
+                keywords['hal.exposure_state_apogee']
+              )}
+            </>
+          ) : (
+            (stages.includes('auto')
+              ? ['HAL sets the exposure times']
+              : [estimate.boss, estimate.apogee]
+            ).map(
               (text) =>
                 text && (
-                  <Typography key={text} variant='caption'>
+                  <Typography
+                    key={text}
+                    variant='caption'
+                    color='textSecondary'
+                  >
                     {text}
                   </Typography>
                 )
-            )}
-          </Stack>
-        )}
-        <MacroStepper macro='expose' />
+            )
+          )}
+        </Stack>
       </Stack>
       <CountNotice count={newCount} onClose={() => setNewCount(null)} />
-    </MacroSection>
+    </Section>
   );
 }
