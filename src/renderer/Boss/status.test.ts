@@ -20,8 +20,8 @@ describe('BOSS status', () => {
       'Open',
       'Closed',
       'Error',
-      '?',
-      '?',
+      'Unknown',
+      'Unknown',
     ]);
   });
 
@@ -37,7 +37,7 @@ describe('BOSS status', () => {
       severity: 'error',
     });
     expect(getHartmannState(1).severity).toBe('warning');
-    expect(getHartmannState('x').label).toBe('?');
+    expect(getHartmannState('x').label).toBe('Unknown');
   });
 
   it('describes the motors', () => {
@@ -65,6 +65,6 @@ describe('BOSS status', () => {
       counting: false,
     });
     expect(getExposureProgress(['IDLE', 0, 0], 0).timed).toBe(false);
-    expect(getExposureProgress(undefined, 0).label).toBe('?');
+    expect(getExposureProgress(undefined, 0).label).toBe('Unknown');
   });
 });

@@ -155,7 +155,7 @@ interface Text {
   severity: Severity;
 }
 
-const NOT_KNOWN: Text = { text: '?', severity: 'normal' };
+const NOT_KNOWN: Text = { text: 'Unknown', severity: 'normal' };
 
 export function getInstrument(
   number: Keyword | undefined,

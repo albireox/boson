@@ -35,9 +35,9 @@ export default function FpiShutter(props: {
               getVerbMessages(isOpen !== true ? 'open' : 'close')
             )
           }
-          sx={{ minWidth: 72, color: getValueColor(isOpen !== null) }}
+          sx={{ minWidth: 76, color: getValueColor(isOpen !== null) }}
         >
-          {isOpen === null ? '?' : isOpen ? 'Open' : 'Closed'}
+          {isOpen === null ? 'Unknown' : isOpen ? 'Open' : 'Closed'}
         </Button>
       </Row>
     </Box>

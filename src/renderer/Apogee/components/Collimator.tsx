@@ -55,6 +55,7 @@ function Axis({ config, value, current, onMessage }: AxisProps) {
   const { axis, label, units, decimals, increments } = config;
   const [increment, setIncrement] = React.useState<string>(config.increment);
   const { isRunning, run } = useDeviceCommand(onMessage);
+  const number = toNumber(value);
 
   const move = (sign: -1 | 1) =>
     void run(getCollimatorMoveCommand(axis, sign, increment), {
@@ -67,7 +68,7 @@ function Axis({ config, value, current, onMessage }: AxisProps) {
     <Row label={label}>
       <Box sx={{ width: 76, textAlign: 'right' }}>
         <Value current={current}>
-          {toNumber(value)?.toFixed(decimals) ?? '?'} {units}
+          {number === null ? '?' : `${number.toFixed(decimals)} ${units}`}
         </Value>
       </Box>
       <Box sx={{ display: 'flex', gap: 0.5 }}>

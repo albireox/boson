@@ -69,7 +69,7 @@ describe('status', () => {
       severity: 'warning',
     });
     expect(getCalBoxSummary([true], [true], names, [false]).text).toBe(
-      'Open; Sources ???'
+      'Open; Sources unknown'
     );
     expect(getCalBoxSummary([false], [], [], []).severity).toBe('error');
     expect(getCalBoxSummary(undefined, [], [], []).severity).toBe('warning');

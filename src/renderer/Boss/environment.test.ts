@@ -45,7 +45,7 @@ describe('BOSS environment', () => {
       { text: '-100.0', severity: 'normal' },
     ]);
     expect(readings[3].values).toMatchObject([
-      { text: '-', severity: 'normal' },
+      { text: '?', severity: 'normal' },
       { text: '-4.12', severity: 'warning' },
     ]);
   });

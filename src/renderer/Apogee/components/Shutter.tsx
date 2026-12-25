@@ -79,11 +79,11 @@ export default function Shutter(props: {
               )
             }
             sx={{
-              minWidth: 72,
+              minWidth: 76,
               color: getValueColor(isCurrent(limits) && reportedOpen !== null),
             }}
           >
-            {isOpen === null ? '?' : isOpen ? 'Open' : 'Closed'}
+            {isOpen === null ? 'Unknown' : isOpen ? 'Open' : 'Closed'}
           </Button>
         </Row>
       )}

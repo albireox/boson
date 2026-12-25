@@ -68,6 +68,7 @@
 - A button in the FPS window to go back to all the positioners when one is selected.
 - The tables in the _Signals_ and _Fiducials_ windows have the same style as the others.
 - The windows in the _Tools_, _TCC_, _Instruments_, and _Scripts_ menus are in alphabetical order, and those that are only for APO are hidden at LCO.
+- The missing values are the same in all the windows: `?` if the value is not known, `-` if there is none, and _Unknown_ for the states.
 
 ### 🔧 Fixed
 

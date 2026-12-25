@@ -33,7 +33,7 @@ import { getSeverityColor, getSeverityLabel } from './severity';
 
 /** The UTC time, or the date if it is not today. */
 function formatTime(timestamp: number) {
-  if (!timestamp) return '-';
+  if (!timestamp) return '?';
   const [day, time] = new Date(timestamp).toISOString().split('T');
   const isToday = new Date().toISOString().startsWith(day);
   return isToday ? time.slice(0, 8) : `${day.slice(5)} ${time.slice(0, 5)}`;

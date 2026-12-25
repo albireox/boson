@@ -141,12 +141,12 @@ export default function MainStatus(props: MainStatusProps) {
           <Detail label='Status'>
             <StatusBadge text={stateText} color={stateColor} />
           </Detail>
-          <Detail label='User'>{hasDetails ? status.user : 'N/A'}</Detail>
+          <Detail label='User'>{hasDetails ? status.user : '-'}</Detail>
           <Detail label='Observatory'>
-            {hasDetails ? status.observatory : 'N/A'}
+            {hasDetails ? status.observatory : '-'}
           </Detail>
           <Detail label='Host'>
-            {hasDetails ? `${status.host}:${status.port}` : 'N/A'}
+            {hasDetails ? `${status.host}:${status.port}` : '-'}
           </Detail>
           <Detail label='Elapsed'>
             <ElapsedTime since={status?.connectedAt ?? null} />

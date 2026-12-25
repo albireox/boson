@@ -14,7 +14,7 @@ export interface State {
   severity: Severity;
 }
 
-const UNKNOWN: State = { label: '?', severity: 'warning' };
+const UNKNOWN: State = { label: 'Unknown', severity: 'warning' };
 
 const SHUTTER: Record<string, State> = {
   '1': { label: 'Open', severity: 'normal' },
@@ -23,7 +23,7 @@ const SHUTTER: Record<string, State> = {
 };
 
 export function getShutterState(value: unknown): State {
-  if (value == null) return { label: '?', severity: 'normal' };
+  if (value == null) return { label: 'Unknown', severity: 'normal' };
   return SHUTTER[String(Number(value))] ?? UNKNOWN;
 }
 
@@ -43,7 +43,7 @@ const BOTH_DOORS: Record<string, string> = {
 
 /** `boss.screenStatus` has two bits for each door. */
 export function getHartmannState(value: unknown): State {
-  if (value == null) return { label: '?', severity: 'normal' };
+  if (value == null) return { label: 'Unknown', severity: 'normal' };
   const number = Number(value);
   if (!Number.isFinite(number)) return UNKNOWN;
 
@@ -107,7 +107,7 @@ export function getExposureProgress(
   const timed = name !== null && totalTime > 0;
 
   return {
-    label: name ? name.charAt(0) + name.slice(1).toLowerCase() : '?',
+    label: name ? name.charAt(0) + name.slice(1).toLowerCase() : 'Unknown',
     paused,
     timed,
     counting: timed && !paused && current < totalTime,

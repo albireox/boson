@@ -14,11 +14,11 @@ import {
   getPointing,
   LONGITUDES,
   lmst,
-  NA,
   toShortHms,
   toSjd,
   toTai,
   toUtc,
+  hasValue,
 } from 'renderer/tcc';
 
 interface Props {
@@ -41,7 +41,7 @@ function Item({ label, value, unit, current }: ItemProps) {
     <Field label={label}>
       <Value current={current}>
         {value}
-        {unit && value !== NA && (
+        {unit && hasValue(value) && (
           <Box component='span' sx={{ color: 'text.secondary' }}>
             {` ${unit}`}
           </Box>

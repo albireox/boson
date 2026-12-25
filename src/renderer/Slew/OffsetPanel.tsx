@@ -92,7 +92,7 @@ export default function OffsetPanel({ labels }: OffsetPanelProps) {
     ]
   );
   const format = (value: number | undefined) =>
-    value === undefined ? '-' : `${value.toFixed(2)}${unit}`;
+    value === undefined ? '?' : `${value.toFixed(2)}${unit}`;
 
   const before = async () => {
     if (!command) return null;

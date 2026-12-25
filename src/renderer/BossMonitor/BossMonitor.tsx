@@ -65,7 +65,7 @@ interface ChartProps {
 function Chart(props: ChartProps) {
   const { title, unit, decimals, times, clearedAt, series, grow } = props;
   const format = (value: number | null | undefined) =>
-    value == null ? '-' : value.toFixed(decimals);
+    value == null ? '?' : value.toFixed(decimals);
 
   const [min, max] = getRange(
     props.range,
@@ -117,7 +117,8 @@ function Chart(props: ChartProps) {
                 {label}
               </Typography>
               <Value current={current}>
-                {format(value)} {unit}
+                {format(value)}
+                {value !== undefined && ` ${unit}`}
               </Value>
               <Typography variant='caption' color='textSecondary'>
                 ({reference.label} {format(reference.value)})

@@ -74,8 +74,8 @@ describe('telemetry', () => {
     };
     expect(getTelemetry(values).summary).toBe('OK');
     expect(getTelemetry({ ...values, 'apogee.ln2Alarm': [] }).summary).toBe(
-      '?'
+      'Unknown'
     );
-    expect(getTelemetry({}).summary).toBe('?');
+    expect(getTelemetry({}).summary).toBe('Unknown');
   });
 });

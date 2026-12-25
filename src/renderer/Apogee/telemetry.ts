@@ -83,7 +83,7 @@ export function getTelemetry(
     {
       sensor: 'Alt vacuum',
       current: formatSignificant(first('apogee.vacuumAlt')),
-      threshold: '',
+      threshold: '-',
       units: 'Torr',
       severity: 'normal',
       keywords: ['apogee.vacuumAlt'],
@@ -98,8 +98,8 @@ export function getTelemetry(
     },
     {
       sensor: 'Array power',
-      current: power === null ? '?' : power ? 'On' : 'Off',
-      threshold: '',
+      current: power === null ? 'Unknown' : power ? 'On' : 'Off',
+      threshold: '-',
       units: '',
       severity: power === false ? 'warning' : 'normal',
       keywords: ['apogee.arrayPower'],
@@ -150,7 +150,7 @@ export function getTelemetry(
         ? 'Warning'
         : known
           ? 'OK'
-          : '?';
+          : 'Unknown';
 
   return { rows, severity, summary, consistent };
 }

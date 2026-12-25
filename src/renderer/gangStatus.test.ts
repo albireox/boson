@@ -15,5 +15,5 @@ it('describes the gang connector', () => {
   });
   expect(getGang({ values: [17] }).severity).toBe('warning');
   expect(getGang({ values: [99] }).text).toBe('Unknown (99)');
-  expect(getGang(undefined).text).toBe('?');
+  expect(getGang(undefined).text).toBe('Unknown');
 });

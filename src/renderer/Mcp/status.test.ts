@@ -118,7 +118,7 @@ describe('other devices', () => {
     expect(get(true, false)).toBe('Touched, CW');
     expect(get(true, true)).toBe('Touched, CW and CCW');
     expect(get(undefined, true)).toBe('Touched, CCW');
-    expect(get(undefined, false)).toBe('?');
+    expect(get(undefined, false)).toBe('Unknown');
   });
 
   it('describes the counterweights', () => {
@@ -135,9 +135,9 @@ describe('other devices', () => {
   it('knows if the MCP is running', () => {
     expect(getAlive(keyword(1), 61_000, true).text).toBe('Running');
     expect(getAlive(keyword(1), 200_000, true).severity).toBe('error');
-    expect(getAlive(keyword(1), 61_000, false).text).toBe('?');
+    expect(getAlive(keyword(1), 61_000, false).text).toBe('Unknown');
     expect(getAlive({ ...keyword(1), isCopy: true }, 61_000, true).text).toBe(
-      '?'
+      'Unknown'
     );
   });
 });

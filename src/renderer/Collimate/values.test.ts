@@ -36,7 +36,7 @@ describe('axes', () => {
 
   it('truncates the positions', () => {
     expect(getAxes(keyword([121.12345, null, 3]), undefined)).toMatchObject([
-      { position: '121.12', state: '?' },
+      { position: '121.12', state: 'Unknown' },
       { position: '?' },
       { position: '3' },
     ]);

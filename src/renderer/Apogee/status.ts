@@ -27,7 +27,7 @@ export const NUMBER_OF_LEDS = 4;
 export const ALL_LEDS_ON = (1 << NUMBER_OF_LEDS) - 1;
 
 export function getExposureText(state: Values) {
-  if (state?.[0] == null) return '?';
+  if (state?.[0] == null) return 'Unknown';
   return `${toText(state[0])} ${toText(state[1])} ${toText(state[3])}`.trim();
 }
 
@@ -104,7 +104,7 @@ function getColdShutterSummary(limits: Values): Summary {
   const closed = toBoolean(limits?.[1]);
 
   if (open === false && closed === false) {
-    return { text: '?', severity: 'warning' };
+    return { text: 'Unknown', severity: 'warning' };
   }
   if (open === false && closed === true) {
     return { text: 'Closed', severity: 'normal' };
@@ -115,7 +115,7 @@ function getColdShutterSummary(limits: Values): Summary {
   if (open === true && closed === true) {
     return { text: 'Bad', severity: 'error' };
   }
-  return { text: '?', severity: 'error' };
+  return { text: 'Unknown', severity: 'error' };
 }
 
 export function getLedMask(values: Values): number | null {
@@ -126,7 +126,7 @@ export function getLedMask(values: Values): number | null {
 }
 
 function getLedSummary(mask: number | null): Summary {
-  if (mask === null) return { text: 'LEDs ?', severity: 'warning' };
+  if (mask === null) return { text: 'LEDs unknown', severity: 'warning' };
   if (mask === 0) return { text: 'LEDs all off', severity: 'normal' };
   if (mask === ALL_LEDS_ON) {
     return { text: 'LEDs ALL ON', severity: 'warning' };
@@ -179,7 +179,7 @@ export function getSourceStates(
 
 function getSourcesSummary(names: readonly string[], status: Values): Summary {
   if (names.length !== (status?.length ?? 0)) {
-    return { text: 'Sources ???', severity: 'warning' };
+    return { text: 'Sources unknown', severity: 'warning' };
   }
 
   const states = getSourceStates(names, status);
@@ -187,7 +187,7 @@ function getSourcesSummary(names: readonly string[], status: Values): Summary {
   const unknown = names.filter((_, index) => states[index] === null);
   const parts = [
     ...(on.length > 0 ? [`${on.join(', ')} ON`] : []),
-    ...(unknown.length > 0 ? [`${unknown.join(', ')} ???`] : []),
+    ...(unknown.length > 0 ? [`${unknown.join(', ')} unknown`] : []),
   ];
 
   return parts.length === 0
@@ -212,7 +212,7 @@ export function getCalBoxSummary(
   const open = toBoolean(shutter?.[0]);
   const sources = getSourcesSummary(names, status);
   return {
-    text: `${open === null ? '?' : open ? 'Open' : 'Closed'}; ${sources.text}`,
+    text: `${open === null ? 'Unknown' : open ? 'Open' : 'Closed'}; ${sources.text}`,
     severity: getWorstSeverity(
       open === null ? 'warning' : 'normal',
       sources.severity

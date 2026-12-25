@@ -22,7 +22,7 @@ describe('values', () => {
   it('keeps the positions of missing values', () => {
     expect(formatValues(keyword([1.234, null, 3, 4, 5]), 5, 2)).toEqual([
       '1.23',
-      '',
+      '?',
       '3.00',
       '4.00',
       '5.00',
@@ -30,9 +30,9 @@ describe('values', () => {
     expect(formatValues(keyword([1.6, 2, 3, 4, 5]), 5, 0)[0]).toBe('2');
   });
 
-  it('is empty if the keyword is missing or incomplete', () => {
-    expect(formatValues(undefined, 2, 0)).toEqual(['', '']);
-    expect(formatValues(keyword([1]), 2, 0)).toEqual(['', '']);
+  it('is not known if the keyword is missing or incomplete', () => {
+    expect(formatValues(undefined, 2, 0)).toEqual(['?', '?']);
+    expect(formatValues(keyword([1]), 2, 0)).toEqual(['?', '?']);
   });
 });
 

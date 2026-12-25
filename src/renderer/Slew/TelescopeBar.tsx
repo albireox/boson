@@ -15,7 +15,7 @@ import {
   getNetPosition,
   getSlew,
   getSlewProgress,
-  NA,
+  hasValue,
 } from 'renderer/tcc';
 import { getTelescopeState } from './telescope';
 import { STOP_COMMAND } from './target';
@@ -46,7 +46,7 @@ function Item({ label, value, unit = '', current }: ItemProps) {
         {label}
       </Typography>
       <Value current={current} sx={{ whiteSpace: 'nowrap' }}>
-        {value === NA ? value : `${value}${unit}`}
+        {hasValue(value) ? `${value}${unit}` : value}
       </Value>
     </Stack>
   );

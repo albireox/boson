@@ -8,7 +8,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
 import {
-  NA,
+  NO_VALUE,
+  NOT_KNOWN,
   describeStatusWord,
   getAxes,
   getAxisOffsets,
@@ -44,7 +45,10 @@ describe('net position', () => {
   });
 
   it('accepts missing values', () => {
-    expect(getNetPosition({})).toMatchObject({ pos1: NA, name: NA });
+    expect(getNetPosition({})).toMatchObject({
+      pos1: NOT_KNOWN,
+      name: NOT_KNOWN,
+    });
     expect(getNetPosition(keywords({ ObjSys: [null] }))).toMatchObject({
       system: 'None',
       labels: ['', ''],
@@ -82,7 +86,7 @@ describe('offsets', () => {
   it('does not rotate without the angle', () => {
     expect(
       getOffsets(keywords({ ...values, ObjInstAng: [null] })).rotated
-    ).toEqual({ x: NA, y: NA });
+    ).toEqual({ x: NOT_KNOWN, y: NOT_KNOWN });
   });
 
   it('gets the positions of the boresight', () => {
@@ -98,7 +102,7 @@ describe('offsets', () => {
     expect(getAxisOffsets(offset['tcc.GuideOff'])).toEqual([
       '01:00:00.00',
       '02:00:00.00',
-      NA,
+      NOT_KNOWN,
     ]);
   });
 });
@@ -125,10 +129,10 @@ describe('axes', () => {
     expect(az).toMatchObject({ position: '121.0', target: '121.0' });
     expect(az.status.severity).toBe('error');
     expect(alt).toMatchObject({
-      position: NA,
-      target: '',
+      position: NOT_KNOWN,
+      target: NO_VALUE,
       stateSeverity: 'error',
-      status: { text: NA },
+      status: { text: 'Unknown' },
     });
   });
 
@@ -144,8 +148,10 @@ describe('axes', () => {
     expect(az.status).toEqual({ text: 'Not responding', severity: 'error' });
     expect(rot).toMatchObject({
       stateSeverity: 'normal',
-      errorCode: '',
-      status: { text: '' },
+      position: NO_VALUE,
+      target: NOT_KNOWN,
+      errorCode: NO_VALUE,
+      status: { text: NO_VALUE },
     });
   });
 });
@@ -153,9 +159,9 @@ describe('axes', () => {
 describe('pointing', () => {
   it('does not compute anything without the position', () => {
     expect(getPointing({}, 'APO')).toMatchObject({
-      hourAngle: NA,
-      airmass: NA,
-      zenithDistance: NA,
+      hourAngle: NOT_KNOWN,
+      airmass: NOT_KNOWN,
+      zenithDistance: NOT_KNOWN,
     });
   });
 
@@ -167,7 +173,7 @@ describe('pointing', () => {
     };
     expect(getPointing(values, 'APO').hourAngle).toMatch(/^-04:40:30/);
     expect(getPointing(values, 'LCO').hourAngle).toBe('-01:02:00');
-    expect(getPointing({}, 'LCO').hourAngle).toBe(NA);
+    expect(getPointing({}, 'LCO').hourAngle).toBe(NOT_KNOWN);
   });
 
   it('computes the values', () => {

@@ -21,7 +21,15 @@ import {
 } from './convert';
 
 /** For the values that are not known. */
-export const NA = '-';
+export const NOT_KNOWN = '?';
+/** For those that do not exist. */
+export const NO_VALUE = '-';
+const UNKNOWN_STATE = 'Unknown';
+
+/** Whether it is a real value, which can have units. */
+export function hasValue(text: string) {
+  return text !== NOT_KNOWN && text !== NO_VALUE;
+}
 
 type Keywords = Record<string, Keyword | undefined>;
 
@@ -75,7 +83,9 @@ function format(
   value: number | undefined,
   formatter: (value: number) => string
 ) {
-  return value === undefined || !Number.isFinite(value) ? NA : formatter(value);
+  return value === undefined || !Number.isFinite(value)
+    ? NOT_KNOWN
+    : formatter(value);
 }
 
 function getSystem(keywords: Keywords) {
@@ -86,7 +96,7 @@ function getSystem(keywords: Keywords) {
   const prefix = DATE_PREFIXES[name ?? ''];
   const equinox = prefix && date ? ` ${prefix}${date.toFixed(1)}` : '';
   return {
-    name: name === undefined ? NA : `${name}${equinox}`,
+    name: name === undefined ? NOT_KNOWN : `${name}${equinox}`,
     labels: SYSTEMS[name ?? 'Unknown'] ?? SYSTEMS.Unknown,
   };
 }
@@ -97,7 +107,7 @@ export function getNetPosition(keywords: Keywords) {
   const isRa = system.labels[0] === 'RA';
 
   return {
-    name: getString(keywords['tcc.ObjName']) ?? NA,
+    name: getString(keywords['tcc.ObjName']) ?? NOT_KNOWN,
     system: system.name,
     labels: system.labels,
     pos1: format(getNumber(position, 0), isRa ? toHms : toDms),
@@ -117,7 +127,7 @@ export function getOffsets(keywords: Keywords) {
   const angle = getNumber(keywords['tcc.ObjInstAng']);
   const boresight = keywords['tcc.Boresight'];
 
-  let rotated = { x: NA, y: NA };
+  let rotated = { x: NOT_KNOWN, y: NOT_KNOWN };
   if (x !== undefined && y !== undefined && angle !== undefined) {
     const result = rotate(x, y, angle);
     rotated = { x: toDms(result.x), y: toDms(result.y) };
@@ -185,7 +195,7 @@ export function describeStatusWord(word: number): AxisState {
 }
 
 function getAxisStatus(status: Keyword | undefined): AxisState {
-  if (!status) return { text: NA, severity: 'normal' };
+  if (!status) return { text: UNKNOWN_STATE, severity: 'normal' };
   const word = parseStatusWord(status.values[3]);
   return word === undefined
     ? { text: 'Not responding', severity: 'error' }
@@ -194,34 +204,39 @@ function getAxisStatus(status: Keyword | undefined): AxisState {
 
 /** As in STUI, any state that is not known is an error. */
 export function getStateSeverity(state: string): Severity {
-  if ([NA, 'Tracking', 'NotAvailable'].includes(state)) return 'normal';
+  if ([UNKNOWN_STATE, 'Tracking', 'NotAvailable'].includes(state))
+    return 'normal';
   return state === 'Slewing' || state === 'Drifting' ? 'warning' : 'error';
 }
 
 export function getAxes(keywords: Keywords) {
   return (['Az', 'Alt', 'Rot'] as const).map((name, index) => {
-    const state = getString(keywords['tcc.AxisCmdState'], index) ?? NA;
+    const state =
+      getString(keywords['tcc.AxisCmdState'], index) ?? UNKNOWN_STATE;
     // Some instruments do not have a rotator.
     const isAvailable = state !== 'NotAvailable';
+    const position = getNumber(keywords['tcc.AxePos'], index);
     const target = getNumber(keywords['tcc.TCCPos'], index);
 
     return {
       name,
-      position: format(getNumber(keywords['tcc.AxePos'], index), (value) =>
-        value.toFixed(1)
-      ),
+      position:
+        position === undefined && !isAvailable
+          ? NO_VALUE
+          : format(position, (value) => value.toFixed(1)),
+      // The TCC sends an empty value if the axis does not have a target.
       target:
-        target !== undefined && Number.isFinite(target)
-          ? target.toFixed(1)
-          : '',
+        keywords['tcc.TCCPos'] && !Number.isFinite(target)
+          ? NO_VALUE
+          : format(target, (value) => value.toFixed(1)),
       state,
       stateSeverity: getStateSeverity(state),
       errorCode: isAvailable
-        ? (getString(keywords['tcc.AxisErrCode'], index) ?? NA)
-        : '',
+        ? (getString(keywords['tcc.AxisErrCode'], index) ?? NOT_KNOWN)
+        : NO_VALUE,
       status: isAvailable
         ? getAxisStatus(keywords[`tcc.${name}Stat`])
-        : ({ text: '', severity: 'normal' } as const),
+        : ({ text: NO_VALUE, severity: 'normal' } as const),
     };
   });
 }
@@ -233,7 +248,7 @@ function getHourAngle(keywords: Keywords, observatory: string) {
   }
   const az = getNumber(keywords['tcc.AxePos'], 0);
   const alt = getNumber(keywords['tcc.AxePos'], 1);
-  if (az === undefined || alt === undefined) return NA;
+  if (az === undefined || alt === undefined) return NOT_KNOWN;
   return format(hourAngle(az, alt, APO_LATITUDE), toShortHms);
 }
 
@@ -245,8 +260,8 @@ export function getPointing(keywords: Keywords, observatory: string) {
     hourAngle: getHourAngle(keywords, observatory),
     airmass: format(alt, (value) => airmass(value).toFixed(3)),
     zenithDistance: format(alt, (value) => (90 - value).toFixed(1)),
-    instrument: getString(keywords['tcc.Inst']) ?? NA,
-    focus: getString(keywords['tcc.SecFocus']) ?? NA,
+    instrument: getString(keywords['tcc.Inst']) ?? NOT_KNOWN,
+    focus: getString(keywords['tcc.SecFocus']) ?? NOT_KNOWN,
     scale: format(scale, (value) => ((value - 1) * 1.0e6).toFixed(1)),
   };
 }

@@ -72,13 +72,13 @@ export default function CalBox(props: {
             )
           }
           sx={{
-            minWidth: 72,
+            minWidth: 76,
             color: getValueColor(
               isCurrent(shutterKeyword) && reportedOpen !== null
             ),
           }}
         >
-          {isOpen === null ? '?' : isOpen ? 'Open' : 'Closed'}
+          {isOpen === null ? 'Unknown' : isOpen ? 'Open' : 'Closed'}
         </Button>
       </Row>
 

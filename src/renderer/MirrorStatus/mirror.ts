@@ -39,7 +39,7 @@ export function formatValues(
   const complete = keyword !== undefined && keyword.values.length >= length;
   return Array.from({ length }, (_, index) => {
     const value = complete ? getNumber(keyword, index) : undefined;
-    if (value === undefined || !Number.isFinite(value)) return '';
+    if (value === undefined || !Number.isFinite(value)) return '?';
     return decimals === 0
       ? Math.round(value).toString()
       : value.toFixed(decimals);

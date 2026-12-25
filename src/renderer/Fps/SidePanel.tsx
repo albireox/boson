@@ -356,7 +356,7 @@ function Sensors({ keywords }: { keywords: Keywords }) {
               <Value
                 label={label}
                 value={
-                  value === undefined ? '-' : `${value.toFixed(1)} ${unit}`
+                  value === undefined ? '?' : `${value.toFixed(1)} ${unit}`
                 }
                 color={getTextColor(tone)}
               />
@@ -385,12 +385,12 @@ function Chiller({ keywords }: { keywords: Keywords }) {
     <Section title='Chiller' note='Value (set point)'>
       <Value
         label='Temperature'
-        value={temperature ?? '-'}
+        value={temperature ?? '?'}
         color={getTextColor(
           getAlertTone(keywords, ['jaeger.alert_chiller_dew_point'])
         )}
       />
-      <Value label='Flow' value={flow ?? '-'} />
+      <Value label='Flow' value={flow ?? '?'} />
     </Section>
   );
 }

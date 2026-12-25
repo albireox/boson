@@ -62,7 +62,7 @@ export function getReadings(keywords: Keywords): Reading[] {
     const keyword = keywords[name];
     const id = name.replace(/^boss\./, '');
     return {
-      text: getNumber(keyword, index)?.toFixed(decimals) ?? '-',
+      text: getNumber(keyword, index)?.toFixed(decimals) ?? '?',
       severity: problems.includes(id) ? getProblemSeverity(id) : 'normal',
       keyword,
     } as const;

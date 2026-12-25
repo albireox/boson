@@ -30,7 +30,7 @@ export function getGang(keyword: WithValues | undefined): {
   severity: Severity;
 } {
   const position = getNumber(keyword);
-  if (position === undefined) return { text: '?', severity: 'normal' };
+  if (position === undefined) return { text: 'Unknown', severity: 'normal' };
   const text = GANG_POSITIONS[position];
   return {
     text: text ?? `Unknown (${position})`,

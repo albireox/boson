@@ -60,7 +60,7 @@ export default function FocusPlot() {
       }}
     >
       <BosonHeader>
-        <WindowTitle>Secondary focus: {secFocus ?? 'N/A'}</WindowTitle>
+        <WindowTitle>Secondary focus: {secFocus ?? '?'}</WindowTitle>
       </BosonHeader>
       <Typography
         variant='caption'

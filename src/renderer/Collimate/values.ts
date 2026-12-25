@@ -24,7 +24,7 @@ export function getAxes(
   return ['AZ', 'ALT', 'ROT'].map((name, index) => ({
     name,
     position: getString(axePos, index)?.slice(0, 6) ?? '?',
-    state: getString(axisCmdState, index) ?? '?',
+    state: getString(axisCmdState, index) ?? 'Unknown',
   }));
 }
 
@@ -33,7 +33,7 @@ export function getMirrorRow(
   state: Keyword | undefined
 ) {
   return {
-    state: getString(state) ?? '?',
+    state: getString(state) ?? 'Unknown',
     values: [0, 1, 2, 3, 4].map(
       (index) => getString(orientation, index) ?? '?'
     ),
