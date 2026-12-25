@@ -5,22 +5,15 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import {
-  Box,
-  LinearProgress,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { LinearProgress, MenuItem, TextField, Typography } from '@mui/material';
 import React from 'react';
 import { sendCommand, watchReplies } from 'renderer/api';
 import { CommandButton } from 'renderer/components';
 import { useKeyword, useKeywordListener } from 'renderer/hooks';
 import { getStrings } from 'renderer/keywords';
 import { scriptCommands } from './commands';
-import MacroSection from './MacroSection';
 import { ScriptSteps } from './ScriptSteps';
+import Section from './Section';
 
 interface ScriptStep {
   id: number;
@@ -104,60 +97,56 @@ export default function Scripts({ locked }: { locked: boolean }) {
       : available;
 
   return (
-    <MacroSection
+    <Section
       title='Scripts'
       color='success'
       locked={locked}
+      controls={
+        <>
+          <TextField
+            select
+            value={selected}
+            disabled={isRunning}
+            onChange={(event) => selectScript(event.target.value)}
+            slotProps={{ select: { 'aria-label': 'Script' } }}
+            sx={{ width: 200 }}
+          >
+            {options.map((script) => (
+              <MenuItem key={script} value={script}>
+                {script}
+              </MenuItem>
+            ))}
+          </TextField>
+          <LinearProgress
+            aria-label='Script progress'
+            variant='determinate'
+            value={
+              steps.length ? Math.min((progress / steps.length) * 100, 100) : 0
+            }
+            sx={{ flexGrow: 1 }}
+          />
+          <Typography variant='caption' color='textSecondary' noWrap>
+            {progress} / {steps.length}
+          </Typography>
+        </>
+      }
       actions={
         <CommandButton
           command={scriptCommands.run(selected)}
           abortCommand={scriptCommands.cancel(selected)}
           isRunning={isRunning}
+          runningText='Stop'
           disabled={!selected}
         >
           Run
         </CommandButton>
       }
     >
-      <Stack direction='row' spacing={1.5} sx={{ alignItems: 'center' }}>
-        <TextField
-          select
-          label='Script'
-          value={selected}
-          disabled={isRunning}
-          onChange={(event) => selectScript(event.target.value)}
-          sx={{ width: 180, flexShrink: 0 }}
-        >
-          {options.map((script) => (
-            <MenuItem key={script} value={script}>
-              {script}
-            </MenuItem>
-          ))}
-        </TextField>
-        <Box sx={{ flexGrow: 1, minWidth: 0, pt: 2.5 }}>
-          <Stack direction='row' spacing={1} sx={{ alignItems: 'center' }}>
-            <Box sx={{ flexGrow: 1 }}>
-              <LinearProgress
-                aria-label='Script progress'
-                variant='determinate'
-                value={
-                  steps.length
-                    ? Math.min((progress / steps.length) * 100, 100)
-                    : 0
-                }
-              />
-            </Box>
-            <Typography variant='caption' sx={{ whiteSpace: 'nowrap' }}>
-              {progress} / {steps.length}
-            </Typography>
-          </Stack>
-        </Box>
-      </Stack>
       {isRunning && step?.name && (
-        <Typography variant='body2' sx={{ mt: 1, textAlign: 'center' }}>
+        <Typography variant='body2' color='textSecondary'>
           {step.name}
         </Typography>
       )}
-    </MacroSection>
+    </Section>
   );
 }

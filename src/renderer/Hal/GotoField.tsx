@@ -5,7 +5,6 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Stack } from '@mui/material';
 import React from 'react';
 import { CommandButton } from 'renderer/components';
 import {
@@ -17,9 +16,9 @@ import {
 } from 'renderer/hooks';
 import { getGotoFieldCommand } from './commands';
 import { Field, Option } from './Fields';
-import MacroSection from './MacroSection';
-import MacroStepper from './MacroStepper';
-import StageSelect from './StageSelect';
+import Section from './Section';
+import StageButtons from './StageButtons';
+import StageMode from './StageMode';
 import useStageSelection from './useStageSelection';
 
 export default function GotoField({ locked }: { locked: boolean }) {
@@ -77,40 +76,24 @@ export default function GotoField({ locked }: { locked: boolean }) {
   };
 
   return (
-    <MacroSection
+    <Section
       title='Goto field'
       color='error'
       locked={locked}
-      actions={
-        <CommandButton
-          command={command}
-          abortCommand='hal goto-field --stop'
-          before={checkConfiguration}
-          isRunning={isRunning}
-        >
-          Run
-        </CommandButton>
-      }
-    >
-      <Stack spacing={1.25}>
-        <Stack
-          direction='row'
-          useFlexGap
-          spacing={1.5}
-          sx={{ flexWrap: 'wrap', alignItems: 'flex-end' }}
-        >
-          <StageSelect
-            macro='goto_field'
+      controls={
+        <>
+          <StageMode
             selected={selection.stages}
             onChange={selection.select}
             autoMode={autoMode}
             disabled={isRunning}
           />
           <Field
-            label='Guider exp (s)'
+            label='Guider exp'
+            unit='s'
             value={guiderTime}
             onChange={setGuiderTime}
-            width={120}
+            width={140}
           />
           {autoMode ? (
             <Option
@@ -130,9 +113,26 @@ export default function GotoField({ locked }: { locked: boolean }) {
             checked={keepOffsets}
             onChange={setKeepOffsets}
           />
-        </Stack>
-        <MacroStepper macro='goto_field' />
-      </Stack>
-    </MacroSection>
+        </>
+      }
+      actions={
+        <CommandButton
+          command={command}
+          abortCommand='hal goto-field --stop'
+          before={checkConfiguration}
+          isRunning={isRunning}
+          runningText='Stop'
+        >
+          Run
+        </CommandButton>
+      }
+    >
+      <StageButtons
+        macro='goto_field'
+        selected={selection.stages}
+        onChange={selection.select}
+        disabled={isRunning || locked}
+      />
+    </Section>
   );
 }

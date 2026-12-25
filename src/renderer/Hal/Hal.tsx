@@ -17,8 +17,8 @@ import { getAutoPilotMacroName } from './commands';
 import DesignPanel from './DesignPanel';
 import Expose from './Expose';
 import GotoField from './GotoField';
-import PreloadedBanner from './PreloadedBanner';
 import Scripts from './Scripts';
+import StopExposures from './StopExposures';
 
 export default function Hal() {
   const macro = getAutoPilotMacroName(getString(useKeyword('hal.version')));
@@ -35,10 +35,11 @@ export default function Hal() {
     >
       <BosonHeader>
         <WindowTitle>HAL</WindowTitle>
+        <Box sx={{ flexGrow: 1 }} />
+        <StopExposures />
       </BosonHeader>
       <WindowContent sx={{ px: 2, py: 1.5 }}>
         <Stack spacing={1.5}>
-          <PreloadedBanner />
           <DesignPanel />
           <AutoPilot macro={macro} />
           <GotoField locked={locked} />

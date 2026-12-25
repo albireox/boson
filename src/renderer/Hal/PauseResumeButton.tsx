@@ -5,8 +5,8 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
+import { Button } from '@mui/material';
 import { Pause, Play } from 'lucide-react';
-import { HeaderIconButton } from 'renderer/components';
 import { useFeedback, useKeyword } from 'renderer/hooks';
 import { getPauseCommand } from './commands';
 
@@ -17,12 +17,14 @@ export default function PauseResumeButton({
 }) {
   const { send } = useFeedback();
   const paused = Boolean(useKeyword('hal.expose_is_paused')?.values[0]);
+  const Icon = paused ? Play : Pause;
 
   return (
-    <HeaderIconButton
-      Icon={paused ? Play : Pause}
-      label={paused ? 'Resume macro' : 'Pause macro'}
+    <Button
+      startIcon={<Icon size={14} />}
       onClick={() => void send(getPauseCommand(macro, paused))}
-    />
+    >
+      {paused ? 'Resume' : 'Pause'}
+    </Button>
   );
 }
