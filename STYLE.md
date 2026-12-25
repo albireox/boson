@@ -82,7 +82,8 @@ From top to bottom:
 3. The contents, in one or several `Panel`.
 
 - If the contents have a height of their own put them in `WindowContent`. If they can use all the space, such as a plot or a long table, use a `Box` with `flexGrow: 1` and `minHeight: 0`.
-- For a section that can be hidden use `expanded` and `onToggle` in `Panel`. When the user opens it the window grows to show all the contents, up to the height of the screen. Anything else that opens in the same way must call `showAllContents`.
+- Opening something must not leave it hidden below the end of the window. By default, when the user opens a section the window grows to show all the contents, up to the height of the screen, and moves up if there is not enough space below. It only scrolls if they are still taller, and shrinks again when the section is closed.
+- For a section that can be hidden use `expanded` and `onToggle` in `Panel`, inside a `WindowContent`, which already do this. Anything else that opens in the same way must call `showAllContents`. Do not call it when something changes without the user asking for it, such as a keyword, since the windows cannot move by themselves.
 - The margins of the contents are usually `px: 2, py: 1.5`, and the space between panels `1.5`. Inside a group use between `0.5` and `1`. The unit is 8 pixels.
 - To place panels in columns use a CSS grid with `minmax(0, 1fr)`, so that a long value does not change their width.
 - The windows only for one observatory go in `ObservatoryWindow`.
