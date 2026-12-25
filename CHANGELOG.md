@@ -92,6 +92,7 @@
 - The main window shows the connection profile and, while `boson` is not connected, allows to select a different one, without opening the preferences. The errors when connecting with a profile are shown.
 - The _Collimate_ window has a title and the same style as the others, with badges for the state of the axes and two decimals in the values of the mirrors.
 - The units are the same in all the windows (`°`, `″`, `μm`, and `s`), as well as the values that are not known in the _HAL_, _MCP_, and main windows.
+- If the login fails a different profile can be selected in the same dialog. Its saved password is tried first, and the dialog only asks for one if there is none or it is not valid.
 
 ### 🔧 Fixed
 

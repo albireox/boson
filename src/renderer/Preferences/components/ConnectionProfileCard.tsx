@@ -75,7 +75,7 @@ export default function ConnectionProfileCard(
           <Button size='small' variant='text' onClick={() => setOpenEdit(true)}>
             Edit
           </Button>
-          <Button size='small' onClick={() => connectWith(name)}>
+          <Button size='small' onClick={() => void connectWith(name)}>
             Use
           </Button>
         </Stack>

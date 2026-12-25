@@ -5,15 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import {
-  Box,
-  Button,
-  Card,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Box, Button, Card, Stack, Typography } from '@mui/material';
 import { getVersion } from '@tauri-apps/api/app';
 import * as React from 'react';
 import type { ConnectionState, ConnectionStatus } from 'renderer/api';
@@ -21,6 +13,7 @@ import { StatusBadge, type StatusColor } from 'renderer/components';
 import { useProfiles } from 'renderer/hooks';
 import icon from '/icon.png';
 import { formatElapsedTime } from './elapsed';
+import ProfileSelect from './ProfileSelect';
 
 type DetailProps = { label: string } & React.PropsWithChildren;
 
@@ -68,26 +61,9 @@ function ElapsedTime({ since }: { since: number }) {
  * that a connection in use is not closed by mistake.
  */
 function Profile({ canChange }: { canChange: boolean }) {
-  const { profiles, current, connectWith } = useProfiles();
+  const { current, connectWith } = useProfiles();
   if (!canChange) return current || '-';
-
-  return (
-    <TextField
-      select
-      fullWidth
-      size='small'
-      // The profile may have been deleted.
-      value={current in profiles ? current : ''}
-      onChange={(event) => connectWith(event.target.value)}
-      slotProps={{ select: { 'aria-label': 'Profile' } }}
-    >
-      {Object.entries(profiles).map(([name, { observatory }]) => (
-        <MenuItem key={name} value={name}>
-          {name.includes(observatory) ? name : `${name} (${observatory})`}
-        </MenuItem>
-      ))}
-    </TextField>
-  );
+  return <ProfileSelect onSelect={(name) => void connectWith(name)} />;
 }
 
 const STATES: Record<ConnectionState, [string, StatusColor]> = {

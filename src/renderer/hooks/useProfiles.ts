@@ -23,10 +23,13 @@ export default function useProfiles() {
     ])
   );
 
-  /** Replaces the current connection. */
-  const connectWith = (name: string) => {
+  /**
+   * Replaces the current connection, with the saved password if there is one. Resolves
+   * when it starts to connect, and not when it is connected.
+   */
+  const connectWith = async (name: string) => {
     store.set('connection', { name, ...profiles[name] });
-    connect().catch(showError);
+    await connect().catch(showError);
   };
 
   return { profiles, current, connectWith };

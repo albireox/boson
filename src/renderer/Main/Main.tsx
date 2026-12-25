@@ -69,10 +69,11 @@ export default function Main() {
 
   React.useEffect(() => {
     // Ask for the user and password when they are missing or not valid. If the
-    // dialog was opened by the user close it when the connection succeeds.
+    // dialog was opened by the user close it when the connection succeeds. Also if the
+    // server does not reply, since then the password is not the problem.
     if (state === 'loginRequired' || state === 'authenticationFailed') {
       setShowLogin(true);
-    } else if (state === 'connected') {
+    } else if (state === 'connected' || state === 'reconnecting') {
       setShowLogin(false);
     }
   }, [state]);
@@ -169,6 +170,7 @@ export default function Main() {
       </Box>
       <LoginDialog
         open={showLogin}
+        connecting={state === 'connecting'}
         failure={
           status?.state === 'authenticationFailed' ? status.message : null
         }
