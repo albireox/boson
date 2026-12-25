@@ -11,7 +11,7 @@
 //! permission, which the script has to ask for in its manifest and boson has to grant.
 //! For now boson does not grant any: see [`GRANTED`].
 //!
-//! For the actors that can move the telescope, themselves or by asking other actor, only
+//! For the actors that can move the telescope or the robots, themselves or by asking other actor, only
 //! the commands known to be safe are allowed. The TCC accepts abbreviations (`off` is
 //! `offset`), so a list of those that are not allowed would be easy to bypass by mistake.
 
@@ -27,6 +27,9 @@ pub enum Permission {
     /// Move the axes, or change something that affects how they move, such as the brakes,
     /// the counterweights, or the bypasses.
     Axes,
+    /// Move the robots of the FPS, or change something that affects how they move, such as
+    /// their power, their configuration, or the lock after a collision.
+    Robots,
     /// Take or release the semaphore of the MCP.
     Semaphore,
 }
@@ -38,6 +41,7 @@ impl Permission {
     fn description(self) -> &'static str {
         match self {
             Self::Axes => "move the telescope",
+            Self::Robots => "move the robots",
             Self::Semaphore => "take the semaphore of the MCP",
         }
     }
@@ -68,29 +72,54 @@ fn check_with(
         "this script cannot send commands to {actor:?}, which is not in its manifest"
     );
 
-    if let Some(permission) = required(actor, body) {
+    for permission in required(actor, body) {
         let what = permission.description();
-        if !granted.contains(&permission) {
+        if !granted.contains(permission) {
             bail!("external scripts cannot {what}: {command:?} is not allowed");
         }
         ensure!(
-            manifest.permissions.contains(&permission),
+            manifest.permissions.contains(permission),
             "{command:?} can {what}, and the manifest does not ask for that permission"
         );
     }
     Ok(())
 }
 
-/// The permission needed for a command, if any.
-fn required(actor: &str, body: &str) -> Option<Permission> {
+/// The permissions needed for a command, all of them.
+fn required(actor: &str, body: &str) -> &'static [Permission] {
     let body = body.to_lowercase();
     let words: Vec<_> = body.split_whitespace().collect();
 
-    let is_safe = match (actor, words.as_slice()) {
+    if actor == "mcp" && words.first().is_some_and(|verb| verb.starts_with("sem")) {
+        return &[Permission::Semaphore];
+    }
+    if is_safe(actor, &words) {
+        return &[];
+    }
+    restrictions(actor)
+}
+
+/// The permissions needed for the commands of an actor that are not known to be safe. Empty
+/// if it cannot move anything that needs a permission.
+fn restrictions(actor: &str) -> &'static [Permission] {
+    match actor {
+        // The TCC is `lcotcc` at LCO. `cherno`, and `guider` before it, guide by sending
+        // offsets to the TCC (see `cherno/tcc.py`).
+        "tcc" | "lcotcc" | "mcp" | "cherno" | "guider" => &[Permission::Axes],
+        "jaeger" => &[Permission::Robots],
+        // `hal`, and `sop` before it, also move the robots (see `hal/macros/goto_field.py`).
+        // `hub` and `perms` are part of Tron, and control all the actors.
+        "hal" | "sop" | "hub" | "perms" => &[Permission::Axes, Permission::Robots],
+        _ => &[],
+    }
+}
+
+/// Whether a command does not need permissions, although others of the same actor do.
+fn is_safe(actor: &str, words: &[&str]) -> bool {
+    match (actor, words) {
         // Common to all the actors.
         (_, ["ping" | "version" | "help" | "status"]) => true,
         // See `src/renderer/Mcp/commands.ts`.
-        ("mcp", [verb]) if verb.starts_with("sem") => return Some(Permission::Semaphore),
         ("mcp", [verb]) => matches!(
             *verb,
             "info"
@@ -108,22 +137,25 @@ fn required(actor: &str, body: &str) -> Option<Permission> {
                 | "ffs_close"
         ),
         // See `tccCmdParser.py` in tcc, and `tccLCOCmdParser.py` in lcoTCC.
-        ("tcc", ["show" | "broadcast" | "convert", ..]) => true,
-        ("tcc", ["axis" | "device", "status"]) => true,
-        ("tcc", ["set", value]) => is_focus(value),
+        ("tcc" | "lcotcc", ["show" | "broadcast" | "convert", ..]) => true,
+        ("tcc" | "lcotcc", ["axis" | "device", "status"]) => true,
+        ("tcc" | "lcotcc", ["set", value]) => is_focus(value),
         // See `hal/actor/commands`. The bypasses skip checks that are done before moving.
         ("hal", ["status", "--full"]) => true,
         ("hal", ["expose", ..] | ["abort-exposures"]) => true,
         ("hal", ["script", "list" | "running" | "get-steps", ..]) => true,
-        // It guides by sending offsets to the TCC. See `cherno/tcc.py`.
         ("cherno", ["stop"]) => true,
-        // Those for which all the other commands need a permission. `sop` and `guider` are
-        // the previous versions of `hal` and `cherno`, and `hub` can restart the others.
-        ("mcp" | "tcc" | "hal" | "cherno" | "sop" | "guider" | "hub", _) => false,
-        // They cannot move the telescope.
-        _ => true,
-    };
-    (!is_safe).then_some(Permission::Axes)
+        // See `jaeger/actor/commands`. Stopping the robots is always allowed.
+        ("jaeger", ["stop"]) => true,
+        ("jaeger", ["status", options @ ..]) => options
+            .iter()
+            .all(|option| matches!(*option, "-q" | "--quiet") || option.parse::<u32>().is_ok()),
+        ("jaeger", ["alerts" | "chiller" | "fvc" | "ieb", "status"]) => true,
+        ("jaeger", ["ieb" | "debug", "info"] | ["pollers", "list"]) => true,
+        // Without a path, since it would overwrite the file.
+        ("jaeger", ["snapshot"]) => true,
+        _ => false,
+    }
 }
 
 /// Whether it is `focus=<number>`, optionally with `/incremental`.
@@ -140,7 +172,8 @@ mod tests {
 
     fn manifest(permissions: &[Permission]) -> Manifest {
         let actors = [
-            "tcc", "mcp", "hal", "cherno", "boss", "hub", "sop", "guider",
+            "tcc", "lcotcc", "mcp", "hal", "cherno", "boss", "hub", "sop", "guider", "jaeger",
+            "perms",
         ];
         Manifest {
             actors: actors.map(String::from).to_vec(),
@@ -185,6 +218,15 @@ mod tests {
             "hal expose -c 1",
             "hal script running",
             "cherno status",
+            "lcotcc show status",
+            "lcotcc device status",
+            "lcotcc set focus=10",
+            "jaeger status",
+            "jaeger status 10 235 --quiet",
+            "jaeger stop",
+            "jaeger ieb status",
+            "jaeger fvc status",
+            "jaeger snapshot",
         ] {
             assert!(is_allowed(command), "{command}");
         }
@@ -220,11 +262,102 @@ mod tests {
             "hal bypass enable all",
             "cherno acquire",
             "cherno guide",
+            "lcotcc target 10,20",
+            "lcotcc offset arc 1,1",
+            "lcotcc off arc 1,1",
+            "lcotcc sec move 1",
             "guider on",
             "sop gotoField",
             "hub startNubs tcc",
+            "perms unlock tcc",
         ] {
             assert!(!is_allowed(command), "{command}");
+        }
+    }
+
+    #[test]
+    fn does_not_allow_moving_the_robots() {
+        for command in [
+            "jaeger goto 10 0 180",
+            "jaeger home",
+            "jaeger configuration execute",
+            "jaeger configuration load 1",
+            "jaeger unwind",
+            "jaeger explode 5",
+            "jaeger trajectory file",
+            "jaeger talk 30 10",
+            "jaeger fvc loop",
+            "jaeger speed 10 1000 1000",
+            "jaeger initialise",
+            "jaeger unlock",
+            "jaeger power on",
+            "jaeger power off",
+            "jaeger ieb enable",
+            "jaeger alerts reset",
+            "jaeger snapshot file",
+            "jaeger status stop",
+            "jaeger stop now",
+            "jaeger",
+        ] {
+            let error = check(&manifest(&[]), "APO", command).unwrap_err();
+            assert!(error.to_string().contains("robots"), "{error}");
+        }
+    }
+
+    #[test]
+    fn what_moves_everything_needs_all_the_permissions() {
+        let manifest = manifest(&[Permission::Axes, Permission::Robots]);
+        let is_allowed =
+            |command, granted: &[_]| check_with(&manifest, "APO", command, granted).is_ok();
+        let both = [Permission::Axes, Permission::Robots];
+        for command in ["hal goto-field", "hal script run x"] {
+            assert!(
+                !is_allowed(command, &[Permission::Axes]),
+                "{command}"
+            );
+            assert!(
+                !is_allowed(command, &[Permission::Robots]),
+                "{command}"
+            );
+            assert!(is_allowed(command, &both), "{command}");
+        }
+        // Each one does not give the other.
+        assert!(!is_allowed(
+            "tcc offset arc 1,1",
+            &[Permission::Robots]
+        ));
+        assert!(!is_allowed("jaeger home", &[Permission::Axes]));
+        assert!(!is_allowed("mcp sem_take", &both));
+    }
+
+    /// To add an actor to the configuration check first what it can move.
+    #[test]
+    fn all_the_actors_have_been_reviewed() {
+        const CANNOT_MOVE: [&str; 12] = [
+            "alerts",
+            "apo",
+            "apogee",
+            "apogeebpr",
+            "apogeecal",
+            "apogeefpi",
+            "apogeeql",
+            "boss",
+            "fliswarm",
+            "hartmann",
+            "lcolamps",
+            "yao",
+        ];
+        let defaults: serde_json::Value =
+            serde_json::from_str(include_str!("../defaults.json")).unwrap();
+        for actors in defaults["actors"].as_object().unwrap().values() {
+            for actor in actors.as_array().unwrap() {
+                let actor = actor.as_str().unwrap();
+                assert_ne!(
+                    CANNOT_MOVE.contains(&actor),
+                    !restrictions(actor).is_empty(),
+                    "{actor}"
+                );
+            }
         }
     }
 

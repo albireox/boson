@@ -11,7 +11,7 @@ Copy [example](example), which has:
   - `name`: the title of the window, also used in the menu.
   - `actors`: the actors to which the script can send commands. By default, none.
   - `observatories`: where it can be used, for example `["APO"]`. By default, in both.
-  - `permissions`: `axes` or `semaphore`, for the commands that move the telescope or take the semaphore of the MCP. For now `boson` does not grant them to any script.
+  - `permissions`: `axes`, `robots`, or `semaphore`, for the commands that move the telescope, move the robots of the FPS, or take the semaphore of the MCP. For now `boson` does not grant them to any script. Without them a script can still get the status of the telescope and the robots, and stop the robots (`jaeger stop`).
   - `window`: its `width`, `height`, `minWidth`, `minHeight`, `maxWidth`, and `maxHeight`.
 - `src/index.tsx`, which exports by default the result of `defineScript`. The functions and components available are in [index.d.ts](index.d.ts).
 - `vite.config.js`, with the configuration to build it.

@@ -83,7 +83,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Do not block the event loop. The keychain can block, so use `spawn_blocking`.
 - Report the errors that the user can solve with a message that they can understand (for example, `tcc is not connected`). Use `log` for everything else, and never log passwords.
 - To add a function for the front-end, add it also in `build.rs` and `capabilities/default.json`. Add it to `capabilities/scripts.json` only if the external scripts need it and it cannot be used to bypass their limits.
-- The external scripts cannot move the telescope or take the semaphore of the MCP, even by asking other actor. Do not add a permission to `GRANTED`, in `scripts/policy.rs`, unless the user asks for it. For the actors that can do it, the policy has the commands that are allowed, and not those that are forbidden. Check them against the parsers of the actors.
+- The external scripts cannot move the telescope or the robots, or take the semaphore of the MCP, even by asking other actor. They can get the status of the robots and stop them. Do not add a permission to `GRANTED`, in `scripts/policy.rs`, unless the user asks for it. For the actors that can do it, the policy has the commands that are allowed, and not those that are forbidden. Check them against the parsers of the actors. When adding an actor to `defaults.json` check also what it can move.
 - Use `anyhow` for errors. `unsafe` code is forbidden.
 - Passwords go only in the keychain, never in the configuration. The front-end can set them but not read them.
 
