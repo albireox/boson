@@ -30,6 +30,8 @@ In both cases:
 
 `boson` plays a sound when a command fails, there is a new alert, or a slew or an exposure starts or finishes. Use the _Sounds_ preferences to choose which ones, or to add your own files. To silence all of them select _Mute sounds_ in the _boson_ menu. In Linux the sounds use ALSA.
 
+`boson` looks for new versions when it starts and once per hour, or with _Check for updates_ in the _boson_ menu. If there is one, it can be installed from the main window. It is never downloaded or installed without asking. In Linux the DEB and RPM packages ask for the password of an administrator to do it.
+
 If the connection is lost `boson` reconnects by itself, but it does not receive the replies sent in the meantime. The commands that were running are considered failed.
 
 ## Development
@@ -60,6 +62,12 @@ vp run package
 ```
 
 The result is in `src-tauri/target/release/bundle`.
+
+### Updates
+
+The updates are the packages in the GitHub releases, and `latest.json`, which is also in the release, has their signatures. `boson` only installs those signed with the private key that matches the public one in `src-tauri/tauri.conf.json`. The release workflow reads it, and its password, from the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets. Keep a copy of both: without them the existing installations cannot be updated any more, and a new version has to be installed by hand.
+
+The versions up to 0.7.0, which are only for macOS, get the updates in a different way, from `boson-darwin-universal-<version>.zip`. It is the same application, but signed in the way that they expect (see `.github/scripts/create-electron-update.sh`). To not update them delete that file from the draft release before publishing it.
 
 ### Tests
 

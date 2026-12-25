@@ -87,12 +87,12 @@ jobs:
           - name: macOS
             os: macos-latest
             rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
-            args: --target universal-apple-darwin
+            args: --target universal-apple-darwin --config src-tauri/tauri.release.conf.json
           # Use the oldest version available so that it runs in other distributions.
           - name: Linux
             os: ubuntu-22.04
             rust-targets: ''
-            args: --bundles deb,rpm,appimage
+            args: --bundles deb,rpm,appimage --config src-tauri/tauri.release.conf.json
 
     steps:
       - uses: actions/checkout@v7
@@ -129,10 +129,43 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # Used to sign the updates. boson checks them with the key in tauri.conf.json.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: npx tauri
           args: ${{ matrix.args }}
           releaseId: ${{ needs.create-release.outputs.id }}
           uploadWorkflowArtifacts: ${{ needs.create-release.outputs.id == '' }}
-          uploadUpdaterJson: false
+          # The file that boson downloads to know if there is a new version, latest.json.
+          uploadUpdaterJson: true
           uploadUpdaterSignatures: false
+
+      # The versions up to 0.7.0, which use Electron, get the updates from the zip files in
+      # the releases. This one replaces them with the current version. Only the first
+      # release with Tauri needs it, so remove it, and the script, after that.
+      - name: Import certificate
+        if: runner.os == 'macOS'
+        uses: apple-actions/import-codesign-certs@v6
+        with:
+          p12-file-base64: ${{ secrets.CSC_LINK }}
+          p12-password: ${{ secrets.CSC_KEY_PASSWORD }}
+
+      - name: Create update for Electron
+        if: runner.os == 'macOS'
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          version=$(jq -r .version package.json)
+          .github/scripts/create-electron-update.sh \
+            src-tauri/target/universal-apple-darwin/release/bundle/macos/boson.app \
+            "$RUNNER_TEMP/boson-darwin-universal-$version.zip"
+
+      - name: Upload update for Electron
+        if: runner.os == 'macOS' && needs.create-release.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP"/boson-darwin-universal-*.zip --clobber

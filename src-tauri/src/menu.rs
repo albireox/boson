@@ -16,9 +16,10 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::connection::Client;
 use crate::store::Store;
-use crate::{CLEAR_REPLIES_EVENT, commands, windows};
+use crate::{CLEAR_REPLIES_EVENT, commands, updates, windows};
 
 const PREFERENCES: &str = "preferences";
+const CHECK_UPDATES: &str = "check-updates";
 const MUTE_SOUNDS: &str = "mute-sounds";
 const SAVE_WINDOWS: &str = "save-windows";
 const MUTED_KEY: &str = "audio.muted";
@@ -53,6 +54,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             "Preferences ...",
             "CmdOrCtrl+,",
         )?)
+        .text(CHECK_UPDATES, "Check for updates ...")
         .separator()
         .item(&mute)
         .text(SAVE_WINDOWS, "Save window positions")
@@ -149,6 +151,12 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
         PREFERENCES => windows::open(app, "preferences"),
         NEW_LOG => windows::open(app, "log"),
         MAIN_WINDOW => windows::open(app, "main"),
+        CHECK_UPDATES => {
+            // The result is shown in the main window.
+            let handle = app.clone();
+            tauri::async_runtime::spawn(async move { updates::check(&handle, true).await });
+            windows::open(app, "main")
+        }
         MUTE_SOUNDS => {
             let is_muted = is_muted(app);
             app.state::<Store>().set(MUTED_KEY, json!(!is_muted));

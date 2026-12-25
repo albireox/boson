@@ -17,6 +17,7 @@ import type {
   ConnectionStatus,
   Keyword,
   Reply,
+  UpdateStatus,
 } from './types';
 
 export type * from './types';
@@ -61,23 +62,25 @@ function subscribe<T>(event: string, handler: (payload: T) => void) {
   return { ready, unsubscribe };
 }
 
-/** Calls the handler with the current status and then each time that it changes. */
-export function watchConnectionStatus(
-  handler: (status: ConnectionStatus) => void
+/**
+ * Calls the handler with the current status, which is what the command returns, and then
+ * with each event.
+ */
+function watchStatus<T>(
+  command: string,
+  event: string,
+  handler: (status: T) => void
 ) {
   let active = true;
   let changed = false;
 
-  const { ready, unsubscribe } = subscribe<ConnectionStatus>(
-    'connection-status',
-    (status) => {
-      changed = true;
-      handler(status);
-    }
-  );
+  const { ready, unsubscribe } = subscribe<T>(event, (status) => {
+    changed = true;
+    handler(status);
+  });
 
   ready
-    .then(() => invoke<ConnectionStatus>('connection_status'))
+    .then(() => invoke<T>(command))
     .then((status) => {
       if (active && !changed) handler(status);
     })
@@ -87,6 +90,23 @@ export function watchConnectionStatus(
     active = false;
     unsubscribe();
   };
+}
+
+/** Calls the handler with the current status and then each time that it changes. */
+export function watchConnectionStatus(
+  handler: (status: ConnectionStatus) => void
+) {
+  return watchStatus('connection_status', 'connection-status', handler);
+}
+
+/** Calls the handler with the current status and then each time that it changes. */
+export function watchUpdateStatus(handler: (status: UpdateStatus) => void) {
+  return watchStatus('update_status', 'update-status', handler);
+}
+
+/** Installs the available update, and opens boson again. */
+export async function installUpdate() {
+  await invoke('install_update');
 }
 
 interface RepliesHandlers {

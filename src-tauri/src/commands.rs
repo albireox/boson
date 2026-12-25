@@ -23,7 +23,8 @@ use crate::connection::{
 use crate::secrets::Secrets;
 use crate::sounds::Sounds;
 use crate::store::Store;
-use crate::{STORE_CHANGED_EVENT, files, menu, windows};
+use crate::updates::{UpdateStatus, Updates};
+use crate::{STORE_CHANGED_EVENT, files, menu, updates, windows};
 
 /// An error whose message is sent to the front-end.
 #[derive(Debug)]
@@ -237,4 +238,15 @@ pub async fn add_sound(sounds: State<'_, Arc<Sounds>>, request: Request<'_>) -> 
         return Err(anyhow::anyhow!("invalid sound file").into());
     };
     Ok(sounds.files().add(&name, data.clone())?)
+}
+
+#[tauri::command]
+pub fn update_status(updates: State<Updates>) -> UpdateStatus {
+    updates.status()
+}
+
+/// Installs the last update that was found, and starts the application again.
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> Result<()> {
+    Ok(updates::install(&app).await?)
 }

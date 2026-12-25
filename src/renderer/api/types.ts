@@ -49,6 +49,16 @@ export interface ConnectionSettings {
 /** CLU and Tron message codes, and `s` for the commands sent by boson. */
 export type ReplyCode = 's' | '>' | 'd' | 'i' | 'w' | 'e' | '!' | 'f' | ':';
 
+/** See `src-tauri/src/updates.rs`. */
+export type UpdateStatus =
+  | { state: 'idle' }
+  | { state: 'checking' }
+  | { state: 'upToDate'; version: string }
+  | { state: 'available'; version: string }
+  /** The progress is a percentage, or `null` if it is not known. */
+  | { state: 'installing'; version: string; progress: number | null }
+  | { state: 'failed'; message: string };
+
 /** A reply from an actor. It does not depend on the type of server. */
 export interface Reply {
   /** Increases with each reply. */
