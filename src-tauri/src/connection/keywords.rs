@@ -166,6 +166,10 @@ impl KeywordTracker {
             .collect()
     }
 
+    pub fn last(&self, name: &str) -> Option<Keyword> {
+        self.last.get(name).cloned()
+    }
+
     /// All the values received of a keyword, or only the last ones of each element if it
     /// is one of `BY_ELEMENT`, oldest first. Empty if they are not kept.
     pub fn history(&self, name: &str) -> Vec<Keyword> {

@@ -165,11 +165,14 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
         }
         let result = match event {
             Event::Status(status) => {
-                menu::update_windows_later(&handle);
+                menu::set_connection(&handle);
                 handle.emit(CONNECTION_STATUS_EVENT, status)
             }
             Event::Replies(replies) => handle.emit(REPLIES_EVENT, replies),
-            Event::Keywords(keywords) => handle.emit(KEYWORDS_EVENT, keywords),
+            Event::Keywords(keywords) => {
+                menu::process(&handle, &keywords);
+                handle.emit(KEYWORDS_EVENT, keywords)
+            }
         };
         if let Err(error) = result {
             log::error!("Failed emitting an event: {error}");

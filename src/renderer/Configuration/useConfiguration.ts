@@ -14,6 +14,7 @@ import {
 } from 'renderer/api';
 import {
   useConnectionStatus,
+  useFeedback,
   useIsCurrent,
   useKeywords,
   useObservatory,
@@ -21,12 +22,20 @@ import {
 import { getString } from 'renderer/keywords';
 import { type ConfigurationData, parseConfiguration } from './fibres';
 import { getLoadedId, getPaths, SAVE_COMMAND } from './files';
+import { formatFailure, getStatus } from './status';
 
 interface Result {
   id: number;
   state: 'loading' | 'saving' | 'ready' | 'failed';
   data?: ConfigurationData;
   error?: string;
+}
+
+/** The last time that jaeger could not describe the configuration. */
+interface Failure {
+  /** What jaeger had sent before. If there is something newer it is not valid. */
+  keywordId: number;
+  error: string;
 }
 
 async function fetchConfiguration(id: number, paths: readonly string[]) {
@@ -67,11 +76,41 @@ export default function useConfiguration() {
   const [result, setResult] = React.useState<Result | null>(null);
   const requests = React.useRef(new Map<number, Promise<CommandResult>>());
 
+  const { showError } = useFeedback();
+  const [failure, setFailure] = React.useState<Failure | null>(null);
+  const lastKeywordId = Math.max(loaded?.id ?? 0, file?.id ?? 0);
+  const keywordId = React.useRef(lastKeywordId);
+  React.useEffect(() => {
+    keywordId.current = lastKeywordId;
+  }, [lastKeywordId]);
+
+  /** Asks jaeger for the file. Throws an error if the command cannot be sent. */
+  const describe = React.useCallback(async (internal: boolean) => {
+    const last = keywordId.current;
+    const response = await sendCommand(SAVE_COMMAND, { internal });
+    setFailure(
+      response.succeeded
+        ? null
+        : { keywordId: last, error: formatFailure(response.error) }
+    );
+    return response;
+  }, []);
+
+  /** For the button. Returns whether it succeeded. */
+  const update = React.useCallback(async () => {
+    try {
+      return (await describe(false)).succeeded;
+    } catch (error) {
+      showError(error);
+      return false;
+    }
+  }, [describe, showError]);
+
   React.useEffect(() => {
     if (typeof id !== 'number' || !isConnected) return undefined;
 
     let active = true;
-    const update = (next: Omit<Result, 'id'>) => {
+    const setState = (next: Omit<Result, 'id'>) => {
       if (!active) return;
       // Keep showing the previous values while the file is updated.
       setResult((last) => ({
@@ -87,7 +126,7 @@ export default function useConfiguration() {
       // It can already be running, if something changed in the meantime.
       let request = requests.current.get(id);
       if (!request) {
-        request = sendCommand(SAVE_COMMAND, { internal: true });
+        request = describe(true);
         requests.current.set(id, request);
       }
       try {
@@ -100,18 +139,18 @@ export default function useConfiguration() {
     };
 
     const run = async () => {
-      update({ state: 'loading' });
+      setState({ state: 'loading' });
       let data = await load();
       let reason: string | null = null;
       if (!data && active && canSave) {
-        update({ state: 'saving' });
+        setState({ state: 'saving' });
         reason = (await save()).error;
         // Also if it failed, since other boson can have created it at the same time.
         if (active) data = await load();
       }
-      if (data) update({ state: 'ready', data });
+      if (data) setState({ state: 'ready', data });
       else {
-        update({
+        setState({
           state: 'failed',
           error:
             reason ??
@@ -120,7 +159,7 @@ export default function useConfiguration() {
       }
     };
     run().catch((error: unknown) =>
-      update({
+      setState({
         state: 'failed',
         error: error instanceof Error ? error.message : String(error),
       })
@@ -130,8 +169,24 @@ export default function useConfiguration() {
       active = false;
     };
     // The path is the same each time that the file is updated, but not the keyword.
-  }, [id, path, file?.id, observatory, isConnected, canSave]);
+  }, [id, path, file?.id, observatory, isConnected, canSave, describe]);
 
   const current = result?.id === id ? result : null;
-  return { id, loaded, isCurrent: canSave || isCurrent(file), result: current };
+  const error = failure?.keywordId === lastKeywordId ? failure.error : null;
+  const status = getStatus({
+    id,
+    loaded,
+    file,
+    isConnected,
+    isCurrent,
+    failure: error,
+  });
+  return {
+    id,
+    loaded,
+    ...status,
+    hasFailed: error !== null,
+    result: current,
+    update,
+  };
 }

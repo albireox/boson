@@ -205,6 +205,11 @@ impl Client {
         known
     }
 
+    /// The last value of a keyword, if it is known. It does not request it to the server.
+    pub fn keyword(&self, name: &str) -> Option<Keyword> {
+        lock(&self.0.keywords).last(name)
+    }
+
     /// All the values received of a keyword, if it is one of those for which they are
     /// kept.
     pub fn keyword_history(&self, name: &str) -> Vec<Keyword> {

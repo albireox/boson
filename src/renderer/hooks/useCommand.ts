@@ -33,6 +33,11 @@ export interface CommandOptions {
    * someone else.
    */
   isRunning?: boolean;
+  /**
+   * Sends each command and returns whether it succeeded, instead of the `send` function of
+   * `useFeedback`. For the windows that show the result.
+   */
+  send?: (command: string) => Promise<boolean>;
 }
 
 /**
@@ -98,7 +103,7 @@ export default function useCommand(options: CommandOptions) {
     await runner.run({
       send: async () => {
         const results = await Promise.all(
-          getCommands().map((item) => send(item))
+          getCommands().map((item) => (options.send ?? send)(item))
         );
         return results.every(Boolean);
       },

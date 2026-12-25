@@ -7,6 +7,7 @@
 
 import {
   Alert,
+  AlertTitle,
   Box,
   InputAdornment,
   LinearProgress,
@@ -24,7 +25,9 @@ import {
   SegmentedControl,
   WindowTitle,
 } from 'renderer/components';
-import { useServerChanges } from 'renderer/hooks';
+import { useKeyword, useServerChanges } from 'renderer/hooks';
+import { getString } from 'renderer/keywords';
+import { isVersionAtLeast } from 'renderer/version';
 import Diagram from './Diagram';
 import {
   type ConfigurationData,
@@ -35,6 +38,12 @@ import { SAVE_COMMAND } from './files';
 import { Cartons, Fibres, Summary, Versions } from './Overview';
 import TargetTable from './TargetTable';
 import useConfiguration from './useConfiguration';
+
+/** The first version of jaeger that creates the files. Also in `windows.rs`, for the menu. */
+const MINIMUM_VERSION = '2.1.0';
+
+/** Previous versions that are also valid, for testing. */
+const TEST_VERSIONS = ['2.0.1a1', '2.0.2a1'];
 
 /** Of the column with the panels. The targets use the rest. */
 const SIDE_WIDTH = 300;
@@ -60,10 +69,13 @@ interface TargetsProps {
   instrument: Instrument;
   onInstrumentChange: (instrument: Instrument) => void;
   carton: string | null;
+  /** Whether they may be those of the configuration loaded now. */
+  current: boolean;
 }
 
 function Targets(props: TargetsProps) {
-  const { data, searchText, instrument, onInstrumentChange, carton } = props;
+  const { data, searchText, instrument, onInstrumentChange, carton, current } =
+    props;
   const [view, setView] = React.useState('diagram');
 
   const all = React.useMemo(
@@ -104,15 +116,21 @@ function Targets(props: TargetsProps) {
       flush={isTable}
       fill
     >
-      {!isTable && <Diagram fibres={all} selected={selectedSet} />}
-      {isTable && selected.length > 0 && <TargetTable fibres={selected} />}
-      {isTable && selected.length === 0 && <Message>No targets found</Message>}
+      {/* The colours are only for the current state. */}
+      <Box sx={{ height: '100%', opacity: current ? 1 : 0.45 }}>
+        {!isTable && <Diagram fibres={all} selected={selectedSet} />}
+        {isTable && selected.length > 0 && <TargetTable fibres={selected} />}
+        {isTable && selected.length === 0 && (
+          <Message>No targets found</Message>
+        )}
+      </Box>
     </Panel>
   );
 }
 
 function ConfigurationView() {
-  const { id, loaded, isCurrent, result } = useConfiguration();
+  const { id, loaded, isActive, notice, hasFailed, result, update } =
+    useConfiguration();
   const data = result?.data;
 
   const [searchText, setSearchText] = React.useState('');
@@ -137,6 +155,7 @@ function ConfigurationView() {
           label='Update the configuration'
           runningLabel='Updating the configuration'
           command={SAVE_COMMAND}
+          send={update}
         />
         <SearchBox
           value={searchText}
@@ -160,6 +179,15 @@ function ConfigurationView() {
         />
       </BosonHeader>
 
+      {notice && (
+        <Alert
+          severity={notice.severity}
+          sx={{ flexShrink: 0, mx: 2, mt: 1.5 }}
+        >
+          <AlertTitle>{notice.title}</AlertTitle>
+          {notice.text}
+        </Alert>
+      )}
       {typeof id !== 'number' && (
         <Message>
           {id === null
@@ -187,10 +215,10 @@ function ConfigurationView() {
               '& > *': { flexShrink: 0 },
             }}
           >
-            <Summary id={id} data={data} loaded={loaded} current={isCurrent} />
+            <Summary id={id} data={data} loaded={loaded} current={isActive} />
             {data && (
               <>
-                <Fibres data={data} />
+                <Fibres data={data} current={isActive} />
                 <Cartons
                   fibres={fibres}
                   selected={carton}
@@ -204,7 +232,7 @@ function ConfigurationView() {
             spacing={1.5}
             sx={{ minHeight: 0, minWidth: 0, pl: 0.75, pr: 2, py: 1.5 }}
           >
-            {result?.state === 'failed' && (
+            {result?.state === 'failed' && !hasFailed && (
               <Alert severity='error'>{result.error}</Alert>
             )}
             {data && (
@@ -214,7 +242,13 @@ function ConfigurationView() {
                 instrument={instrument}
                 onInstrumentChange={setInstrument}
                 carton={carton}
+                current={isActive}
               />
+            )}
+            {!data && hasFailed && result?.state === 'failed' && (
+              <Message>
+                There is no file with the data of configuration {id}
+              </Message>
             )}
             {!data && result?.state !== 'failed' && (
               <Box sx={{ px: 3, py: 2 }}>
@@ -235,16 +269,39 @@ function ConfigurationView() {
   );
 }
 
+/** Instead of the configuration, if the window was open when boson started. */
+function VersionNeeded({ version }: { version: string | undefined }) {
+  return (
+    <>
+      <BosonHeader>
+        <WindowTitle>Configuration</WindowTitle>
+      </BosonHeader>
+      <Message>
+        This window needs jaeger {MINIMUM_VERSION} or later.{' '}
+        {version
+          ? `The current version is ${version}.`
+          : 'The current version is not known.'}
+      </Message>
+    </>
+  );
+}
+
 /** The configuration that is loaded in jaeger, with the target of each fibre. */
 export default function Configuration() {
   // The configurations of other server are different, even with the same ID.
   const server = useServerChanges();
+  const version = getString(useKeyword('jaeger.version'));
   return (
     <Box
       component='main'
       sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}
     >
-      <ConfigurationView key={server} />
+      {isVersionAtLeast(version, MINIMUM_VERSION) ||
+      TEST_VERSIONS.includes(version ?? '') ? (
+        <ConfigurationView key={server} />
+      ) : (
+        <VersionNeeded version={version} />
+      )}
     </Box>
   );
 }

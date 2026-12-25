@@ -28,7 +28,8 @@ export function getSjd(observatory: string, date: number) {
   return Math.floor(date / DAY + UNIX_MJD + offset);
 }
 
-function getIdFromPath(path: string | undefined) {
+/** The configuration of a file, from its name. */
+export function getIdFromPath(path: string | undefined) {
   const match = /\/configuration-(\d+)\.json$/.exec(path ?? '');
   return match ? Number(match[1]) : undefined;
 }

@@ -111,8 +111,13 @@ export function Summary({ id, data, loaded, current }: SummaryProps) {
   );
 }
 
+interface FibresProps {
+  data: ConfigurationData;
+  current: boolean;
+}
+
 /** How many fibres of each kind there are, for both instruments. */
-export function Fibres({ data }: { data: ConfigurationData }) {
+export function Fibres({ data, current }: FibresProps) {
   const [boss, apogee] = React.useMemo(
     () => [
       countFibres(data.fibres, 'BOSS'),
@@ -140,7 +145,7 @@ export function Fibres({ data }: { data: ConfigurationData }) {
                   align='right'
                   sx={{
                     color: getValueColor(
-                      true,
+                      current,
                       isProblem && value > 0 ? 'warning' : 'normal'
                     ),
                   }}

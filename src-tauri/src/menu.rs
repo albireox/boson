@@ -7,14 +7,14 @@
 
 //! The application menu.
 
-use serde_json::json;
+use serde_json::{Value, json};
 use tauri::menu::{
     CheckMenuItem, CheckMenuItemBuilder, Menu, MenuBuilder, MenuEvent, MenuItemBuilder,
     MenuItemKind, PredefinedMenuItem, Submenu, SubmenuBuilder,
 };
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
-use crate::connection::Client;
+use crate::connection::{Client, Keyword};
 use crate::scripts::MenuEntry;
 use crate::store::Store;
 use crate::{CLEAR_REPLIES_EVENT, commands, scripts, updates, windows};
@@ -36,7 +36,7 @@ const DEV_TOOLS: &str = "dev-tools";
 struct MuteItem(CheckMenuItem<tauri::Wry>);
 
 /// The submenus with windows, and all their items in order, including those that are not
-/// shown because they are for the other observatory.
+/// shown because they are for the other observatory, or for other version of an actor.
 struct WindowItems(Vec<(Submenu<tauri::Wry>, Vec<MenuItemKind<tauri::Wry>>)>);
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
@@ -211,20 +211,39 @@ pub fn update(app: &AppHandle) {
 
 /// Updates the windows in the menu after a change in the connection. This is called while
 /// the client is locked, so the status cannot be read until later.
-pub fn update_windows_later(app: &AppHandle) {
+pub fn set_connection(app: &AppHandle) {
     let app = app.clone();
-    tauri::async_runtime::spawn(async move { update_windows(&app) });
+    tauri::async_runtime::spawn(async move {
+        // They have to be requested each time that boson connects.
+        let versions: Vec<_> = windows::version_keywords().map(String::from).collect();
+        app.state::<Client>().watch_keywords(&versions);
+        update_windows(&app);
+    });
 }
 
-/// Shows only the windows that are available at the current observatory.
+/// Updates the windows in the menu if there is a new version of an actor that they use. As
+/// above, the client is locked.
+pub fn process(app: &AppHandle, keywords: &[Keyword]) {
+    if windows::version_keywords().any(|name| keywords.iter().any(|new| new.name == name)) {
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move { update_windows(&app) });
+    }
+}
+
+/// Shows only the windows that are available at the current observatory, and with the
+/// current versions of the actors.
 fn update_windows(app: &AppHandle) {
     let handle = app.clone();
     // All the changes are in the main thread, so there cannot be two at the same time.
     let result = app.run_on_main_thread(move || {
-        let status = handle.state::<Client>().status();
+        let client = handle.state::<Client>();
+        let status = client.status();
         let configured = handle.state::<Store>().get_as("connection.observatory");
         let observatory = get_observatory(&status.observatory, configured);
-        let result = show_window_items(&handle.state::<WindowItems>(), &observatory);
+        let get_version = |name: &str| get_text(&client.keyword(name)?);
+        let result = show_window_items(&handle.state::<WindowItems>(), |id| {
+            is_available(id, &observatory) && windows::has_version(id, get_version)
+        });
         if let Err(error) = result {
             log::error!("Failed updating the windows in the menu: {error}");
         }
@@ -244,19 +263,28 @@ fn get_observatory(connected: &str, configured: Option<String>) -> String {
     }
 }
 
-/// Whether an item is shown. Those that are not for a single observatory always are.
+/// The first value of a keyword. A version such as `2.1` may be received as a number.
+fn get_text(keyword: &Keyword) -> Option<String> {
+    match keyword.values.first()? {
+        Value::String(text) => Some(text.clone()),
+        value => Some(value.to_string()),
+    }
+}
+
+/// Whether a window is for this observatory. Those that are not for a single one always
+/// are.
 fn is_available(id: &str, observatory: &str) -> bool {
     windows::observatory(id).is_none_or(|only| only.eq_ignore_ascii_case(observatory))
 }
 
 /// The items cannot be hidden, so they are removed and added again.
-fn show_window_items(items: &WindowItems, observatory: &str) -> tauri::Result<()> {
+fn show_window_items(items: &WindowItems, can_show: impl Fn(&str) -> bool) -> tauri::Result<()> {
     for (submenu, items) in &items.0 {
         // The number of items shown before the current one.
         let mut position = 0;
         for item in items {
             let is_shown = submenu.get(item.id()).is_some();
-            if is_available(item.id().as_ref(), observatory) {
+            if can_show(item.id().as_ref()) {
                 if !is_shown {
                     submenu.insert(item, position)?;
                 }

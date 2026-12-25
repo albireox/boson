@@ -72,6 +72,16 @@ const OBSERVATORY_WINDOWS: [(&str, &str); 8] = [
     ("mirrorstatus", "APO"),
     ("signals", "APO"),
 ];
+/// The windows that need a version of an actor, with the keyword that has it and the first
+/// version that is valid. The windows also check it, so change it in both places.
+const VERSION_WINDOWS: [(&str, &str, Version); 1] =
+    [("configuration", "jaeger.version", [2, 1, 0])];
+/// Previous versions that are also valid, for testing, with their keyword.
+const TEST_VERSIONS: [(&str, &str); 2] =
+    [("jaeger.version", "2.0.1a1"), ("jaeger.version", "2.0.2a1")];
+
+/// Major, minor, and patch.
+type Version = [u32; 3];
 /// Used for the windows without a minimum width or height.
 const MIN_SIZE: f64 = 400.0;
 const MAX_LOG_WINDOWS: usize = 100;
@@ -177,6 +187,43 @@ pub fn observatory(name: &str) -> Option<&'static str> {
         .iter()
         .find(|(window, _)| *window == name)
         .map(|(_, observatory)| *observatory)
+}
+
+/// The keywords with the versions that some windows need.
+pub fn version_keywords() -> impl Iterator<Item = &'static str> {
+    VERSION_WINDOWS.iter().map(|(_, keyword, _)| *keyword)
+}
+
+/// Whether the actor that the window uses has the version that it needs, if any. It does
+/// not if the version is not known. `get_version` returns the value of a keyword.
+pub fn has_version(name: &str, get_version: impl Fn(&str) -> Option<String>) -> bool {
+    VERSION_WINDOWS
+        .iter()
+        .filter(|(window, ..)| *window == name)
+        .all(|(_, keyword, minimum)| {
+            get_version(keyword).is_some_and(|version| {
+                TEST_VERSIONS.contains(&(*keyword, version.trim()))
+                    || parse_version(&version).is_some_and(|version| version >= *minimum)
+            })
+        })
+}
+
+/// Reads a version of a Python package. The suffix of the pre-releases is ignored, so
+/// `2.1.0a1` is the same as `2.1.0`. The front-end does the same in `version.ts`.
+fn parse_version(text: &str) -> Option<Version> {
+    let mut version = Version::default();
+    for (index, part) in text.trim().split('.').take(version.len()).enumerate() {
+        let digits = part.len() - part.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+        match part[..digits].parse() {
+            Ok(number) => version[index] = number,
+            Err(_) if index == 0 => return None,
+            Err(_) => break,
+        }
+        if digits < part.len() {
+            break;
+        }
+    }
+    Some(version)
 }
 
 /// The key of the default parameters of a window. The log windows share the same ones.
@@ -632,6 +679,39 @@ mod tests {
                 .iter()
                 .all(|label| label == "log*" || !label.contains(['*', '?', '[', '{']))
         );
+    }
+
+    #[test]
+    fn some_windows_need_a_version() {
+        for (name, keyword, _) in VERSION_WINDOWS {
+            assert!(exists(name), "{name}");
+            assert!(keyword.contains('.'), "{keyword}");
+        }
+        let is_valid = |version: Option<&str>| {
+            has_version("configuration", |keyword| {
+                assert_eq!(keyword, "jaeger.version");
+                version.map(String::from)
+            })
+        };
+        for version in [
+            "2.1.0",
+            "2.1",
+            "2.1.0a1",
+            "2.1.0.dev1",
+            "2.10.0",
+            "3.0.0",
+            "2.0.1a1",
+            "2.0.2a1",
+        ] {
+            assert!(is_valid(Some(version)), "{version}");
+        }
+        for version in [
+            "2.0.1", "2.0.1a2", "2.0.2", "2.0.99", "1.9.1", "2", "", "unknown",
+        ] {
+            assert!(!is_valid(Some(version)), "{version}");
+        }
+        assert!(!is_valid(None));
+        assert!(has_version("FPS", |_| None));
     }
 
     #[test]

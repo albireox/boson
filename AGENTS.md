@@ -43,7 +43,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `plc/` — The interlocks at APO, used by the interlocks, signals, and MCP windows. `logic.json` has the signals and their logic. Do not edit it: use `scripts/create-interlocks.mjs`. `evaluate.ts` calculates the state of the interlocks, in which a signal can also be unknown, and what prevents something.
   - `tcc/` — The values of the keywords of the TCC, and the conversions of coordinates and times, used by the status and slew windows.
   - `Chat/` — The chat. `ChatTab.tsx` is the tab in the main window, and `Chat.tsx` its own window. Only one of them exists at the same time.
-  - `Configuration/` — The configuration loaded in `jaeger`. `useConfiguration.ts` gets its file, `files.ts` knows where it is, and `fibres.ts` reads it.
+  - `Configuration/` — The configuration loaded in `jaeger`. `useConfiguration.ts` gets its file, `files.ts` knows where it is, `fibres.ts` reads it, and `status.ts` decides whether it may still be the one loaded.
   - `ExternalScript/` — The window of an external script. `loadScript.ts` loads its code, and `ScriptRunner.ts` runs it.
   - `Boss/` — The BOSS spectrograph, which is controlled by `boss` at APO (`ApoBoss.tsx`, with the exposures in `bossIcc.ts`) and by `yao` at LCO (`LcoBoss.tsx`, with the logic in `yao.ts`, and that of the collimator moves in `collimatorMove.ts`). `ExposeForm.tsx` and `expose.ts` do not depend on the observatory.
   - `Lamps/` — The calibration lamps at LCO, from `lcolamps` and `lcotcc`.
@@ -51,6 +51,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
   - `LogFunction/`, `LoopCommands/`, `TestActors/`, `Versions/` — The windows in the _Scripts_ menu, based on scripts of STUI. `LogFunction/EventTracker.ts` finds the events in the replies, and `LoopCommands/LoopRunner.ts` sends the commands of a loop.
   - `keywords.ts` — Functions to read the values of the keywords.
+  - `version.ts` — Compares the versions of the actors.
   - `profile.ts` — The connection profiles, with `hooks/useProfiles.ts`, used by the main window and the preferences.
   - `panZoom.ts` — The part that is visible of something that can be zoomed and moved with the mouse, with `hooks/usePanZoom.ts`. Used by the FPS and snapshots windows. The FITS images have their own in `fits-viewer`.
   - `theme/` — The style of the application. `colors.ts` has the colours for each mode, and `theme.ts` the MUI theme.
@@ -128,6 +129,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - The external scripts depend on `packages/boson-script/index.d.ts`. A change that is not compatible with the existing scripts needs a new `API_VERSION` in `scripts/mod.rs`. When changing `scripts/policy.rs` update also `commands.txt`, in the same directory. The [boson-scripts](https://github.com/sdss/boson-scripts) repository has a copy of both files, and its documentation, skills, and `tools/simulate.js` depend on the interface and on how `ScriptRunner.ts` and `scripts/mod.rs` work, so mention in the final response if it needs to be updated.
 - `packages/fits-viewer` must work outside boson: it cannot import anything from `src`, or depend on React, MUI, or Tauri. It must also be small, so discuss it with the user before adding dependencies.
 - The windows that are only for one observatory use `ObservatoryWindow`, which says so in the other one, and are hidden from the side bar of the main window (`Main/Drawer.tsx`) and, with `OBSERVATORY_WINDOWS` in `windows.rs`, from the menu. If both have the same instrument but different actors, as in `Boss/`, there is only one window, which chooses its contents.
+- The windows that need a version of an actor are in `VERSION_WINDOWS`, in `windows.rs`, which hides them from the menu if it is older or not known. `TEST_VERSIONS` has previous versions that are accepted for testing. The windows must also check both, with `isVersionAtLeast`, since they can be open when boson starts.
 - The MCP window only controls the lamps, the petals, and the acknowledgement of a restart. Do not add commands that move the axes, brakes, or counterweights, or that take the semaphore, unless the user asks for it.
 - The commands of the slew window are different at each observatory, because the TCC at LCO only accepts some of them, without the qualifiers of the one at APO. Check them against the parsers of the actors (`tccCmdParser.py` in tcc and `tccLCOCmdParser.py` in lcoTCC), and not STUI, which has some that they do not accept.
 - The log can receive many messages per second. Avoid work proportional to the number of replies each time that one arrives.
