@@ -56,7 +56,7 @@ function LoadedScript({ info, script }: LoadedScriptProps) {
         getValues: (name) => keywords.get(name)?.values ?? [],
       })
   );
-  const { state, dryRun, messages } = React.useSyncExternalStore(
+  const { state, dryRun, messages, lines } = React.useSyncExternalStore(
     runner.subscribe,
     runner.getState
   );
@@ -170,7 +170,9 @@ function LoadedScript({ info, script }: LoadedScriptProps) {
                       label={label}
                       placeholder={parameter.placeholder}
                       value={texts[name]}
-                      disabled={!isIdle}
+                      isRunning={!isIdle}
+                      // The scripts count from one.
+                      current={name in lines ? lines[name] - 1 : null}
                       onChange={change}
                     />
                   );

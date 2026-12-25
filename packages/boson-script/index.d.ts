@@ -62,6 +62,12 @@ export interface ScriptContext {
    * if it is not known.
    */
   keyword: (name: string) => readonly unknown[];
+  /**
+   * Highlights a line, counting from 1, in the box of a parameter with `type: 'text'`, and
+   * scrolls to it. For example, the command that is running. It replaces the previous one of
+   * that parameter, or removes it if it is `null`. It is also removed when the script ends.
+   */
+  highlightLine: (parameter: string, line: number | null) => void;
   /** Shows a message in the window. */
   log: (message: string) => void;
 }

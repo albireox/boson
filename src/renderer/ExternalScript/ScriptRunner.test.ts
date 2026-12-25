@@ -186,3 +186,76 @@ test('reads only the keywords of the script', async () => {
   });
   expect(getTexts().at(-1)).toContain('tcc.other is not in the keywords');
 });
+
+test('highlights the lines of the parameters with text', async () => {
+  const { runner, getTexts } = createRunner();
+  const seen: unknown[] = [];
+  const start = (script: Script['run']) =>
+    runner.start(
+      {
+        run: script,
+        parameters: {
+          text: { type: 'text', label: 'Text', default: '' },
+          other: { type: 'text', label: 'Other', default: '' },
+          number: { label: 'Number', default: 1 },
+        },
+      },
+      { text: 'a\nb', other: '', number: 1 },
+      false
+    );
+  await start(async ({ highlightLine }) => {
+    const highlight = (name: string, line: number | null) => {
+      highlightLine(name, line);
+      seen.push(runner.getState().lines);
+    };
+    highlight('text', 1);
+    highlight('text', 2);
+    highlight('other', 1);
+    highlight('text', null);
+  });
+  expect(seen).toEqual([
+    { text: 1 },
+    { text: 2 },
+    { text: 2, other: 1 },
+    { other: 1 },
+  ]);
+  expect(getTexts().at(-1)).toBe('Finished');
+  // Nothing is running any more.
+  expect(runner.getState().lines).toEqual({});
+
+  for (const [name, line, error] of [
+    ['text', 0, 'text does not have a line 0'],
+    ['text', 3, 'text does not have a line 3'],
+    ['text', 1.5, 'text does not have a line 1.5'],
+    ['number', 1, 'number is not a parameter with text'],
+    ['missing', 1, 'missing is not a parameter with text'],
+  ] as const) {
+    await start(async ({ highlightLine }) => highlightLine(name, line));
+    expect(getTexts().at(-1)).toBe(`Stopped: ${error}`);
+  }
+});
+
+test('keeps the line highlighted while it waits for the last command', async () => {
+  const { send: sendPending, resolve } = createPending();
+  const { runner } = createRunner(sendPending);
+  const finished = runner.start(
+    {
+      parameters: { text: { type: 'text', label: 'Text', default: '' } },
+      run: async ({ send, highlightLine }) => {
+        highlightLine('text', 1);
+        await send('tcc one');
+      },
+    },
+    { text: 'tcc one' },
+    false
+  );
+  runner.stop('by the user');
+  await Promise.resolve();
+  expect(runner.getState()).toMatchObject({
+    state: 'stopping',
+    lines: { text: 1 },
+  });
+  resolve(DONE);
+  await finished;
+  expect(runner.getState().lines).toEqual({});
+});

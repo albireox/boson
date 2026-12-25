@@ -22,6 +22,8 @@ export interface ScriptState {
   dryRun: boolean;
   /** Oldest first. */
   messages: readonly ScriptMessage[];
+  /** The line highlighted in each parameter with text, from one. */
+  lines: Readonly<Record<string, number>>;
 }
 
 interface Backend {
@@ -74,7 +76,12 @@ function getMessage(error: unknown) {
 export default class ScriptRunner {
   private readonly backend: Backend;
 
-  private state: ScriptState = { state: 'idle', dryRun: false, messages: [] };
+  private state: ScriptState = {
+    state: 'idle',
+    dryRun: false,
+    messages: [],
+    lines: {},
+  };
 
   private current: Run | null = null;
 
@@ -108,7 +115,8 @@ export default class ScriptRunner {
 
     let error: string | null = null;
     try {
-      await script.run(this.getContext(run, script, dryRun), parameters);
+      const context = this.getContext(run, script, parameters, dryRun);
+      await script.run(context, parameters);
     } catch (problem) {
       error = getMessage(problem);
     }
@@ -139,12 +147,17 @@ export default class ScriptRunner {
 
   private finish(error: string | null) {
     this.current = null;
-    this.update({ state: 'idle' });
+    this.update({ state: 'idle', lines: {} });
     if (error === null) this.log('Finished');
     else this.log(`Stopped: ${error}`, 'error');
   }
 
-  private getContext(run: Run, script: Script, dryRun: boolean): ScriptContext {
+  private getContext(
+    run: Run,
+    script: Script,
+    parameters: Record<string, number | string>,
+    dryRun: boolean
+  ): ScriptContext {
     return {
       dryRun,
       send: async (command) => {
@@ -176,6 +189,23 @@ export default class ScriptRunner {
           throw new Error(`${name} is not in the keywords of the script`);
         }
         return this.backend.getValues(name);
+      },
+      highlightLine: (name, line) => {
+        run.check();
+        if (script.parameters?.[name]?.type !== 'text') {
+          throw new Error(`${name} is not a parameter with text`);
+        }
+        const count = String(parameters[name]).split('\n').length;
+        if (
+          line !== null &&
+          !(Number.isInteger(line) && line >= 1 && line <= count)
+        ) {
+          throw new Error(`${name} does not have a line ${line}`);
+        }
+        const { [name]: _, ...others } = this.state.lines;
+        this.update({
+          lines: line === null ? others : { ...others, [name]: line },
+        });
       },
       log: (message) => {
         run.check();

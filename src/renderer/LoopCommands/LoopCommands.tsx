@@ -16,9 +16,13 @@ import {
 } from '@mui/material';
 import React from 'react';
 import { sendCommand } from 'renderer/api';
-import { BosonHeader, Panel, WindowTitle } from 'renderer/components';
+import {
+  BosonHeader,
+  LineEditor,
+  Panel,
+  WindowTitle,
+} from 'renderer/components';
 import { useConnectionStatus } from 'renderer/hooks';
-import CommandLines from './CommandLines';
 import LoopLog from './LoopLog';
 import LoopRunner, { type LoopState } from './LoopRunner';
 import parseLoop, { type LoopError, parseCycles } from './parseLoop';
@@ -27,8 +31,6 @@ import { type LoopSettings, parseSettings } from './settings';
 const MAX_CYCLES = 1000;
 
 const STORAGE_KEY = 'loop-commands';
-
-const EDITOR_HEIGHT = 160;
 
 const PLACEHOLDER = `# One command on each line, for example:
 hal status
@@ -137,38 +139,14 @@ export default function LoopCommands() {
           }
         >
           <Stack spacing={1}>
-            <Box sx={{ height: EDITOR_HEIGHT }}>
-              {isIdle ? (
-                <OutlinedInput
-                  fullWidth
-                  inputComponent='textarea'
-                  value={settings.text}
-                  placeholder={PLACEHOLDER}
-                  onChange={(event) => change({ text: event.target.value })}
-                  inputProps={{
-                    'aria-label': 'Commands',
-                    spellCheck: false,
-                    autoCapitalize: 'off',
-                    autoCorrect: 'off',
-                  }}
-                  sx={(theme) => ({
-                    height: '100%',
-                    '& textarea': {
-                      boxSizing: 'border-box',
-                      height: '100%',
-                      px: 1.5,
-                      py: 1,
-                      resize: 'none',
-                      fontFamily: theme.typography.fontFamilyMono,
-                      fontSize: 12.5,
-                      lineHeight: '20px',
-                    },
-                  })}
-                />
-              ) : (
-                <CommandLines text={settings.text} current={loop.line} />
-              )}
-            </Box>
+            <LineEditor
+              label='Commands'
+              value={settings.text}
+              placeholder={PLACEHOLDER}
+              isRunning={!isIdle}
+              current={loop.line}
+              onChange={(text) => change({ text })}
+            />
             <Stack
               direction='row'
               spacing={1.5}

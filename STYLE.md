@@ -147,6 +147,7 @@ See AGENTS.md for how to choose the size of a window and the area to move it.
 - The buttons with only an icon in the header are `HeaderIconButton`. All of them need a label, which is also the tooltip.
 - To choose one of a few options use `SegmentedControl`, and `Select` if there are many. Use `Switch` for something that is applied immediately, and `Checkbox` for an option of a command or form.
 - The labels of the inputs are above them, not in the border. This comes from the theme.
+- To write a list with one item in each line, such as commands, use `LineEditor`. While they run it cannot be edited, and highlights the current one with `info.main` and scrolls to it.
 - To search use `SearchBox`. To show progress use `LinearProgress`, with the time left at its side if it is known.
 - Ask for confirmation with the functions of `useFeedback`, or `requireConfirmation` in `CommandButton`, instead of a new dialog. The errors of the commands are also shown by `useFeedback`.
 - In a dialog the buttons go at the right, with the main one, `contained`, last. Its title has `data-tauri-drag-region='deep'`.

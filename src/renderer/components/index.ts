@@ -24,6 +24,7 @@ export { default as ErrorBoundary } from './ErrorBoundary';
 export { default as FeedbackProvider } from './FeedbackProvider';
 export { default as Field } from './Field';
 export { default as HeaderIconButton } from './HeaderIconButton';
+export { default as LineEditor } from './LineEditor';
 export { default as ObservatoryWindow } from './ObservatoryWindow';
 export { default as Panel } from './Panel';
 export { default as PersistentDrawer } from './PersistentDrawer';
