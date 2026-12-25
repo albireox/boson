@@ -31,6 +31,7 @@
     "shortDescription": "SDSS observer graphical user interface",
     "icon": [
       "icons/32x32.png",
+      "icons/64x64.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
@@ -43,7 +44,10 @@
     },
     "macOS": {
       "dmg": {
-        "background": "../resources/DMGBackground.png"
+        "background": "../resources/DMGBackground.png",
+        "windowSize": { "width": 660, "height": 430 },
+        "appPosition": { "x": 180, "y": 180 },
+        "applicationFolderPosition": { "x": 480, "y": 180 }
       }
     }
   }

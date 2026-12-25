@@ -44,6 +44,7 @@
   - Buttons to load a design, to preload the next one, and to start or stop the auto pilot, which is highlighted while it is running.
   - The stages of the macros are buttons that select which ones to run and show their state, including those that are skipped.
   - The button to stop the exposures is at the top, and is always visible.
+- New icon, with a drawing of the Sloan telescope, and new background for the window of the DMG.
 
 ### 🔧 Fixed
 
