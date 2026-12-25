@@ -6,45 +6,17 @@
  */
 
 import React from 'react';
-import { getKeywordHistory, type Keyword, notifyMessage } from 'renderer/api';
-import {
-  useConnectionStatus,
-  useKeywordListener,
-  useStore,
-} from 'renderer/hooks';
+import { getKeywordHistory, type Keyword } from 'renderer/api';
+import { useConnectionStatus, useKeywordListener } from 'renderer/hooks';
 import { parseMessages } from './messages';
 
-/**
- * All the messages since boson started, oldest first. Notifies of the new ones of other
- * users.
- */
+/** All the messages since boson started, oldest first. */
 export default function useMessages() {
   const status = useConnectionStatus();
   const user = status?.user ?? '';
-  const [notifications] = useStore<boolean>('chat.notifications');
-
   const [history, setHistory] = React.useState<Keyword[]>([]);
 
   const request = React.useRef(0);
-  const lastId = React.useRef(0);
-  const [openedAt] = React.useState(() => Date.now());
-
-  const onHistory = React.useEffectEvent((keywords: Keyword[]) => {
-    setHistory(keywords);
-
-    const added = keywords.filter((keyword) => keyword.id > lastId.current);
-    lastId.current = Math.max(lastId.current, keywords.at(-1)?.id ?? 0);
-    if (!notifications) return;
-
-    for (const message of parseMessages(
-      added.filter((keyword) => keyword.date >= openedAt),
-      user
-    )) {
-      if (!message.mine) {
-        notifyMessage(message.author, message.text).catch(console.error);
-      }
-    }
-  });
 
   // The live values are only used to know when to read the history, since they include
   // copies of old messages that the hub sends when asked for the last one.
@@ -54,7 +26,7 @@ export default function useMessages() {
       if (current !== request.current) return;
       getKeywordHistory('msg.msg')
         .then((keywords) => {
-          if (current === request.current) onHistory(keywords);
+          if (current === request.current) setHistory(keywords);
         })
         .catch(console.error);
     });

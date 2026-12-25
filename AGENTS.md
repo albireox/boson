@@ -20,6 +20,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `src/commands.rs` — The functions that the front-end can call.
   - `src/lib.rs` — Start-up, and the names of the events sent to the front-end.
   - `src/store.rs`, `src/defaults.json` — The configuration and its default values.
+  - `src/chat.rs` — The unread messages of the chat, their notifications, the badge of the icon, and whether the chat is in the main window or in its own.
   - `src/files.rs` — Files created by the actors, which are in a web server.
   - `src/sounds/` — The sounds. `events.rs` decides which replies have one, and `player.rs` plays the files.
   - `src/updates.rs` — Updates of the application, from the GitHub releases.
@@ -41,6 +42,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `Fps/layouts/` — The positions of the robots, fiducials, and GFAs at each observatory. Do not edit them: use `scripts/create-fps-layouts.mjs`.
   - `plc/` — The interlocks at APO, used by the interlocks, signals, and MCP windows. `logic.json` has the signals and their logic. Do not edit it: use `scripts/create-interlocks.mjs`. `evaluate.ts` calculates the state of the interlocks, in which a signal can also be unknown, and what prevents something.
   - `tcc/` — The values of the keywords of the TCC, and the conversions of coordinates and times, used by the status and slew windows.
+  - `Chat/` — The chat. `ChatTab.tsx` is the tab in the main window, and `Chat.tsx` its own window. Only one of them exists at the same time.
   - `ExternalScript/` — The window of an external script. `loadScript.ts` loads its code, and `ScriptRunner.ts` runs it.
   - `Boss/` — The BOSS spectrograph, which is controlled by `boss` at APO (`ApoBoss.tsx`, with the exposures in `bossIcc.ts`) and by `yao` at LCO (`LcoBoss.tsx`, with the logic in `yao.ts`, and that of the collimator moves in `collimatorMove.ts`). `ExposeForm.tsx` and `expose.ts` do not depend on the observatory.
   - `Lamps/` — The calibration lamps at LCO, from `lcolamps` and `lcotcc`.
@@ -77,11 +79,12 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Only `connection/session.rs` and the modules for each server can depend on the type of server. Both convert the messages to the same `ActorReply`, and new features must work with both or explain why they cannot.
 - With Tron, the values of the keywords sent before boson connected are requested to the hub (`keys getFor=<actor>`). RabbitMQ does not keep them.
 - The chat (`tron/Vocab/msg.py`) and the list of users (`hub commanders`) are part of the hub, and do not exist in RabbitMQ.
+- The unread messages are those of other users that arrived while the chat was not visible in the window that has the focus. The names of the users are compared in `chat.rs` and in `Chat/messages.ts`, so change both.
 - The commands that boson sends by itself must be marked as internal, so that the log hides them.
 - The front-end can only get the files that are in the configured web server, and only via `files.rs`.
 - The keywords in a reply are always a list of values, even if there is only one, and an empty list if there are none. Tron cannot tell these cases apart, so do not add to the replies anything that only one of the servers knows.
 - Check that the exchange exists, but do not create it. Its properties are decided by the actors or the broker.
-- The sounds depend on the keywords and codes of the replies, never on their text. The actors repeat the values, so compare them with the previous ones. The exception is the sound of the chat messages, which is part of their notification (`notify_message` in `commands.rs`).
+- The sounds depend on the keywords and codes of the replies, never on their text. The actors repeat the values, so compare them with the previous ones. The exception is the sound of the chat messages, which is part of their notification (`process` in `chat.rs`).
 - Never install an update, or restart the application, unless the user asks for it. Do not change the public key of the updates or the identifier of the application, since the existing installations could not be updated.
 - Do not block the event loop. The keychain can block, so use `spawn_blocking`.
 - Report the errors that the user can solve with a message that they can understand (for example, `tcc is not connected`). Use `log` for everything else, and never log passwords.

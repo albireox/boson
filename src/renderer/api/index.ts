@@ -12,6 +12,7 @@ import { listen } from '@tauri-apps/api/event';
 import { KeywordStore } from './keywords';
 import { type Config, Store, type StoreChange } from './store';
 import type {
+  ChatStatus,
   CommandResult,
   ConnectionSettings,
   ConnectionStatus,
@@ -214,12 +215,17 @@ export async function openInDs9(path: string) {
   await invoke('open_in_ds9', { path });
 }
 
+/** Calls the handler with the current status and then each time that it changes. */
+export function watchChatStatus(handler: (status: ChatStatus) => void) {
+  return watchStatus('chat_status', 'chat-status', handler);
+}
+
 /**
- * Notifies of a new chat message, with a sound unless this window has the focus. The
- * notification is only shown if the user is not using boson.
+ * Sets whether the main window is showing the tab of the chat. The backend needs it to
+ * know which messages are unread.
  */
-export async function notifyMessage(author: string, text: string) {
-  await invoke('notify_message', { author, text });
+export async function setChatTabSelected(isSelected: boolean) {
+  await invoke('set_chat_tab_selected', { isSelected });
 }
 
 /**

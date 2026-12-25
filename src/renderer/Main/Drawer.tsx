@@ -14,7 +14,6 @@ import {
   Lightbulb,
   Lock,
   type LucideIcon,
-  MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
   Rows3,
@@ -51,7 +50,6 @@ const WINDOWS: {
   { name: 'mcp', text: 'MCP', Icon: Lightbulb, observatory: 'APO' },
   { name: 'lamps', text: 'Lamps', Icon: Lightbulb, observatory: 'LCO' },
   { name: 'interlocks', text: 'Interlocks', Icon: Lock, observatory: 'APO' },
-  { name: 'chat', text: 'Chat', Icon: MessageSquare },
 ];
 
 export default function Drawer() {

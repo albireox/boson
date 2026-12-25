@@ -6,21 +6,17 @@
  */
 
 import { Box } from '@mui/material';
-import { Bell, BellOff } from 'lucide-react';
-import {
-  BosonHeader,
-  HeaderIconButton,
-  WindowTitle,
-} from 'renderer/components';
-import { useStore } from 'renderer/hooks';
+import React from 'react';
+import { BosonHeader, WindowTitle } from 'renderer/components';
 import MessageInput from './MessageInput';
 import MessageList from './MessageList';
+import NotificationsButton from './NotificationsButton';
 import useMessages from './useMessages';
 
+/** The window of the chat. */
 export default function Chat() {
   const messages = useMessages();
-  const [notifications, setNotifications] =
-    useStore<boolean>('chat.notifications');
+  const [draft, setDraft] = React.useState('');
 
   return (
     <Box
@@ -34,16 +30,10 @@ export default function Chat() {
     >
       <BosonHeader>
         <WindowTitle sx={{ flexGrow: 1 }}>Chat</WindowTitle>
-        <HeaderIconButton
-          Icon={notifications ? Bell : BellOff}
-          label={
-            notifications ? 'Turn notifications off' : 'Turn notifications on'
-          }
-          onClick={() => setNotifications(!notifications)}
-        />
+        <NotificationsButton />
       </BosonHeader>
       <MessageList messages={messages} />
-      <MessageInput />
+      <MessageInput value={draft} onChange={setDraft} />
     </Box>
   );
 }

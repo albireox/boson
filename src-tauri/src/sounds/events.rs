@@ -7,7 +7,7 @@
 
 //! Which replies have a sound. It only uses the codes and keywords, so it does not depend
 //! on the type of server. The chat messages also have one, but only with their
-//! notification. See `commands::notify_message`.
+//! notification. See `chat::process`.
 
 use std::collections::HashMap;
 

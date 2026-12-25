@@ -6,3 +6,4 @@
  */
 
 export { default } from './Chat';
+export { default as ChatTab } from './ChatTab';

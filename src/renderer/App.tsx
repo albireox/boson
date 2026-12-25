@@ -2,6 +2,7 @@ import { Box, CssBaseline, useMediaQuery } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import React from 'react';
+import Chat from './Chat';
 import { ErrorBoundary, FeedbackProvider } from './components';
 import { useStore } from './hooks';
 import Log from './Log';
@@ -20,7 +21,7 @@ const WINDOWS: Record<string, React.ComponentType> = {
   apogee: React.lazy(() => import('./Apogee')),
   boss: React.lazy(() => import('./Boss')),
   bossmonitor: React.lazy(() => import('./BossMonitor')),
-  chat: React.lazy(() => import('./Chat')),
+  chat: Chat,
   collimate: React.lazy(() => import('./Collimate')),
   fiducials: React.lazy(() => import('./Fiducials')),
   focus_plot: React.lazy(() => import('./FocusPlot')),

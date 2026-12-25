@@ -23,11 +23,12 @@ use tauri::{
     WebviewWindowBuilder, WindowEvent, WindowSizeConstraints,
 };
 
+use crate::chat;
 use crate::fit::Fit;
 use crate::scripts::{self, Scripts};
 use crate::store::Store;
 
-const MAIN: &str = "main";
+pub const MAIN: &str = "main";
 /// All the windows, except those of the log and the scripts. Used in the configuration, so
 /// do not change the existing ones. They also have to be in `capabilities/default.json`.
 const WINDOWS: [&str; 25] = [
@@ -282,6 +283,9 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
     if saves_windows(&store) {
         update_open_windows(&store, &label, true);
     }
+    if label == chat::WINDOW {
+        chat::set_window_open(app, true);
+    }
 
     window.on_window_event({
         let window = window.clone();
@@ -428,7 +432,13 @@ fn handle_event(window: &WebviewWindow, event: &WindowEvent) {
         WindowEvent::Resized(_) => settle_later(window),
         WindowEvent::Destroyed => {
             window.state::<Fits>().lock().remove(window.label());
+            match window.label() {
+                MAIN => chat::set_tab_selected(window.app_handle(), false),
+                chat::WINDOW => chat::set_window_open(window.app_handle(), false),
+                _ => {}
+            }
         }
+        WindowEvent::Focused(true) => chat::handle_focus(window.app_handle(), window.label()),
         _ => {}
     }
 

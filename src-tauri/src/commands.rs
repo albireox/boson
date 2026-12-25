@@ -18,15 +18,16 @@ use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Emitter, EventTarget, Manager, State, WebviewWindow};
 use tauri_plugin_notification::NotificationExt;
 
+use crate::chat::{Chat, ChatStatus};
 use crate::connection::{
     Client, CommandResult, ConnectionSettings, ConnectionStatus, Keyword, Reply,
 };
 use crate::scripts::{self, ScriptInfo, Scripts};
 use crate::secrets::Secrets;
-use crate::sounds::{SoundEvent, Sounds};
+use crate::sounds::Sounds;
 use crate::store::Store;
 use crate::updates::{UpdateStatus, Updates};
-use crate::{STORE_CHANGED_EVENT, files, menu, updates, windows};
+use crate::{STORE_CHANGED_EVENT, chat, files, menu, updates, windows};
 
 /// An error whose message is sent to the front-end.
 #[derive(Debug)]
@@ -198,20 +199,16 @@ pub async fn open_in_ds9(store: State<'_, Store>, path: String) -> Result<()> {
     Ok(tauri::async_runtime::spawn_blocking(move || files::open_in_ds9(&xpaset, &url)).await??)
 }
 
-/// Notifies of a new chat message. There is a sound unless the chat window, which calls
-/// this, has the focus.
+/// The unread messages of the chat, and whether it has its own window.
 #[tauri::command]
-pub fn notify_message(
-    app: AppHandle,
-    window: WebviewWindow,
-    sounds: State<Arc<Sounds>>,
-    author: &str,
-    text: &str,
-) -> Result<()> {
-    if !is_focused(&window) {
-        sounds.play_event(SoundEvent::Message);
-    }
-    notify(&app, author, text)
+pub fn chat_status(chat: State<Chat>) -> ChatStatus {
+    chat.status()
+}
+
+/// Sets whether the main window, which calls this, is showing the tab of the chat.
+#[tauri::command]
+pub fn set_chat_tab_selected(app: AppHandle, is_selected: bool) {
+    chat::set_tab_selected(&app, is_selected);
 }
 
 /// Shows a notification, unless the user is already using boson.
@@ -226,7 +223,7 @@ pub fn notify(app: &AppHandle, title: &str, body: &str) -> Result<()> {
     Ok(())
 }
 
-fn is_focused(window: &WebviewWindow) -> bool {
+pub fn is_focused(window: &WebviewWindow) -> bool {
     window.is_focused().unwrap_or(false)
 }
 

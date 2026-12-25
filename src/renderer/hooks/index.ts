@@ -10,6 +10,7 @@ export {
   type ActorResult,
 } from './useActorCommands';
 export { default as useActors } from './useActors';
+export { default as useChatStatus } from './useChatStatus';
 export { default as useCommand, type CommandOptions } from './useCommand';
 export { default as useConnectionStatus } from './useConnectionStatus';
 export { default as useFeedback } from './useFeedback';

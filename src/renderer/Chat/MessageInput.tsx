@@ -20,9 +20,17 @@ import { getMessageCommand, toSingleLine } from './messages';
 
 const EmojiPicker = React.lazy(() => import('./EmojiPicker'));
 
-export default function MessageInput() {
+export interface MessageInputProps {
+  /** The message that the user is writing. */
+  value: string;
+  onChange: React.Dispatch<React.SetStateAction<string>>;
+}
+
+export default function MessageInput({
+  value,
+  onChange: setValue,
+}: MessageInputProps) {
   const { send } = useFeedback();
-  const [value, setValue] = React.useState('');
   const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
   const inputRef = React.useRef<HTMLTextAreaElement>(null);
   const cursor = React.useRef<number | null>(null);

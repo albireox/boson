@@ -13,8 +13,10 @@
 //! - `secrets`: passwords, kept in the system keychain.
 //! - `scripts`: external scripts, and what they can do.
 //! - `windows` and `menu`: window management.
+//! - `chat`: the unread messages of the chat.
 //! - `commands`: functions that the front-end can call.
 
+mod chat;
 mod commands;
 pub mod connection;
 mod files;
@@ -32,6 +34,7 @@ use std::sync::atomic::Ordering;
 
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
+use crate::chat::Chat;
 use crate::connection::{Client, ConnectionState, Event};
 use crate::scripts::Scripts;
 use crate::secrets::Secrets;
@@ -47,6 +50,7 @@ const KEYWORDS_EVENT: &str = "keywords";
 const CLEAR_REPLIES_EVENT: &str = "clear-replies";
 const STORE_CHANGED_EVENT: &str = "store-changed";
 const UPDATE_STATUS_EVENT: &str = "update-status";
+const CHAT_STATUS_EVENT: &str = "chat-status";
 
 const DEFAULT_MAX_MESSAGES: usize = 50_000;
 
@@ -81,7 +85,8 @@ pub fn run() {
             commands::fetch_file,
             commands::open_in_browser,
             commands::open_in_ds9,
-            commands::notify_message,
+            commands::chat_status,
+            commands::set_chat_tab_selected,
             commands::open_window,
             commands::set_content_height,
             commands::list_sounds,
@@ -151,6 +156,11 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
             Event::Replies(replies) => client_sounds.process(replies),
             _ => {}
         }
+        match &event {
+            Event::Status(status) => chat::set_connection(&handle, status),
+            Event::Replies(replies) => chat::process(&handle, replies),
+            _ => {}
+        }
         let result = match event {
             Event::Status(status) => {
                 menu::update_windows_later(&handle);
@@ -170,6 +180,7 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
     app.manage(store);
     app.manage(sounds);
     app.manage(client);
+    app.manage(Chat::default());
     menu::update(app);
     app.manage(Secrets::default());
     app.manage(Quitting::default());

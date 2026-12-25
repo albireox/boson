@@ -47,9 +47,10 @@ In both cases:
   - _Test actors_ sends a `ping` to all the actors, and shows which ones do not reply.
 - The _Scripts_ menu also has the external scripts, which are not part of `boson`, from the `scripts` directory of its configuration. [boson-scripts](https://github.com/sdss/boson-scripts) has those shared by the observers, and explains how to install and write them. They can only send commands to the actors in their manifest, and cannot move the telescope or the robots, or take the semaphore of the MCP. This is a prototype.
 - The images of the guider and the snapshots come from the web server of the observatory, which is part of the connection settings. With a tunnel, forward that port as well.
+- The chat is a tab of the main window, which shows the number of unread messages, as does the icon of the application. In Linux the icon only shows it in some desktops. The button _Open in a new window_, or _Chat_ in the _Tools_ menu, moves the chat to its own window, and closing it returns the chat to the main one.
 - The list of users, in the main window, and the chat are provided by the Tron hub, so they are not available with RabbitMQ.
 
-`boson` plays a sound when a command fails, there is a new alert, or a slew or an exposure starts or finishes. While the chat window is open, but does not have the focus, there is also one for the messages of other users, unless its notifications are turned off. Use the _Sounds_ preferences to choose which ones, or to add your own files. To silence all of them select _Mute sounds_ in the _boson_ menu. In Linux the sounds use ALSA.
+`boson` plays a sound when a command fails, there is a new alert, or a slew or an exposure starts or finishes. There is also one for the chat messages of other users, unless the chat is visible in the window that has the focus or its notifications are turned off. Use the _Sounds_ preferences to choose which ones, or to add your own files. To silence all of them select _Mute sounds_ in the _boson_ menu. In Linux the sounds use ALSA.
 
 `boson` looks for new versions when it starts and once per hour, or with _Check for updates_ in the _boson_ menu. If there is one, it can be installed from the main window. It is never downloaded or installed without asking. In Linux the DEB and RPM packages ask for the password of an administrator to do it.
 

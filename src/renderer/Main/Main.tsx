@@ -5,10 +5,11 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Alert, Box, Button, Snackbar, Tab, Tabs } from '@mui/material';
+import { Alert, Badge, Box, Button, Snackbar, Tab, Tabs } from '@mui/material';
 import * as React from 'react';
-import { connect, disconnect } from 'renderer/api';
-import { useConnectionStatus } from '../hooks';
+import { connect, disconnect, setChatTabSelected } from 'renderer/api';
+import { ChatTab } from '../Chat';
+import { useChatStatus, useConnectionStatus } from '../hooks';
 import Drawer from './Drawer';
 import LoginDialog from './LoginDialog';
 import MainStatus from './MainStatus';
@@ -44,12 +45,27 @@ function WarningSnackbar(props: WarningSnackbarProps) {
   );
 }
 
+type MainTab = 'connection' | 'users' | 'chat';
+
 export default function Main() {
   const status = useConnectionStatus();
   const state = status?.state;
 
   const [showLogin, setShowLogin] = React.useState(false);
-  const [tab, setTab] = React.useState<'connection' | 'users'>('connection');
+  const [tab, setTab] = React.useState<MainTab>('connection');
+
+  const chat = useChatStatus();
+  const isChatHere = !chat?.isWindowOpen;
+  // Changes the tab, so that it stays there when the window of the chat is closed.
+  if (tab === 'chat' && !isChatHere) setTab('connection');
+  const isChatSelected = tab === 'chat' && isChatHere;
+  const unread = isChatSelected ? 0 : (chat?.unread ?? 0);
+  // Here, so that it is not lost when changing to other tab.
+  const [draft, setDraft] = React.useState('');
+
+  React.useEffect(() => {
+    setChatTabSelected(isChatSelected).catch(console.error);
+  }, [isChatSelected]);
 
   React.useEffect(() => {
     // Ask for the user and password when they are missing or not valid. If the
@@ -93,6 +109,29 @@ export default function Main() {
           >
             <Tab value='connection' label='Connection' />
             <Tab value='users' label='Users' />
+            {isChatHere && (
+              <Tab
+                value='chat'
+                label='Chat'
+                iconPosition='end'
+                icon={
+                  unread > 0 ? (
+                    <Badge
+                      badgeContent={unread}
+                      color='primary'
+                      // Next to the text, instead of over it.
+                      sx={{
+                        '& .MuiBadge-badge': {
+                          position: 'static',
+                          transform: 'none',
+                        },
+                      }}
+                      aria-label={`${unread} unread`}
+                    />
+                  ) : undefined
+                }
+              />
+            )}
           </Tabs>
           <UpdateNotice />
           <Box
@@ -103,12 +142,18 @@ export default function Main() {
               overflow: 'auto',
               // The icon is hidden if there is not enough height for it.
               containerType: 'size',
-              p: 3,
+              ...(isChatSelected && {
+                display: 'flex',
+                flexDirection: 'column',
+              }),
+              p: isChatSelected ? 0 : 3,
               // Leave space to scroll the buttons above the notice.
-              pb: hasNotice ? 10 : 3,
+              pb: hasNotice ? 10 : isChatSelected ? 0 : 3,
             }}
           >
-            {tab === 'connection' ? (
+            {isChatSelected ? (
+              <ChatTab value={draft} onChange={setDraft} />
+            ) : tab === 'connection' ? (
               <MainStatus
                 status={status}
                 onLogin={() => setShowLogin(true)}

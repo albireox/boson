@@ -112,3 +112,10 @@ export interface ScriptInfo {
   /** The address of the code. */
   url: string;
 }
+
+export interface ChatStatus {
+  /** Messages of other users received while the user was not looking at the chat. */
+  unread: number;
+  /** Whether the chat has its own window, instead of a tab in the main one. */
+  isWindowOpen: boolean;
+}
