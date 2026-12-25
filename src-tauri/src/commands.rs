@@ -21,7 +21,7 @@ use crate::connection::{
     Client, CommandResult, ConnectionSettings, ConnectionStatus, Keyword, Reply,
 };
 use crate::secrets::Secrets;
-use crate::sounds::Sounds;
+use crate::sounds::{SoundEvent, Sounds};
 use crate::store::Store;
 use crate::updates::{UpdateStatus, Updates};
 use crate::{STORE_CHANGED_EVENT, files, menu, updates, windows};
@@ -190,10 +190,24 @@ pub async fn open_in_ds9(store: State<'_, Store>, path: String) -> Result<()> {
     Ok(tauri::async_runtime::spawn_blocking(move || files::open_in_ds9(&xpaset, &url)).await??)
 }
 
-/// Shows a notification, unless the user is already using boson.
+/// Notifies of a new chat message. There is a sound unless the chat window, which calls
+/// this, has the focus.
 #[tauri::command]
-pub fn notify(app: AppHandle, title: &str, body: &str) -> Result<()> {
-    let is_focused = |window: &WebviewWindow| window.is_focused().unwrap_or(false);
+pub fn notify_message(
+    app: AppHandle,
+    window: WebviewWindow,
+    sounds: State<Arc<Sounds>>,
+    author: &str,
+    text: &str,
+) -> Result<()> {
+    if !is_focused(&window) {
+        sounds.play_event(SoundEvent::Message);
+    }
+    notify(&app, author, text)
+}
+
+/// Shows a notification, unless the user is already using boson.
+pub fn notify(app: &AppHandle, title: &str, body: &str) -> Result<()> {
     if !app.webview_windows().values().any(is_focused) {
         app.notification()
             .builder()
@@ -202,6 +216,10 @@ pub fn notify(app: AppHandle, title: &str, body: &str) -> Result<()> {
             .show()?;
     }
     Ok(())
+}
+
+fn is_focused(window: &WebviewWindow) -> bool {
+    window.is_focused().unwrap_or(false)
 }
 
 /// Opens a window. Asynchronous because creating a window in a synchronous command can

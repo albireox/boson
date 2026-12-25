@@ -15,6 +15,7 @@
   - The passwords are stored in the system keychain.
   - Packages for Linux.
 - [#50](https://github.com/albireox/boson/pull/50): Automatic updates. The new versions are shown in the main window and are only installed when the user asks for it. Version 0.7.0 also updates to this one.
+- A discreet sound for the new chat messages, unless the chat window has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat.
 
 ### ✨ Improved
 

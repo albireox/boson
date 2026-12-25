@@ -200,7 +200,8 @@
       "axis_slew": "marimba.wav",
       "axis_halt": "synth_strings_short.wav",
       "exposure_start": "woodblock.wav",
-      "exposure_end": "bell_soft_long.wav"
+      "exposure_end": "bell_soft_long.wav",
+      "message": "synth_soft_short.wav"
     }
   },
   "chat": {

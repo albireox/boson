@@ -6,7 +6,8 @@
  */
 
 //! Which replies have a sound. It only uses the codes and keywords, so it does not depend
-//! on the type of server.
+//! on the type of server. The chat messages also have one, but only with their
+//! notification. See `commands::notify_message`.
 
 use std::collections::HashMap;
 
@@ -29,6 +30,8 @@ pub enum SoundEvent {
     SlewEnd,
     ExposureStart,
     ExposureEnd,
+    /// There is a new chat message.
+    Message,
 }
 
 impl SoundEvent {
@@ -40,6 +43,7 @@ impl SoundEvent {
             Self::SlewEnd => "axis_halt",
             Self::ExposureStart => "exposure_start",
             Self::ExposureEnd => "exposure_end",
+            Self::Message => "message",
         }
     }
 }

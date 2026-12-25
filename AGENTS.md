@@ -66,7 +66,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - The front-end can only get the files that are in the configured web server, and only via `files.rs`.
 - The keywords in a reply are always a list of values, even if there is only one, and an empty list if there are none. Tron cannot tell these cases apart, so do not add to the replies anything that only one of the servers knows.
 - Check that the exchange exists, but do not create it. Its properties are decided by the actors or the broker.
-- The sounds depend on the keywords and codes of the replies, never on their text. The actors repeat the values, so compare them with the previous ones.
+- The sounds depend on the keywords and codes of the replies, never on their text. The actors repeat the values, so compare them with the previous ones. The exception is the sound of the chat messages, which is part of their notification (`notify_message` in `commands.rs`).
 - Never install an update, or restart the application, unless the user asks for it. Do not change the public key of the updates or the identifier of the application, since the existing installations could not be updated.
 - Do not block the event loop. The keychain can block, so use `spawn_blocking`.
 - Report the errors that the user can solve with a message that they can understand (for example, `tcc is not connected`). Use `log` for everything else, and never log passwords.

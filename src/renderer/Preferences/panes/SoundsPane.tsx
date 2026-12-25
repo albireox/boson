@@ -25,6 +25,7 @@ const EVENTS = {
   axis_halt: 'Slew finished',
   exposure_start: 'Exposure started',
   exposure_end: 'Exposure finished',
+  message: 'Chat message',
 };
 
 interface EventSoundProps {

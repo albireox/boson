@@ -28,7 +28,7 @@ In both cases:
 - The images of the guider and the snapshots come from the web server of the observatory, which is part of the connection settings. With a tunnel, forward that port as well.
 - The list of users, in the main window, and the chat are provided by the Tron hub, so they are not available with RabbitMQ.
 
-`boson` plays a sound when a command fails, there is a new alert, or a slew or an exposure starts or finishes. Use the _Sounds_ preferences to choose which ones, or to add your own files. To silence all of them select _Mute sounds_ in the _boson_ menu. In Linux the sounds use ALSA.
+`boson` plays a sound when a command fails, there is a new alert, or a slew or an exposure starts or finishes. While the chat window is open, but does not have the focus, there is also one for the messages of other users, unless its notifications are turned off. Use the _Sounds_ preferences to choose which ones, or to add your own files. To silence all of them select _Mute sounds_ in the _boson_ menu. In Linux the sounds use ALSA.
 
 `boson` looks for new versions when it starts and once per hour, or with _Check for updates_ in the _boson_ menu. If there is one, it can be installed from the main window. It is never downloaded or installed without asking. In Linux the DEB and RPM packages ask for the password of an administrator to do it.
 

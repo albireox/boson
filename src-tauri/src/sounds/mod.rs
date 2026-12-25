@@ -18,7 +18,8 @@ use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
-use events::{EventDetector, SoundEvent};
+use events::EventDetector;
+pub use events::SoundEvent;
 use player::Player;
 use serde::Deserialize;
 
@@ -112,7 +113,8 @@ impl Sounds {
         Ok(())
     }
 
-    fn play_event(&self, event: SoundEvent) {
+    /// Plays the sound for an event, if it has one and the sounds are not muted.
+    pub fn play_event(&self, event: SoundEvent) {
         let config: AudioConfig = self.store.get_as("audio").unwrap_or_default();
         let Some(name) = config.sound(event) else {
             return;
@@ -216,13 +218,14 @@ mod tests {
         }
     }
 
-    const EVENTS: [SoundEvent; 6] = [
+    const EVENTS: [SoundEvent; 7] = [
         SoundEvent::Error,
         SoundEvent::Alert,
         SoundEvent::SlewStart,
         SoundEvent::SlewEnd,
         SoundEvent::ExposureStart,
         SoundEvent::ExposureEnd,
+        SoundEvent::Message,
     ];
 
     #[test]
@@ -253,7 +256,8 @@ mod tests {
         let config = |mode: &str, muted: bool| -> AudioConfig {
             serde_json::from_value(json!({
                 "mode": mode, "muted": muted, "minimal": ["error"],
-                "sounds": { "error": "a.wav", "axis_slew": "b.wav", "axis_halt": "" },
+                "sounds": { "error": "a.wav", "axis_slew": "b.wav", "axis_halt": "",
+                    "message": "c.wav" },
             }))
             .unwrap()
         };
@@ -262,15 +266,29 @@ mod tests {
                 SoundEvent::Error,
                 SoundEvent::SlewStart,
                 SoundEvent::SlewEnd,
+                SoundEvent::Message,
             ]
             .map(|event| config.sound(event).map(String::from))
         };
         let a = Some("a.wav".to_string());
         let b = Some("b.wav".to_string());
-        assert_eq!(sounds(config("on", false)), [a.clone(), b, None]);
-        assert_eq!(sounds(config("minimal", false)), [a, None, None]);
-        assert_eq!(sounds(config("off", false)), [None, None, None]);
-        assert_eq!(sounds(config("on", true)), [None, None, None]);
+        let c = Some("c.wav".to_string());
+        assert_eq!(
+            sounds(config("on", false)),
+            [a.clone(), b, None, c]
+        );
+        assert_eq!(
+            sounds(config("minimal", false)),
+            [a, None, None, None]
+        );
+        assert_eq!(
+            sounds(config("off", false)),
+            [None, None, None, None]
+        );
+        assert_eq!(
+            sounds(config("on", true)),
+            [None, None, None, None]
+        );
     }
 
     #[test]

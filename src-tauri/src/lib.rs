@@ -75,7 +75,7 @@ pub fn run() {
             commands::fetch_file,
             commands::open_in_browser,
             commands::open_in_ds9,
-            commands::notify,
+            commands::notify_message,
             commands::open_window,
             commands::set_content_height,
             commands::list_sounds,

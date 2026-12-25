@@ -212,9 +212,12 @@ export async function openInDs9(path: string) {
   await invoke('open_in_ds9', { path });
 }
 
-/** Shows a notification, unless the user is already using boson. */
-export async function notify(title: string, body: string) {
-  await invoke('notify', { title, body });
+/**
+ * Notifies of a new chat message, with a sound unless this window has the focus. The
+ * notification is only shown if the user is not using boson.
+ */
+export async function notifyMessage(author: string, text: string) {
+  await invoke('notify_message', { author, text });
 }
 
 /**

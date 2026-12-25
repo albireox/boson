@@ -143,7 +143,7 @@ pub async fn check(app: &AppHandle, is_manual: bool) {
 
     if let Some(version) = new_version {
         let body = format!("boson {version} is available. Install it from the main window.");
-        if let Err(error) = commands::notify(app.clone(), "Update available", &body) {
+        if let Err(error) = commands::notify(app, "Update available", &body) {
             log::warn!("Failed showing a notification: {error:?}");
         }
     }

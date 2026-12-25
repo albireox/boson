@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { getKeywordHistory, type Keyword, notify } from 'renderer/api';
+import { getKeywordHistory, type Keyword, notifyMessage } from 'renderer/api';
 import {
   useConnectionStatus,
   useKeywordListener,
@@ -15,8 +15,8 @@ import {
 import { parseMessages } from './messages';
 
 /**
- * All the messages since boson started, oldest first. Shows a notification for the new
- * ones of other users.
+ * All the messages since boson started, oldest first. Notifies of the new ones of other
+ * users.
  */
 export default function useMessages() {
   const status = useConnectionStatus();
@@ -41,7 +41,7 @@ export default function useMessages() {
       user
     )) {
       if (!message.mine) {
-        notify(message.author, message.text).catch(console.error);
+        notifyMessage(message.author, message.text).catch(console.error);
       }
     }
   });
