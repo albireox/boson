@@ -54,6 +54,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - `scripts/create-fps-layouts.mjs` — Creates the layouts of the FPS window from a copy of [fps_calibrations](https://github.com/sdss/fps_calibrations). Run it when robots are replaced, since their IDs change.
 - `scripts/create-interlocks.mjs` — Creates the logic of the interlocks from a copy of [STUI](https://github.com/sdss/STUI). Run it when the program of the PLC changes there.
 - `CHANGELOG.md` — Changes in each version.
+- `STYLE.md` — The style and design conventions of the interface.
 - `vite.config.ts` — Configuration of the build, tests, linter, and formatter.
 - `.github/workflows/` — `test.yml` (checks and tests) and `release.yml` (packages and draft releases).
 
@@ -89,6 +90,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 
 ### Front-end
 
+- Read [STYLE.md](STYLE.md) before creating a window or changing how one looks. It describes the conventions for colours, fonts, papers, tables, buttons, plots, etc., and where they are defined. They are recommendations meant to keep a uniform user experience: follow them where appropriate, and mention in the final response if you do something else and why. If a change adds or modifies a convention, update it.
 - The type of server only matters to edit the connection and to log in. Nothing else can depend on it, or parse the text of a reply: use its `code`, `mine`, and `keywords`.
 - Do not call `invoke` or `listen` outside `src/renderer/api`. When changing a command, an event, or its types update both sides: `commands.rs`, `lib.rs`, and `connection/types.rs` in the back-end, and `api/` in the front-end.
 - Get the keywords with `useKeywords`, or with `useKeywordListener` if the previous values also matter, since several can arrive at the same time. They can be missing or incomplete: read them with the functions in `keywords.ts`. If `isCopy` is set it is not known when the actor sent the value, so do not show its date as such or compare it with others.
