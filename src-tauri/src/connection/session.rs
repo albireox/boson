@@ -19,6 +19,15 @@ pub enum ConnectError {
     Other(anyhow::Error),
 }
 
+impl std::fmt::Display for ConnectError {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Self::Authentication(reason) => write!(f, "login rejected: {reason}"),
+            Self::Other(error) => write!(f, "{error:#}"),
+        }
+    }
+}
+
 impl<E: Into<anyhow::Error>> From<E> for ConnectError {
     fn from(error: E) -> Self {
         Self::Other(error.into())

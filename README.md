@@ -10,6 +10,8 @@ When it starts, `boson` connects with the last profile used. The first time it i
 
 Each connection has a type of server, RabbitMQ or Tron, and `boson` works in the same way with both. There are profiles for the Tron hubs at APO and LCO, and to use them with a tunnel in `localhost:9877`. To connect to RabbitMQ create a profile in the preferences.
 
+If the current connection is a tunnel (its host is `localhost`) and `boson` cannot connect with it, it tries the profiles with a tunnel to the other observatory that have a saved password, and changes to the first one that works. The main window says so. This only happens while connecting: if a connection that was working is lost, `boson` reconnects to the same observatory. To disable it use _Try the tunnel to the other observatory_ in the _Connection_ preferences.
+
 With RabbitMQ:
 
 - RabbitMQ only accepts the `guest` user from the same computer. Other connections need their own account.

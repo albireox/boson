@@ -43,6 +43,7 @@
 - The log windows can have several tabs, each one with its own actors, reply codes, and search. They can be renamed, are marked if there are new errors while they are hidden, and are restored when the window opens again.
 - _Guide monitor_, a window with plots of the guide RMS during the night, with the median in each configuration, the offsets measured and applied, the scale, and the fit RMS of each camera. The limits of the RMS can also be shown.
 - _Keywords_, a window with the last values of all the keywords received from the actors, which can be sorted, searched, and copied. It is based on the keyword viewer of the first versions.
+- If the connection with a tunnel fails, `boson` tries the tunnel to the other observatory, which usually has the same port, and uses it if it works. It can be disabled in the _Connection_ preferences.
 
 ### ✨ Improved
 

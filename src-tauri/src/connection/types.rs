@@ -67,7 +67,8 @@ pub struct ConnectionStatus {
     pub port: u16,
     /// UNIX time, in milliseconds, at which the connection was established.
     pub connected_at: Option<i64>,
-    /// Explanation of the last failure.
+    /// Explanation of the last failure, or of why this is not the connection that the user
+    /// asked for.
     pub message: Option<String>,
 }
 

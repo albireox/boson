@@ -27,7 +27,7 @@ use crate::secrets::Secrets;
 use crate::sounds::Sounds;
 use crate::store::Store;
 use crate::updates::{UpdateStatus, Updates};
-use crate::{STORE_CHANGED_EVENT, chat, files, menu, updates, windows};
+use crate::{STORE_CHANGED_EVENT, chat, files, menu, tunnels, updates, windows};
 
 /// An error whose message is sent to the front-end.
 #[derive(Debug)]
@@ -84,6 +84,12 @@ pub fn store_clear(window: WebviewWindow, store: State<Store>) {
 /// that makes the change (`source`) has already applied it, and sending it back could undo
 /// what the user has typed since then.
 pub fn notify_store_change(app: &AppHandle, key: &str, source: Option<&str>) {
+    emit_store_change(app, key, source);
+    menu::update(app);
+}
+
+/// Tells only the windows. Unlike the menu, this does not need the main thread.
+pub fn emit_store_change(app: &AppHandle, key: &str, source: Option<&str>) {
     let store = app.state::<Store>();
     let value = if key.is_empty() {
         Some(store.all())
@@ -99,7 +105,6 @@ pub fn notify_store_change(app: &AppHandle, key: &str, source: Option<&str>) {
     if let Err(error) = result {
         log::error!("Failed emitting {STORE_CHANGED_EVENT}: {error}");
     }
-    menu::update(app);
 }
 
 #[tauri::command]
@@ -115,11 +120,16 @@ pub async fn connect(app: AppHandle) -> Result<()> {
 }
 
 pub fn connect_blocking(app: &AppHandle) -> Result<()> {
+    let connection = app.state::<Store>().get("connection").unwrap_or_default();
     let settings: ConnectionSettings =
-        serde_json::from_value(app.state::<Store>().get("connection").unwrap_or_default())
-            .context("invalid connection settings")?;
+        serde_json::from_value(connection.clone()).context("invalid connection settings")?;
     let password = app.state::<Secrets>().get(&settings);
-    app.state::<Client>().connect(settings, password);
+    let handle = app.clone();
+    app.state::<Client>().connect_or(
+        settings,
+        password,
+        Box::new(move || tunnels::alternatives(&handle, &connection)),
+    );
     Ok(())
 }
 

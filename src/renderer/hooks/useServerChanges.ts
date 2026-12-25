@@ -11,7 +11,10 @@ import useConnectionStatus from './useConnectionStatus';
 /** A number that changes when boson connects to a different server. */
 export default function useServerChanges() {
   const status = useConnectionStatus();
-  const address = status?.host ? `${status.host}:${status.port}` : '';
+  // The tunnels to both observatories can use the same port.
+  const address = status?.host
+    ? `${status.observatory}/${status.host}:${status.port}`
+    : '';
 
   const [server, setServer] = React.useState({ address, changes: 0 });
   if (address && address !== server.address) {

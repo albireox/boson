@@ -51,6 +51,13 @@ export default function Main() {
   const status = useConnectionStatus();
   const state = status?.state;
 
+  // The message that the user has closed. Here, so that it is not shown again when changing
+  // to other tab, or each time that boson fails to reconnect for the same reason.
+  const message = status?.message ?? null;
+  const [dismissed, setDismissed] = React.useState<string | null>(null);
+  // There is no message while connecting, so show it if a new connection has the same one.
+  if (dismissed !== null && message === null) setDismissed(null);
+
   const [showLogin, setShowLogin] = React.useState(false);
   const [tab, setTab] = React.useState<MainTab>('connection');
 
@@ -158,6 +165,8 @@ export default function Main() {
             ) : tab === 'connection' ? (
               <MainStatus
                 status={status}
+                showMessage={message !== dismissed}
+                onDismissMessage={() => setDismissed(message)}
                 onLogin={() => setShowLogin(true)}
                 onConnect={handleConnect}
                 onDisconnect={handleDisconnect}

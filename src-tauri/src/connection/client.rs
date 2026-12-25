@@ -42,6 +42,20 @@ pub enum Event {
 
 type EventHandler = Box<dyn Fn(Event) + Send + Sync>;
 
+/// A connection to try if the one that the user asked for fails.
+pub struct Alternative {
+    pub settings: ConnectionSettings,
+    pub password: String,
+    /// Shown with the status, to explain why this connection is used.
+    pub message: String,
+    /// Called when the connection works, before using it. If it returns `false` the
+    /// connection is discarded. It must not call the client.
+    pub accept: Box<dyn FnOnce() -> bool + Send>,
+}
+
+/// Gets the alternatives, only when they are needed. It can block.
+pub type GetAlternatives = Box<dyn FnOnce() -> Vec<Alternative> + Send>;
+
 /// A client for any type of server. Cheap to clone.
 #[derive(Clone)]
 pub struct Client(Arc<Inner>);
@@ -65,13 +79,16 @@ struct PendingCommand {
 #[derive(Default)]
 struct ConnectionInfo {
     status: ConnectionStatus,
-    /// The host and port of the last server.
-    server: Option<(String, u16)>,
+    server: Option<Server>,
     /// Incremented every time that the user connects or disconnects. Tasks started
     /// before that cannot change the status.
     generation: u64,
     task: Option<AbortHandle>,
 }
+
+/// The last server: its observatory, host, and port. The tunnels to both observatories can
+/// use the same port.
+type Server = (String, String, u16);
 
 struct ReplyLog {
     replies: VecDeque<Reply>,
@@ -128,6 +145,18 @@ impl Client {
     /// if the server rejects the login. Without a user or password only sets the state
     /// to [`ConnectionState::LoginRequired`].
     pub fn connect(&self, settings: ConnectionSettings, password: Option<String>) {
+        self.connect_or(settings, password, Box::new(Vec::new));
+    }
+
+    /// As [`Self::connect`], but if the connection fails tries the alternatives, and uses
+    /// the first one that works. This is only done until boson connects for the first time:
+    /// if the connection is lost later it never changes to a different server.
+    pub fn connect_or(
+        &self,
+        settings: ConnectionSettings,
+        password: Option<String>,
+        alternatives: GetAlternatives,
+    ) {
         let password = password.filter(|p| !p.is_empty() && !settings.user.is_empty());
         let state = match password {
             Some(_) => ConnectionState::Connecting,
@@ -136,20 +165,14 @@ impl Client {
 
         let generation = self.replace_connection(ConnectionStatus::new(state, &settings));
 
-        // Keep the keywords only if this is the same server.
-        let server = Some((settings.host.clone(), settings.port));
-        if std::mem::replace(
-            &mut lock(&self.0.connection).server,
-            server.clone(),
-        ) != server
-        {
-            lock(&self.0.keywords).clear();
-        }
+        self.set_server(&mut lock(&self.0.connection), &settings);
 
         if let Some(password) = password {
             let client = self.clone();
             let task = self.0.runtime.spawn(async move {
-                client.run(generation, settings, password).await;
+                client
+                    .run(generation, settings, password, alternatives)
+                    .await;
             });
 
             let mut connection = lock(&self.0.connection);
@@ -280,6 +303,74 @@ impl Client {
         connection.generation
     }
 
+    /// Keeps the keywords only if this is the same server.
+    fn set_server(&self, connection: &mut ConnectionInfo, settings: &ConnectionSettings) {
+        let server = Some((
+            settings.observatory.clone(),
+            settings.host.clone(),
+            settings.port,
+        ));
+        if connection.server != server {
+            connection.server = server;
+            lock(&self.0.keywords).clear();
+        }
+    }
+
+    /// Changes to the server of an alternative, if it is still wanted.
+    fn accept(
+        &self,
+        generation: u64,
+        settings: &ConnectionSettings,
+        accept: impl FnOnce() -> bool,
+    ) -> bool {
+        let mut connection = lock(&self.0.connection);
+        if connection.generation != generation || !accept() {
+            return false;
+        }
+        self.set_server(&mut connection, settings);
+        true
+    }
+
+    /// Tries the alternatives in order, and returns the first one that works. Those that
+    /// reject the login are removed, to not repeat it.
+    async fn open_alternative(
+        &self,
+        generation: u64,
+        alternatives: &mut Vec<Alternative>,
+    ) -> Option<(Alternative, Session, Replies)> {
+        let mut index = 0;
+        while let Some(Alternative {
+            settings, password, ..
+        }) = alternatives.get(index)
+        {
+            let ConnectionSettings {
+                observatory,
+                host,
+                port,
+                ..
+            } = settings;
+            log::info!("Trying {observatory} in {host}:{port}.");
+            match Session::open(settings, password).await {
+                Ok((session, replies)) => {
+                    let mut alternative = alternatives.remove(index);
+                    let accept = std::mem::replace(&mut alternative.accept, Box::new(|| false));
+                    if self.accept(generation, &alternative.settings, accept) {
+                        return Some((alternative, session, replies));
+                    }
+                }
+                Err(ConnectError::Authentication(reason)) => {
+                    log::warn!("{observatory} in {host}:{port} rejected the login: {reason}");
+                    alternatives.remove(index);
+                }
+                Err(ConnectError::Other(error)) => {
+                    log::warn!("{observatory} in {host}:{port} failed: {error:#}");
+                    index += 1;
+                }
+            }
+        }
+        None
+    }
+
     /// Changes the status, unless the user has connected or disconnected since the task
     /// that calls this was started.
     fn set_status(
@@ -315,24 +406,53 @@ impl Client {
     }
 
     /// Connects and processes replies until the task is aborted or the login fails.
-    async fn run(&self, generation: u64, settings: ConnectionSettings, password: String) {
-        let address = format!("{}:{}", settings.host, settings.port);
-        let status = |state| ConnectionStatus::new(state, &settings);
+    async fn run(
+        &self,
+        generation: u64,
+        mut settings: ConnectionSettings,
+        mut password: String,
+        get_alternatives: GetAlternatives,
+    ) {
         let mut attempt = 0;
+        let mut get_alternatives = Some(get_alternatives);
+        let mut alternatives = Vec::new();
+        let mut has_connected = false;
 
         loop {
+            let address = format!("{}:{}", settings.host, settings.port);
             log::info!("Connecting to {address} as {}.", settings.user);
 
-            let message = match Session::open(&settings, &password).await {
+            let mut result = Session::open(&settings, &password).await;
+            let mut notice = None;
+            if let (Err(error), false) = (&result, has_connected) {
+                log::warn!("Connection to {address} failed: {error}");
+                if let Some(get) = get_alternatives.take() {
+                    alternatives = tokio::task::spawn_blocking(get).await.unwrap_or_default();
+                }
+                if let Some((alternative, session, replies)) =
+                    self.open_alternative(generation, &mut alternatives).await
+                {
+                    settings = alternative.settings;
+                    password = alternative.password;
+                    notice = Some(alternative.message);
+                    result = Ok((session, replies));
+                }
+            }
+
+            let address = format!("{}:{}", settings.host, settings.port);
+            let status = |state| ConnectionStatus::new(state, &settings);
+            let message = match result {
                 Ok((session, replies)) => {
                     log::info!("Connected to {address} as {}.", session.name());
                     attempt = 0;
+                    has_connected = true;
 
                     let name = session.name().to_string();
                     let users_command = session.users_command();
                     let mut connected = status(ConnectionState::Connected);
                     connected.user = session.user(&settings).to_string();
                     connected.connected_at = Some(now());
+                    connected.message = notice;
                     if !self.set_status(generation, connected, Some(session)) {
                         return;
                     }

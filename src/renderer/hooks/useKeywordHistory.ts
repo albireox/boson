@@ -39,6 +39,7 @@ export default function useKeywordHistory(name: string) {
   // It is emptied when connecting to other server.
   React.useEffect(update, [
     update,
+    status?.observatory,
     status?.host,
     status?.port,
     status?.connectedAt,

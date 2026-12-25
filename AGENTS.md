@@ -23,6 +23,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `src/chat.rs` — The unread messages of the chat, their notifications, the badge of the icon, and whether the chat is in the main window or in its own.
   - `src/files.rs` — Files created by the actors, which are in a web server.
   - `src/sounds/` — The sounds. `events.rs` decides which replies have one, and `player.rs` plays the files.
+  - `src/tunnels.rs` — The tunnels to the other observatory, which are tried if the current one fails.
   - `src/updates.rs` — Updates of the application, from the GitHub releases.
   - `src/secrets.rs` — Passwords, stored in the system keychain.
   - `src/windows.rs`, `src/menu.rs` — Window management and the application menu.
@@ -89,6 +90,8 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - The commands that boson sends by itself must be marked as internal, so that the log hides them.
 - The front-end can only get the files that are in the configured web server, and only via `files.rs`.
 - The keywords in a reply are always a list of values, even if there is only one, and an empty list if there are none. Tron cannot tell these cases apart, so do not add to the replies anything that only one of the servers knows.
+- Only change to the tunnel to the other observatory before connecting for the first time after the user, or the start of the application, asks for it. Never do it when a connection is lost, since the commands would go to a different telescope.
+- The tunnels to both observatories can have the same host and port, so a server is identified by its observatory, host, and port.
 - Check that the exchange exists, but do not create it. Its properties are decided by the actors or the broker.
 - The sounds depend on the keywords and codes of the replies, never on their text. The actors repeat the values, so compare them with the previous ones. The exception is the sound of the chat messages, which is part of their notification (`process` in `chat.rs`).
 - Never install an update, or restart the application, unless the user asks for it. Do not change the public key of the updates or the identifier of the application, since the existing installations could not be updated.

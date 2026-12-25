@@ -76,8 +76,10 @@ export class KeywordStore {
     changed.forEach((listener) => listener());
   }
 
-  setConnection({ state, host, port, connectedAt }: ConnectionStatus) {
-    const server = `${host}:${port}`;
+  setConnection(status: ConnectionStatus) {
+    const { state, observatory, host, port, connectedAt } = status;
+    // The tunnels to both observatories can use the same port.
+    const server = `${observatory}/${host}:${port}`;
     // The status does not have a server until the first connection, or after closing it.
     if (host !== '' && server !== this.server) {
       if (this.server !== null) this.clear();

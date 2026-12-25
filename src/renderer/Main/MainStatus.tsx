@@ -5,7 +5,15 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, Button, Card, Stack, Typography } from '@mui/material';
+import {
+  Alert,
+  alpha,
+  Box,
+  Button,
+  Card,
+  Stack,
+  Typography,
+} from '@mui/material';
 import { getVersion } from '@tauri-apps/api/app';
 import * as React from 'react';
 import type { ConnectionState, ConnectionStatus } from 'renderer/api';
@@ -80,13 +88,17 @@ const MIN_HEIGHT_ICON = 430;
 
 interface MainStatusProps {
   status: ConnectionStatus | null;
+  /** Whether to show the message of the status. */
+  showMessage: boolean;
+  onDismissMessage: () => void;
   onLogin: () => void;
   onConnect: () => void;
   onDisconnect: () => void;
 }
 
 export default function MainStatus(props: MainStatusProps) {
-  const { status, onLogin, onConnect, onDisconnect } = props;
+  const { status, showMessage, onDismissMessage } = props;
+  const { onLogin, onConnect, onDisconnect } = props;
 
   const [version, setVersion] = React.useState('');
 
@@ -172,19 +184,23 @@ export default function MainStatus(props: MainStatusProps) {
               '-'
             )}
           </Detail>
-          {status?.message && (
-            <Typography
-              variant='body2'
-              sx={{
-                gridColumn: '1 / -1',
-                color: 'warning.main',
-                WebkitUserSelect: 'text',
-              }}
-            >
-              {status.message}
-            </Typography>
-          )}
         </Box>
+        {status?.message && showMessage && (
+          <Alert
+            severity='warning'
+            onClose={onDismissMessage}
+            sx={{
+              mx: 2.5,
+              mb: 2.5,
+              // The same tint as the badges.
+              bgcolor: (theme) => alpha(theme.palette.warning.main, 0.12),
+              overflowWrap: 'anywhere',
+              '& .MuiAlert-message': { WebkitUserSelect: 'text' },
+            }}
+          >
+            {status.message}
+          </Alert>
+        )}
         <Stack
           direction='row'
           spacing={1}

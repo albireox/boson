@@ -7,11 +7,13 @@
 
 //! Tests of the client against a server that behaves as the Tron hub.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use boson_lib::connection::{
-    Client, ConnectionSettings, ConnectionState, ConnectionStatus, Event, Reply, ReplyCode, Server,
+    Alternative, Client, ConnectionSettings, ConnectionState, ConnectionStatus, Event, Reply,
+    ReplyCode, Server,
 };
 use serde_json::json;
 use sha1::{Digest, Sha1};
@@ -437,4 +439,101 @@ async fn reconnects_without_repeating_commands() {
     );
     let received = hub.received.lock().unwrap().join("\n");
     assert!(!received.contains("hang"));
+}
+
+/// The tunnel to the other observatory, in the same port.
+fn other_tunnel(hub: &Hub, password: &str, accept: bool) -> Alternative {
+    let mut settings = hub.settings("apo");
+    settings.observatory = "LCO".into();
+    Alternative {
+        settings,
+        password: password.into(),
+        message: "using LCO".into(),
+        accept: Box::new(move || accept),
+    }
+}
+
+#[tokio::test]
+async fn uses_an_alternative_if_the_connection_fails() {
+    let hub = Hub::new("127.0.0.1:0").await;
+    let client = hub.connect().await;
+    client.send_command("tcc status", false).await.unwrap();
+    assert!(client.keyword("tcc.axePos").is_some());
+
+    let alternatives = vec![
+        other_tunnel(&hub, "wrong", true),
+        other_tunnel(&hub, PASSWORD, true),
+    ];
+    client.connect_or(
+        hub.settings("other"),
+        Some(PASSWORD.into()),
+        Box::new(move || alternatives),
+    );
+    let status = wait_state(&client, ConnectionState::Connected).await;
+    assert_eq!(status.observatory, "LCO");
+    assert_eq!(status.message.as_deref(), Some("using LCO"));
+    // It is the same address, but not the same server.
+    assert!(client.keyword("tcc.axePos").is_none());
+
+    // It continues with the alternative.
+    let address = hub.address.clone();
+    drop(hub);
+    wait_state(&client, ConnectionState::Reconnecting).await;
+    let _hub = Hub::new(&address).await;
+    let status = wait_state(&client, ConnectionState::Connected).await;
+    assert_eq!(status.observatory, "LCO");
+    assert_eq!(status.message, None);
+}
+
+#[tokio::test]
+async fn reports_the_original_failure_if_no_alternative_works() {
+    let hub = Hub::new("127.0.0.1:0").await;
+    let client = client();
+
+    for (password, accept) in [("wrong", true), (PASSWORD, false)] {
+        let alternative = other_tunnel(&hub, password, accept);
+        client.connect_or(
+            hub.settings("other"),
+            Some(PASSWORD.into()),
+            Box::new(move || vec![alternative]),
+        );
+        let status = wait_state(&client, ConnectionState::AuthenticationFailed).await;
+        assert_eq!(status.observatory, "APO");
+        assert_eq!(status.message.as_deref(), Some("Unknown program"));
+    }
+}
+
+#[tokio::test]
+async fn never_uses_an_alternative_after_connecting() {
+    let hub = Hub::new("127.0.0.1:0").await;
+    let other = Hub::new("127.0.0.1:0").await;
+    let client = client();
+    let requests = Arc::new(AtomicUsize::new(0));
+
+    let alternative = other_tunnel(&other, PASSWORD, true);
+    let counter = requests.clone();
+    client.connect_or(
+        hub.settings("apo"),
+        Some(PASSWORD.into()),
+        Box::new(move || {
+            counter.fetch_add(1, Ordering::Relaxed);
+            vec![alternative]
+        }),
+    );
+    wait_state(&client, ConnectionState::Connected).await;
+
+    let address = hub.address.clone();
+    drop(hub);
+    wait_state(&client, ConnectionState::Reconnecting).await;
+    // Long enough for a failed attempt to reconnect.
+    sleep(Duration::from_millis(1500)).await;
+    assert_eq!(
+        client.status().state,
+        ConnectionState::Reconnecting
+    );
+
+    let _hub = Hub::new(&address).await;
+    let status = wait_state(&client, ConnectionState::Connected).await;
+    assert_eq!(status.observatory, "APO");
+    assert_eq!(requests.load(Ordering::Relaxed), 0);
 }

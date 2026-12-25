@@ -14,6 +14,7 @@
 //! - `scripts`: external scripts, and what they can do.
 //! - `windows` and `menu`: window management.
 //! - `chat`: the unread messages of the chat.
+//! - `tunnels`: the tunnel to the other observatory, used if the current one fails.
 //! - `commands`: functions that the front-end can call.
 
 mod chat;
@@ -26,6 +27,7 @@ mod scripts;
 mod secrets;
 mod sounds;
 pub mod store;
+mod tunnels;
 mod updates;
 mod windows;
 

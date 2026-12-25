@@ -22,7 +22,7 @@ mod session;
 mod tron;
 mod types;
 
-pub use client::{Client, Event};
+pub use client::{Alternative, Client, Event, GetAlternatives};
 pub use keywords::{Keyword, KeywordChanges};
 pub use types::{
     CommandResult, ConnectionSettings, ConnectionState, ConnectionStatus, Keywords, Reply,

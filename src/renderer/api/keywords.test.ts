@@ -60,6 +60,16 @@ describe('KeywordStore', () => {
     expect(watch).toHaveBeenCalledOnce();
   });
 
+  it('forgets the values of the other observatory in the same port', () => {
+    connect(100);
+    store.add([makeKeyword(1, 'hal.stages', 'slew')]);
+    store.setConnection({
+      ...makeStatus('connected', 200),
+      observatory: 'LCO',
+    });
+    expect(store.get('hal.stages')).toBeUndefined();
+  });
+
   it('requests them again in each connection', async () => {
     store.subscribe(['hal.stages'], vi.fn());
     await settle();

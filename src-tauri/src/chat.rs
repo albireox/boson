@@ -41,7 +41,8 @@ struct ChatState {
     status: ChatStatus,
     /// Whether the main window is showing the tab of the chat.
     is_tab_selected: bool,
-    server: Option<(String, u16)>,
+    /// The observatory, host, and port. Both observatories can be behind the same port.
+    server: Option<(String, String, u16)>,
     user: String,
 }
 
@@ -71,7 +72,11 @@ impl ChatState {
         if status.host.is_empty() {
             return;
         }
-        let server = Some((status.host.clone(), status.port));
+        let server = Some((
+            status.observatory.clone(),
+            status.host.clone(),
+            status.port,
+        ));
         if self.server != server {
             self.server = server;
             self.status.unread = 0;
@@ -323,6 +328,13 @@ mod tests {
         assert_eq!(state.status.unread, 2);
 
         state.set_connection(&connection("other", "APO.Jose"));
+        assert_eq!(state.status.unread, 0);
+
+        // The tunnels to both observatories can use the same port.
+        state.status.unread = 1;
+        let mut lco = connection("other", "LCO.Jose");
+        lco.observatory = "LCO".into();
+        state.set_connection(&lco);
         assert_eq!(state.status.unread, 0);
     }
 

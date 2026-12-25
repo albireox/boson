@@ -54,6 +54,9 @@
       "httpPort": 8080
     }
   },
+  "tunnels": {
+    "tryOther": true
+  },
   "windows": {
     "openWindows": ["main"],
     "main": {

@@ -24,6 +24,7 @@ import {
 } from 'renderer/api';
 import { SegmentedControl } from 'renderer/components';
 import { useProfiles, useStore } from 'renderer/hooks';
+import BooleanOption from '../components/BooleanOption';
 import ConnectionProfileCard from '../components/ConnectionProfileCard';
 import EditProfileDialog from '../components/EditProfileDialog';
 import Pane from '../components/Pane';
@@ -183,11 +184,26 @@ function ConnectionProfiles() {
   );
 }
 
+function Tunnels() {
+  return (
+    <Section title='Tunnels'>
+      <SettingList>
+        <BooleanOption
+          title='Try the tunnel to the other observatory'
+          description='If the current connection is a tunnel and boson cannot connect with it, uses a profile with a tunnel to the other observatory, if that one works.'
+          param='tunnels.tryOther'
+        />
+      </SettingList>
+    </Section>
+  );
+}
+
 export default function ConnectionPane() {
   return (
     <Pane title='Connection'>
       <ConnectionDetails />
       <ConnectionProfiles />
+      <Tunnels />
     </Pane>
   );
 }

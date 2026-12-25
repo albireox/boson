@@ -37,6 +37,7 @@ export default function useMessages() {
   // The history is emptied when connecting to other server.
   React.useEffect(refresh, [
     refresh,
+    status?.observatory,
     status?.host,
     status?.port,
     status?.connectedAt,
