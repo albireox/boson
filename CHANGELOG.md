@@ -126,6 +126,7 @@
 - [#47](https://github.com/albireox/boson/pull/47): Replaced JS9 with a new library to show FITS images, `fits-viewer`, which is part of the repository.
 - The DMG is also notarized, and not only the application inside it.
 - In macOS the development application can be signed, so that the keychain does not ask for permission to read the passwords after each change.
+- Updated Vite+ to 1.12.0, which fixes a critical vulnerability in the development server ([GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7)).
 
 ## 0.7.0 - 2026-08-20
 
