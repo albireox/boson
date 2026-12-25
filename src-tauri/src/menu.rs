@@ -115,17 +115,20 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .separator()
         .item(&mute)
         .item(&item(SAVE_WINDOWS, "Save window positions")?)
-        .item(&item(CLEAR_LOGS, "Clear logs")?)
-        .separator();
+        .item(&item(CLEAR_LOGS, "Clear logs")?);
+    // In Linux the items to quit, and to close, minimise, or expand a window, do not do
+    // anything and are always disabled.
     #[cfg(target_os = "macos")]
     let boson = boson
+        .separator()
         .services()
         .separator()
         .hide()
         .hide_others()
         .show_all()
-        .separator();
-    let boson = boson.quit().build()?;
+        .separator()
+        .quit();
+    let boson = boson.build()?;
 
     let edit = SubmenuBuilder::new(app, "Edit")
         .undo()
@@ -137,9 +140,9 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .select_all()
         .build()?;
 
-    let view = SubmenuBuilder::new(app, "View")
-        .item(&item(RELOAD, "Reload window")?)
-        .fullscreen();
+    let view = SubmenuBuilder::new(app, "View").item(&item(RELOAD, "Reload window")?);
+    #[cfg(target_os = "macos")]
+    let view = view.fullscreen();
     #[cfg(debug_assertions)]
     let view = view.item(&item(DEV_TOOLS, "Open Developer Tools")?);
     let view = view.build()?;
@@ -188,12 +191,10 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     }
     app.manage(WindowItems(window_items));
 
-    let window = SubmenuBuilder::new(app, "Window")
-        .item(&item(MAIN_WINDOW, "Main window")?)
-        .separator()
-        .minimize()
-        .close_window()
-        .build()?;
+    let window = SubmenuBuilder::new(app, "Window").item(&item(MAIN_WINDOW, "Main window")?);
+    #[cfg(target_os = "macos")]
+    let window = window.separator().minimize().close_window();
+    let window = window.build()?;
 
     MenuBuilder::new(app)
         .items(&[
