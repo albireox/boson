@@ -7,7 +7,8 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
-import { getGfa, type GfaKeywords, MAX_STATUS_AGE } from './gfas';
+import { MAX_STATUS_AGE } from './cameras';
+import { getGfa, type GfaKeywords } from './gfas';
 
 const NOW = 10_000_000;
 
@@ -107,7 +108,7 @@ describe('guide cameras', () => {
     const old = { statuses, exposures: [], nodes: [] };
     expect(getGfa(3, old, NOW).summary).toBe('No data');
     expect(get({ statuses, power: off })).toEqual(['off', 'Power off']);
-    expect(get({ computerPower: off })).toEqual(['off', 'Computer off']);
+    expect(get({ computerPower: off })).toEqual(['off', 'NUC off']);
     const node = keyword(['gfa3', 'sdss-gfa3', 'tcp://a', false, false]);
     expect(get({ nodes: [node] })[0]).toBe('error');
     // The power is only known when someone asks for it.

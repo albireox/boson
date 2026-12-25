@@ -15,9 +15,10 @@ import useFeedback from './useFeedback';
 export interface CommandOptions {
   /**
    * The command, `<actor> <command>`. Use a function if it depends on what the user
-   * answers in `before`.
+   * answers in `before`. If there are several they are sent at the same time, and all of
+   * them must succeed.
    */
-  command: string | (() => string);
+  command: string | readonly string[] | (() => string);
   /** Command that stops this one. */
   abortCommand?: string;
   /**
@@ -61,15 +62,21 @@ export default function useCommand(options: CommandOptions) {
     lastState.current = state;
   }, [state]);
 
-  const getCommand = () => (typeof command === 'string' ? command : command());
+  const getCommands = () =>
+    typeof command === 'function' ? [command()] : [command].flat();
+  /** To show them in the questions. */
+  const getText = () =>
+    getCommands()
+      .map((item) => `"${item}"`)
+      .join(' and ');
 
   const cancel = async () => {
-    const sent = getCommand();
+    const sent = getText();
     const accepted = await confirm({
       title: 'Cancel command?',
       message: abortCommand
-        ? `Do you want to cancel "${sent}"? This sends "${abortCommand}".`
-        : `Do you want to stop waiting for "${sent}"? The actor will continue running it.`,
+        ? `Do you want to cancel ${sent}? This sends "${abortCommand}".`
+        : `Do you want to stop waiting for ${sent}? The actor will continue running it.`,
       accept: 'Yes',
       cancel: 'No',
     });
@@ -83,12 +90,20 @@ export default function useCommand(options: CommandOptions) {
     if (requireConfirmation) {
       const accepted = await confirm({
         title: 'Run command?',
-        message: `Do you want to run "${getCommand()}"?`,
+        message: `Do you want to run ${getText()}?`,
         accept: 'Yes',
       });
       if (!accepted || lastState.current === 'running') return;
     }
-    await runner.run({ send: () => send(getCommand()), before });
+    await runner.run({
+      send: async () => {
+        const results = await Promise.all(
+          getCommands().map((item) => send(item))
+        );
+        return results.every(Boolean);
+      },
+      before,
+    });
   };
 
   const onClick = () => {

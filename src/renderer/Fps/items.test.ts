@@ -20,6 +20,7 @@ describe('elements of the diagram', () => {
     const items: Item[] = [
       { kind: 'positioner', id: 12 },
       { kind: 'gfa', id: 1 },
+      { kind: 'fvc', id: 'fvc' },
       { kind: 'sextant', id: 6 },
       { kind: 'fiducial', id: 'F201752' },
     ];

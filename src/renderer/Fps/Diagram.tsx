@@ -11,6 +11,8 @@ import React from 'react';
 import { ResetZoomButton } from 'renderer/components';
 import { usePanZoom } from 'renderer/hooks';
 import { FULL_VIEW, showPoint } from 'renderer/panZoom';
+import type { Camera } from './cameras';
+import type { Fvc } from './fvc';
 import type { Gfa } from './gfas';
 import { type Item, parseItemKey, toItemKey } from './items';
 import {
@@ -34,6 +36,11 @@ import { getViewBox, LIMITS } from './view';
 const LIMIT = 372;
 const GFA_DISTANCE = 314;
 const GFA_SIZE = { width: 116, height: 56 };
+/**
+ * It is not in the focal plane, so it is in a corner, outside the wok. The button to reset
+ * the zoom is in the other one at the right.
+ */
+const FVC_POSITION = { x: 311, y: -341 };
 /** Radii of the rings with the power of each sextant. */
 const ROBOTS_RING = 356;
 const CAN_RING = 366;
@@ -110,21 +117,26 @@ function getArc(sextant: number, radius: number) {
   return `M${toSvg(start)}A${radius} ${radius} 0 0 1 ${toSvg(end)}`;
 }
 
-function GfaShape({ gfa }: { gfa: Gfa }) {
-  const angle = getSextantAngle(gfa.id);
-  const { x, y } = getPoint({ x: 0, y: 0 }, GFA_DISTANCE, angle);
+interface CameraShapeProps {
+  camera: Camera;
+  item: Item;
+  title: string;
+  x: number;
+  y: number;
+  /** Of its longest side, in degrees. */
+  rotation?: number;
+  /** How much the text moves to the right for each mm down, to follow the rotation. */
+  slope?: number;
+}
+
+function CameraShape(props: CameraShapeProps) {
+  const { camera, item, title, x, y, rotation = 0, slope = 0 } = props;
   const { width, height } = GFA_SIZE;
-  // Follows the inclination of the camera, so that both lines are inside it.
-  const isLevel = Math.abs(angle) === 90;
-  const slope = isLevel ? 0 : Math.tan((angle * Math.PI) / 180);
   const getTextX = (dy: number) => x + dy * slope;
-  const isTooHot = isProblem(gfa.tone) && gfa.tone === gfa.baseTone;
+  const isTooHot = isProblem(camera.tone) && camera.tone === camera.baseTone;
 
   return (
-    <g
-      data-item={toItemKey({ kind: 'gfa', id: gfa.id })}
-      className={`gfa tone-${gfa.tone}`}
-    >
+    <g data-item={toItemKey(item)} className={`camera tone-${camera.tone}`}>
       <rect
         className='shape'
         x={-width / 2}
@@ -132,10 +144,10 @@ function GfaShape({ gfa }: { gfa: Gfa }) {
         width={width}
         height={height}
         rx={5}
-        transform={`translate(${x} ${-y}) rotate(${90 - angle})`}
+        transform={`translate(${x} ${-y}) rotate(${rotation})`}
       />
       <text x={getTextX(-10)} y={-y - 6} className='title'>
-        {`GFA${gfa.id}`}
+        {title}
       </text>
       <text
         x={getTextX(8)}
@@ -143,9 +155,27 @@ function GfaShape({ gfa }: { gfa: Gfa }) {
         // Only if it is the temperature that is too high.
         className={isTooHot ? 'value' : undefined}
       >
-        {gfa.summary}
+        {camera.summary}
       </text>
     </g>
+  );
+}
+
+function GfaShape({ gfa }: { gfa: Gfa }) {
+  const angle = getSextantAngle(gfa.id);
+  const { x, y } = getPoint({ x: 0, y: 0 }, GFA_DISTANCE, angle);
+  // Follows the inclination of the camera, so that both lines are inside it.
+  const isLevel = Math.abs(angle) === 90;
+  return (
+    <CameraShape
+      camera={gfa}
+      item={{ kind: 'gfa', id: gfa.id }}
+      title={`GFA${gfa.id}`}
+      x={x}
+      y={y}
+      rotation={90 - angle}
+      slope={isLevel ? 0 : Math.tan((angle * Math.PI) / 180)}
+    />
   );
 }
 
@@ -222,7 +252,7 @@ function getStyles(theme: Theme): CSSObject {
             '& .beta-border': { stroke: color },
             // They are big, and need a lighter background to read the text.
             ...(isProblem(tone) && {
-              '&.gfa .shape': { fill: alpha(color, 0.22), strokeWidth: 2.5 },
+              '&.camera .shape': { fill: alpha(color, 0.22), strokeWidth: 2.5 },
               '& .value': { fill: color, fontWeight: 700 },
             }),
             '& .beta': { stroke: fill },
@@ -242,6 +272,7 @@ interface ShapesProps {
   layout: Layout;
   positioners: ReadonlyMap<number, Positioner>;
   gfas: readonly Gfa[];
+  fvc: Fvc;
   /** Whether the robots and the CAN modules of each sextant have power. */
   robotPower: readonly Tone[];
   canPower: readonly Tone[];
@@ -252,7 +283,7 @@ interface ShapesProps {
 
 /** Everything in the diagram. The coordinates are those of the wok, in mm. */
 function Shapes(props: ShapesProps) {
-  const { layout, positioners, gfas, robotPower, canPower } = props;
+  const { layout, positioners, gfas, fvc, robotPower, canPower } = props;
   const { highlighted, selected } = props;
 
   const selectedLayout = layout.positioners.find(({ id }) => id === selected);
@@ -282,6 +313,12 @@ function Shapes(props: ShapesProps) {
       {gfas.map((gfa) => (
         <GfaShape key={gfa.id} gfa={gfa} />
       ))}
+      <CameraShape
+        camera={fvc}
+        item={{ kind: 'fvc', id: 'fvc' }}
+        title='FVC'
+        {...FVC_POSITION}
+      />
 
       {/* The space around each positioner, under the arms of the others. */}
       <g>
@@ -350,7 +387,7 @@ function getElement(event: React.SyntheticEvent) {
 /** The FPS as seen from above. Use the wheel to zoom, and drag to move it. */
 export default function Diagram(props: DiagramProps) {
   const { onHover, onSelect } = props;
-  const { layout, positioners, gfas, robotPower, canPower } = props;
+  const { layout, positioners, gfas, fvc, robotPower, canPower } = props;
   const { highlighted, selected } = props;
 
   const hovered = React.useRef<Element | null>(null);
@@ -398,13 +435,23 @@ export default function Diagram(props: DiagramProps) {
         layout={layout}
         positioners={positioners}
         gfas={gfas}
+        fvc={fvc}
         robotPower={robotPower}
         canPower={canPower}
         highlighted={highlighted}
         selected={selected}
       />
     ),
-    [layout, positioners, gfas, robotPower, canPower, highlighted, selected]
+    [
+      layout,
+      positioners,
+      gfas,
+      fvc,
+      robotPower,
+      canPower,
+      highlighted,
+      selected,
+    ]
   );
   return (
     <>

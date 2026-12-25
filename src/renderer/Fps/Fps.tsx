@@ -28,6 +28,7 @@ import {
 } from 'renderer/hooks';
 import Details, { type FpsData } from './Details';
 import Diagram from './Diagram';
+import { FVC_KEYWORDS, getFvc } from './fvc';
 import { getGfa } from './gfas';
 import { getPowerTone, IEB_KEYWORDS } from './ieb';
 import { type Item, getPositionerName, parsePositionerName } from './items';
@@ -59,6 +60,7 @@ const KEYWORDS = [
   'jaeger.n_positioners',
   'jaeger.permanently_disabled',
   ...IEB_KEYWORDS,
+  ...FVC_KEYWORDS,
 ];
 
 function useFpsData(layout: Layout): FpsData {
@@ -120,7 +122,13 @@ function useFpsData(layout: Layout): FpsData {
     )
   );
 
-  return { layout, positioners, gfas, keywords, currentKeywords };
+  const fvc = getFvc(
+    { statuses: cameras, exposures, nodes },
+    currentKeywords,
+    now
+  );
+
+  return { layout, positioners, gfas, fvc, keywords, currentKeywords };
 }
 
 interface Hover {
@@ -130,7 +138,7 @@ interface Hover {
 
 function FpsView({ layout }: { layout: Layout }) {
   const data = useFpsData(layout);
-  const { positioners, gfas, currentKeywords } = data;
+  const { positioners, gfas, fvc, currentKeywords } = data;
 
   const [searchText, setSearchText] = React.useState('');
   const [hover, setHover] = React.useState<Hover | null>(null);
@@ -218,6 +226,7 @@ function FpsView({ layout }: { layout: Layout }) {
             layout={layout}
             positioners={positioners}
             gfas={gfas}
+            fvc={fvc}
             robotPower={SEXTANTS.map((sextant) =>
               getPowerTone(currentKeywords['jaeger.power_sextant'], sextant)
             )}

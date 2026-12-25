@@ -7,6 +7,7 @@
 
 import { Box, Stack, Typography } from '@mui/material';
 import { formatTime } from './format';
+import { type Fvc, FVC_SENSORS } from './fvc';
 import type { Gfa } from './gfas';
 import { getPowerTone, type Keywords } from './ieb';
 import { getPositionerName, type Item } from './items';
@@ -20,6 +21,7 @@ export interface FpsData {
   layout: Layout;
   positioners: ReadonlyMap<number, Positioner>;
   gfas: readonly Gfa[];
+  fvc: Fvc;
   keywords: Keywords;
   /** Only those with a reliable value. */
   currentKeywords: Keywords;
@@ -88,7 +90,7 @@ const POWER: Partial<Record<Tone, string>> = { success: 'On', off: 'Off' };
 
 /** All that is known about an element of the diagram. */
 export default function Details({ item, data }: { item: Item; data: FpsData }) {
-  const { layout, positioners, gfas, currentKeywords: keywords } = data;
+  const { layout, positioners, gfas, fvc, currentKeywords: keywords } = data;
 
   if (item.kind === 'positioner') {
     const position = layout.positioners.find(({ id }) => id === item.id);
@@ -129,6 +131,31 @@ export default function Details({ item, data }: { item: Item; data: FpsData }) {
           ['Camera power', formatPower(gfa.power)],
           ['NUC power', formatPower(gfa.computerPower)],
           ['Updated', formatTime(gfa.date)],
+        ]}
+      />
+    );
+  }
+
+  if (item.kind === 'fvc') {
+    const temperatures = keywords['jaeger.fvc_temperature'];
+    return (
+      <Card
+        title='FVC'
+        tone={fvc.tone}
+        text={fvc.text}
+        rows={[
+          ['Exposure', format(fvc.exposureTime, 1, ' s')],
+          ['CCD', format(fvc.ccdTemperature, 1, ' °C')],
+          ['Base', format(fvc.baseTemperature, 1, ' °C')],
+          ['Cooler', format(fvc.coolerPower, 0, '%')],
+          ...FVC_SENSORS.map(({ label }, index): Row => [
+            label,
+            format(getNumber(temperatures, index), 1, ' °C'),
+          ]),
+          ['Camera power', formatPower(fvc.power)],
+          ['NUC power', formatPower(fvc.computerPower)],
+          ['NUC', fvc.computer.text, fvc.computer.tone],
+          ['Updated', formatTime(fvc.date)],
         ]}
       />
     );

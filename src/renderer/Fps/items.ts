@@ -9,6 +9,7 @@
 export type Item =
   | { kind: 'positioner'; id: number }
   | { kind: 'gfa'; id: number }
+  | { kind: 'fvc'; id: 'fvc' }
   | { kind: 'sextant'; id: number }
   | { kind: 'fiducial'; id: string };
 
@@ -24,6 +25,8 @@ export function parseItemKey(key: string | undefined): Item | null {
     case 'gfa':
     case 'sextant':
       return { kind, id: Number(id) };
+    case 'fvc':
+      return { kind, id: 'fvc' };
     case 'fiducial':
       return { kind, id };
     default:

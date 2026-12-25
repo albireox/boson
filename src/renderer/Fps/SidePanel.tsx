@@ -6,9 +6,13 @@
  */
 
 import { Box, Button, Stack, Tooltip, Typography } from '@mui/material';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, RefreshCw } from 'lucide-react';
 import React from 'react';
-import { StatusBadge, type StatusColor } from 'renderer/components';
+import {
+  CommandIconButton,
+  StatusBadge,
+  type StatusColor,
+} from 'renderer/components';
 import {
   type FpsState,
   getConfigurationId,
@@ -19,6 +23,7 @@ import {
 import { getBoolean, getNumber } from 'renderer/keywords';
 import Details, { type FpsData } from './Details';
 import { formatTime } from './format';
+import { FVC_SENSORS } from './fvc';
 import {
   getActiveAlerts,
   getAlertTone,
@@ -61,10 +66,12 @@ interface SectionProps {
   title: string;
   /** At the right of the title. */
   note?: string;
+  /** A button after the note. */
+  action?: React.ReactNode;
   children: React.ReactNode;
 }
 
-function Section({ title, note, children }: SectionProps) {
+function Section({ title, note, action, children }: SectionProps) {
   return (
     <Box component='section' sx={{ breakInside: 'avoid', pb: 2 }}>
       <Stack
@@ -78,11 +85,15 @@ function Section({ title, note, children }: SectionProps) {
         <Typography variant='overline' component='h2' color='textSecondary'>
           {title}
         </Typography>
-        {note && (
-          <Typography variant='caption' color='textSecondary'>
-            {note}
-          </Typography>
-        )}
+        <Stack direction='row' spacing={0.5} sx={{ alignItems: 'center' }}>
+          {note && (
+            <Typography variant='caption' color='textSecondary'>
+              {note}
+            </Typography>
+          )}
+          {/* Without changing the height of the title. */}
+          {action && <Box sx={{ my: -1, mr: -0.75 }}>{action}</Box>}
+        </Stack>
       </Stack>
       {children}
     </Box>
@@ -398,6 +409,95 @@ function Sensors({ keywords, currentKeywords }: KeywordsProps) {
   );
 }
 
+/**
+ * Report the power and the temperatures of the IEB of the FVC, and whether its NUC responds.
+ * The second one is for all the NUCs, since `fliswarm status` cannot select one.
+ */
+const FVC_STATUS_COMMANDS = ['jaeger fvc status', 'fliswarm status'] as const;
+
+/** The camera values are updated by themselves, but those of its IEB only on request. */
+function FvcSection({ data }: { data: FpsData }) {
+  const { fvc, keywords, currentKeywords } = data;
+  const name = 'jaeger.fvc_temperature';
+  const isCurrent = currentKeywords[name] !== undefined;
+  // The camera has not sent its status for some time.
+  const cameraColor =
+    fvc.tone === 'unknown' || fvc.summary === 'No data' || fvc.tone === 'off'
+      ? 'text.disabled'
+      : undefined;
+
+  const format = (value: number | undefined, digits: number, unit: string) =>
+    value === undefined ? '?' : `${value.toFixed(digits)} ${unit}`;
+  const formatPower = (power: boolean | undefined) =>
+    power === undefined ? 'Unknown' : power ? 'On' : 'Off';
+  const getPowerColor = (power: boolean | undefined) =>
+    power === undefined ? 'text.disabled' : undefined;
+
+  return (
+    <Section
+      title='FVC'
+      note={getSensorsNote(keywords[name], isCurrent)}
+      action={
+        <CommandIconButton
+          Icon={RefreshCw}
+          label='Update the power, the temperatures of the IEB, and the NUC'
+          runningLabel='Updating the FVC'
+          command={FVC_STATUS_COMMANDS}
+        />
+      }
+    >
+      <Stack direction='row' spacing={1} sx={{ alignItems: 'center' }}>
+        <ToneSwatch tone={fvc.tone} />
+        <Typography variant='body2' sx={{ flexGrow: 1 }}>
+          {fvc.text}
+        </Typography>
+        {fvc.exposureTime !== undefined && (
+          <Typography variant='caption'>
+            {format(fvc.exposureTime, 1, 's')}
+          </Typography>
+        )}
+      </Stack>
+      <Value
+        label='CCD'
+        value={format(fvc.ccdTemperature, 1, '°C')}
+        color={cameraColor}
+      />
+      <Value
+        label='Base'
+        value={format(fvc.baseTemperature, 1, '°C')}
+        color={cameraColor}
+      />
+      {FVC_SENSORS.map((sensor, index) => (
+        <Value
+          key={sensor.name}
+          label={sensor.label}
+          value={format(getNumber(keywords[name], index), 1, '°C')}
+          color={isCurrent ? undefined : 'text.disabled'}
+        />
+      ))}
+      <Value
+        label='Camera power'
+        value={formatPower(fvc.power)}
+        color={getPowerColor(fvc.power)}
+      />
+      <Value
+        label='NUC power'
+        value={formatPower(fvc.computerPower)}
+        color={getPowerColor(fvc.computerPower)}
+      />
+      <Value
+        label='NUC'
+        value={fvc.computer.text}
+        color={
+          fvc.computer.tone === 'unknown'
+            ? 'text.disabled'
+            : getTextColor(fvc.computer.tone)
+        }
+      />
+    </Section>
+  );
+}
+
 /** Only at APO. */
 function Chiller({ keywords, currentKeywords }: KeywordsProps) {
   const getText = (name: string, unit: string) => {
@@ -467,6 +567,7 @@ export default function SidePanel(props: SidePanelProps) {
       <Power keywords={currentKeywords} />
       <Sensors keywords={keywords} currentKeywords={currentKeywords} />
       <Chiller keywords={keywords} currentKeywords={currentKeywords} />
+      <FvcSection data={data} />
     </Box>
   );
 }

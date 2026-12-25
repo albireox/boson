@@ -77,6 +77,7 @@
 - The main window hides the icon when there is not enough height for it.
 - The FPS window shows the ID of the configuration next to its status when the robots are configured.
 - A button in the FPS window to go back to all the positioners when one is selected.
+- The FPS window shows the state, temperatures, power, and NUC of the FVC.
 - The tables in the _Signals_ and _Fiducials_ windows have the same style as the others.
 - The default user of the Tron profiles is the name of the user in the computer.
 - The commands in the _Slews and offsets_ window are in a box, with a button to copy them. The _APOGEE_ and _Collimate_ windows also show the commands before sending them.
