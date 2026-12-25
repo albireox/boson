@@ -28,7 +28,7 @@
   - _Loop commands_, to send a list of commands several times.
   - _Test actors_, to know which actors do not reply.
 - [#60](https://github.com/albireox/boson/pull/60): Prototype of external scripts, which are written and built outside `boson` and loaded from the `scripts` directory of its configuration. They can only send commands to the actors in their manifest, and cannot move the telescope or the robots, or take the semaphore of the MCP. See the [documentation](packages/boson-script/README.md).
-- Skills for the agents that help to write external scripts, and a simulator that shows the commands of a script without sending them. See the [documentation](packages/boson-script/README.md#skills-for-agents).
+- [#61](https://github.com/albireox/boson/pull/61): Skills for the agents that help to write external scripts, and a simulator that shows the commands of a script without sending them. See the [documentation](packages/boson-script/README.md#skills-for-agents).
 - A discreet sound for the new chat messages, unless the chat window has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat.
 
 ### ✨ Improved
