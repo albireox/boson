@@ -110,6 +110,8 @@ fn restrictions(actor: &str) -> &'static [Permission] {
         // `hal`, and `sop` before it, also move the robots (see `hal/macros/goto_field.py`).
         // `hub` and `perms` are part of Tron, and control all the actors.
         "hal" | "sop" | "hub" | "perms" => &[Permission::Axes, Permission::Robots],
+        // Its `passAlong` sends any command to any actor (see `apogeeqlCmd.py`).
+        "apogeeql" => &[Permission::Axes, Permission::Robots, Permission::Semaphore],
         _ => &[],
     }
 }
@@ -152,6 +154,7 @@ fn is_safe(actor: &str, words: &[&str]) -> bool {
         ("hal", ["calibrations", "apogee-dome-flat"]) => true,
         ("hal", ["script", "list" | "running" | "get-steps", ..]) => true,
         ("cherno", ["stop"]) => true,
+        ("apogeeql", ["update" | "checkdisks" | "startidl" | "stopidl"]) => true,
         // See `jaeger/actor/commands`. Stopping the robots is always allowed.
         ("jaeger", ["stop"]) => true,
         ("jaeger", ["status", options @ ..]) => options
@@ -265,7 +268,7 @@ mod tests {
             "apogee expose nreads=47",
             "apogee shutter open",
             "apogeecal shutterOpen",
-            "apogeefpi shutter open",
+            "apogeefpi open",
             "lcolamps on HeAr",
         ] {
             check(&manifest, "APO", command).unwrap();
@@ -374,17 +377,60 @@ mod tests {
         assert!(!is_allowed("mcp sem_take", &both));
     }
 
+    #[test]
+    fn does_not_allow_sending_commands_via_other_actors() {
+        let manifest = Manifest {
+            actors: vec!["apogeeql".into()],
+            ..Manifest::example()
+        };
+        check(&manifest, "APO", "apogeeql update").unwrap();
+        for command in [
+            "apogeeql passAlong actor=tcc cmd=\"axis stop\"",
+            "apogeeql PASSALONG actor=mcp cmd=sem_take",
+            "apogeeql ql passAlong",
+        ] {
+            assert!(
+                check(&manifest, "APO", command).is_err(),
+                "{command}"
+            );
+        }
+    }
+
+    /// The skills for the agents that write scripts have to say what the policy does.
+    #[test]
+    fn agrees_with_the_skills() {
+        let skill =
+            include_str!("../../../packages/boson-script/skills/boson-script-commands/SKILL.md");
+        for (title, is_allowed) in [("## Allowed\n", true), ("## Not allowed\n", false)] {
+            let (_, section) = skill.split_once(title).unwrap();
+            let block = section.split("```").nth(1).unwrap();
+            let commands: Vec<_> = block
+                .lines()
+                .skip(1)
+                .filter(|line| !line.is_empty() && !line.starts_with('#'))
+                .collect();
+            assert!(commands.len() > 10, "{title}");
+            for command in commands {
+                let manifest = Manifest {
+                    actors: vec![command.split(' ').next().unwrap().into()],
+                    ..Manifest::example()
+                };
+                let result = check(&manifest, "APO", command);
+                assert_eq!(result.is_ok(), is_allowed, "{command}");
+            }
+        }
+    }
+
     /// To add an actor to the configuration check first what it can move.
     #[test]
     fn all_the_actors_have_been_reviewed() {
-        const CANNOT_MOVE: [&str; 12] = [
+        const CANNOT_MOVE: [&str; 11] = [
             "alerts",
             "apo",
             "apogee",
             "apogeebpr",
             "apogeecal",
             "apogeefpi",
-            "apogeeql",
             "boss",
             "fliswarm",
             "hartmann",
