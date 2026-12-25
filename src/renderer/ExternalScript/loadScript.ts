@@ -24,7 +24,7 @@ const api: typeof Api = {
 
 declare global {
   interface Window {
-    /** What the scripts import. See `packages/boson-script/build.js`. */
+    /** What the scripts import. See `packages/boson-script/README.md`. */
     bosonHost?: unknown;
     /** Defined by the script. */
     bosonScript?: { default?: unknown };

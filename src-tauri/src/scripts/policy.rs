@@ -396,20 +396,18 @@ mod tests {
         }
     }
 
-    /// The skills for the agents that write scripts have to say what the policy does.
+    /// Those who write scripts use this file to know what they can send.
     #[test]
-    fn agrees_with_the_skills() {
-        let skill =
-            include_str!("../../../packages/boson-script/skills/boson-script-commands/SKILL.md");
-        for (title, is_allowed) in [("## Allowed\n", true), ("## Not allowed\n", false)] {
-            let (_, section) = skill.split_once(title).unwrap();
-            let block = section.split("```").nth(1).unwrap();
-            let commands: Vec<_> = block
+    fn agrees_with_the_documented_commands() {
+        let documented = include_str!("../../../packages/boson-script/commands.txt");
+        let (allowed, not_allowed) = documented.split_once("[not allowed]").unwrap();
+        let (_, allowed) = allowed.split_once("[allowed]").unwrap();
+        for (section, is_allowed) in [(allowed, true), (not_allowed, false)] {
+            let commands: Vec<_> = section
                 .lines()
-                .skip(1)
                 .filter(|line| !line.is_empty() && !line.starts_with('#'))
                 .collect();
-            assert!(commands.len() > 10, "{title}");
+            assert!(commands.len() > 10);
             for command in commands {
                 let manifest = Manifest {
                     actors: vec![command.split(' ').next().unwrap().into()],
