@@ -115,6 +115,7 @@
 - The circle around the positioner that is being searched in a snapshot is centred on it.
 - The menus that open when the pointer is over a button, such as the list of actors in the log window, do not close while moving the pointer to them.
 - The focus plot does not show a curve if `cherno` could not fit the focus, or a best focus if the fit does not have a minimum.
+- The coma-free offsets of M1 in the _Collimate_ window moved M2, with the correction for M1. Now they are sent to the primary mirror.
 
 ### ⚙️ Engineering
 

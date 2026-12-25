@@ -47,8 +47,8 @@ describe('commands', () => {
 
   it('offsets y and then x for positive translations', () => {
     expect(getComaFreeCommands('M1', '30', '30')).toEqual([
-      'tcc talk sec "offset 0.0, -0.66, 0.0, 0.0, 15"',
-      'tcc talk sec "offset 0.0, 0.0, 1.14, 25.98, 0.0"',
+      'tcc talk prim "offset 0.0, -0.66, 0.0, 0.0, 15"',
+      'tcc talk prim "offset 0.0, 0.0, 1.14, 25.98, 0.0"',
     ]);
   });
 
@@ -61,7 +61,7 @@ describe('commands', () => {
 
   it('skips the axes that do not move', () => {
     expect(getComaFreeCommands('M1', '0', '30')).toEqual([
-      'tcc talk sec "offset 0.0, 0.0, 1.32, 30, 0.0"',
+      'tcc talk prim "offset 0.0, 0.0, 1.32, 30, 0.0"',
     ]);
     expect(getComaFreeCommands('M1', '0', '0')).toEqual([]);
     expect(getComaFreeCommands('M1', '0', '-')).toEqual([]);

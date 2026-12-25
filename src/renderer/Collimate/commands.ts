@@ -63,9 +63,12 @@ export function getExposeCommands(
 
 export type Mirror = 'M1' | 'M2';
 
+/** The names of the mirrors in the TCC. See `mirrorDeviceSet.py` in tcc. */
+const MIRROR_DEVICES: Record<Mirror, string> = { M1: 'prim', M2: 'sec' };
+
 /**
- * Moves the secondary mirror without introducing coma in the direction `gfaAng`. Empty if
- * there is nothing to move, or one of the values is not valid.
+ * Moves a mirror without introducing coma in the direction `gfaAng`. Empty if there is
+ * nothing to move, or one of the values is not valid.
  */
 export function getComaFreeCommands(
   mirror: Mirror,
@@ -74,6 +77,7 @@ export function getComaFreeCommands(
 ) {
   if (!isValidNumber(gfaAng) || !isValidNumber(translation)) return [];
 
+  const device = MIRROR_DEVICES[mirror];
   const tiltFactor = mirror === 'M1' ? 0.04393 : 0.19116;
   const distance = Number(translation);
   const angle = (Number(gfaAng) * Math.PI) / 180.0;
@@ -86,11 +90,11 @@ export function getComaFreeCommands(
 
   const x = {
     move: Math.abs(xTrans) > 0,
-    command: `tcc talk sec "offset 0.0, 0.0, ${yTilt}, ${xTrans}, 0.0"`,
+    command: `tcc talk ${device} "offset 0.0, 0.0, ${yTilt}, ${xTrans}, 0.0"`,
   };
   const y = {
     move: Math.abs(yTrans) > 0,
-    command: `tcc talk sec "offset 0.0, ${xTilt}, 0.0, 0.0, ${yTrans}"`,
+    command: `tcc talk ${device} "offset 0.0, ${xTilt}, 0.0, 0.0, ${yTrans}"`,
   };
 
   // The order depends on the direction of the translation.
