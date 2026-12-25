@@ -11,7 +11,6 @@ import {
   describePetals,
   getAlive,
   getCounterweights,
-  getGang,
   getInstrument,
   getLamp,
   getPetals,
@@ -100,16 +99,6 @@ describe('getLamp', () => {
 });
 
 describe('other devices', () => {
-  it('describes the gang connector', () => {
-    expect(getGang(keyword(18))).toEqual({
-      text: 'FPS, FPI',
-      severity: 'normal',
-    });
-    expect(getGang(keyword(17)).severity).toBe('warning');
-    expect(getGang(keyword(99)).text).toBe('Unknown (99)');
-    expect(getGang(undefined).text).toBe('?');
-  });
-
   it('describes the instrument', () => {
     expect(getInstrument(keyword(0), keyword(true)).text).toBe('None');
     expect(getInstrument(keyword(19), keyword(true)).text).toBe(

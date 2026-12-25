@@ -5,6 +5,11 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
+export {
+  default as useActorCommands,
+  type ActorResult,
+} from './useActorCommands';
+export { default as useActors } from './useActors';
 export { default as useCommand, type CommandOptions } from './useCommand';
 export { default as useConnectionStatus } from './useConnectionStatus';
 export { default as useFeedback } from './useFeedback';

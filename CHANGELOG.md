@@ -22,6 +22,11 @@
   - _Signals_, opened from the previous one, with a list of all the signals of the interlocks that can be searched.
 - [#57](https://github.com/albireox/boson/pull/57): A window with the fiducials crossed by the telescope at APO, ported from STUI. It has plots of the error of each axis over time or position, and shows which errors were corrected by the MCP and which ones were too large.
 - [#58](https://github.com/albireox/boson/pull/58): _Slews and offsets_, a window to move the telescope, ported from the two in STUI. It shows the command, the position of the target in the sky, and the offsets before and after, and has a list of the previous slews and offsets. It works at both observatories, with the options that each one has.
+- [#59](https://github.com/albireox/boson/pull/59): A _Scripts_ menu with windows based on scripts of STUI:
+  - _Get versions_, with the versions of the actors and their components.
+  - _Log function_, a summary of the night with the fields, the macros, the guider, the exposures, and the changes in the instruments, at both observatories.
+  - _Loop commands_, to send a list of commands several times.
+  - _Test actors_, to know which actors do not reply.
 - A discreet sound for the new chat messages, unless the chat window has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat.
 
 ### ✨ Improved
@@ -60,7 +65,7 @@
 - The main window hides the icon when there is not enough height for it.
 - The FPS window shows the ID of the configuration next to its status when the robots are configured.
 - A button in the FPS window to go back to all the positioners when one is selected.
-- The windows in the _Tools_, _TCC_, and _Instruments_ menus are in alphabetical order.
+- The windows in the _Tools_, _TCC_, _Instruments_, and _Scripts_ menus are in alphabetical order.
 
 ### 🔧 Fixed
 

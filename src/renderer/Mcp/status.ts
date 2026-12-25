@@ -157,30 +157,6 @@ interface Text {
 
 const NOT_KNOWN: Text = { text: '?', severity: 'normal' };
 
-const GANG_POSITIONS: Record<number, string> = {
-  0: 'Unknown',
-  1: 'Disconnected',
-  2: 'At cartridge',
-  4: 'Podium',
-  12: 'Podium, dense',
-  17: 'Disconnected, FPI',
-  18: 'FPS, FPI',
-  20: 'Podium, sparse',
-  28: 'Podium, dense, FPI',
-  36: 'Podium, 1 m',
-  52: 'Podium, 1 m, FPI',
-};
-
-export function getGang(keyword: Keyword | undefined): Text {
-  const position = getNumber(keyword);
-  if (position === undefined) return NOT_KNOWN;
-  const text = GANG_POSITIONS[position];
-  return {
-    text: text ?? `Unknown (${position})`,
-    severity: text && position > 1 && position !== 17 ? 'normal' : 'warning',
-  };
-}
-
 export function getInstrument(
   number: Keyword | undefined,
   isConsistent: Keyword | undefined

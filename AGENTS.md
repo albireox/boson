@@ -41,6 +41,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `plc/` — The interlocks at APO, used by the interlocks, signals, and MCP windows. `logic.json` has the signals and their logic. Do not edit it: use `scripts/create-interlocks.mjs`. `evaluate.ts` calculates the state of the interlocks, in which a signal can also be unknown, and what prevents something.
   - `tcc/` — The values of the keywords of the TCC, and the conversions of coordinates and times, used by the status and slew windows.
   - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
+  - `LogFunction/`, `LoopCommands/`, `TestActors/`, `Versions/` — The windows in the _Scripts_ menu, based on scripts of STUI. `LogFunction/EventTracker.ts` finds the events in the replies, and `LoopCommands/LoopRunner.ts` sends the commands of a loop.
   - `keywords.ts` — Functions to read the values of the keywords.
   - `panZoom.ts` — The part that is visible of something that can be zoomed and moved with the mouse, with `hooks/usePanZoom.ts`. Used by the FPS and snapshots windows. The FITS images have their own in `fits-viewer`.
   - `theme/` — The style of the application. `colors.ts` has the colours for each mode, and `theme.ts` the MUI theme.
@@ -87,6 +88,8 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Do not call `invoke` or `listen` outside `src/renderer/api`. When changing a command, an event, or its types update both sides: `commands.rs`, `lib.rs`, and `connection/types.rs` in the back-end, and `api/` in the front-end.
 - Get the keywords with `useKeywords`, or with `useKeywordListener` if the previous values also matter, since several can arrive at the same time. They can be missing or incomplete: read them with the functions in `keywords.ts`. If `isCopy` is set it is not known when the actor sent the value, so do not show its date as such or compare it with others.
 - Send the commands with `CommandButton` or the `send` function of `useFeedback`, which show the errors, and never when a window opens or a keyword changes. The only exceptions are `hal status --full` and `hal script get-steps`, in the HAL window, which only ask for information. Test the functions that create the commands.
+- The windows that show the result of each command, such as the loop commands and those that use `useActorCommands`, call `sendCommand` instead. A loop must stop if it is not known what happened with a command, and never continue in another connection.
+- The actors of each observatory are in `actors`, in the configuration. Get them with `useActors`.
 - Use `useObservatory` for what is different at each observatory, instead of the configuration, which may have changed after connecting.
 - Use `useStore` for the configuration. The changes are shared with the other windows.
 - The windows are independent web pages and do not share memory. The state that they have in common belongs in the back-end.
@@ -95,12 +98,13 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Use `@mui/x-charts` for the plots, and `Table` from MUI for the tables. Do not use libraries that need a license.
 - The content security policy does not allow external resources, `eval`, or WebAssembly. Files in `public` or loaded in other ways must be part of the application.
 - To add a window, add its name in `windows.rs`, `menu.rs`, and `App.tsx`, and its size in `defaults.json`.
-- The windows in the _Tools_, _TCC_, and _Instruments_ menus are in alphabetical order, ignoring the case. _New log window_ is an action, so it goes first in _Tools_, before a separator.
+- The windows in the _Tools_, _TCC_, _Instruments_, and _Scripts_ menus are in alphabetical order, ignoring the case. _New log window_ is an action, so it goes first in _Tools_, before a separator.
 - When designing a new window, or changing the contents of one, evaluate its minimum and maximum sizes, and do not copy them from another window. Try it with realistic data (long values, full tables, and both observatories) at the smallest size, where nothing can be cut or overlap, and at the largest, where there cannot be empty space. Set `minWidth`, `minHeight`, and, if needed, `maxWidth` in `defaults.json`, and mention the sizes chosen, and why, in the final response.
 - A window cannot have empty space around its contents. If they have a height of their own put them in `WindowContent`, which sets the maximum height of the window, and set `maxWidth` in `defaults.json`. The `minWidth` must be enough to show them without cutting them. The maximum size does not apply to those that can use all the space, such as the log and the plots.
 - All the windows need an area at the top, over all their width and that does not scroll, to move them (`data-tauri-drag-region`), since in macOS they do not have a title bar. `BosonHeader` already has it, and the title in it is a `WindowTitle`. The dialogs cover it, so their titles have it too.
 - In the text of the interface the acronyms are always in upper case (GFA2, HAL, DS9), even if the names used in the commands and files are not (`gfa2`).
 - The interface is grey, with thin borders instead of shadows. Colours are only for the state of something (for example, an error). Use the sans font for titles, labels, and to read, and the monospaced one for buttons and values.
+- Put the tables in a `Panel` with `flush`, and also `fill` if the table scrolls by itself. The first column, which identifies the row, is `text.secondary`, and the states are plain text with `getValueColor`.
 - Use `Panel` for the groups in a window, `Field` for a label and its value, and `Value` or `getValueColor` for the values, which are grey if they are not current.
 - In `Typography` the grey colour is `color='textSecondary'`. MUI 9 ignores `color='text.secondary'` there without an error, although it is valid in `sx`.
 - Prefer the existing components in `components/` to new ones. The icons are from `lucide-react`, and the buttons that only have an icon need a label (see `HeaderIconButton`).

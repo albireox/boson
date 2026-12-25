@@ -8,7 +8,7 @@
 // The state of the FPS, from the keywords of jaeger.
 
 import type { Keyword } from './api';
-import { getBoolean, getNumber, getString } from './keywords';
+import { getBoolean, getNumber, getString, type WithValues } from './keywords';
 
 export type FpsState = 'locked' | 'moving' | 'folded' | 'configured';
 
@@ -48,7 +48,7 @@ export function getFpsCold(status: Keyword | undefined) {
  * The configuration in `jaeger.configuration_loaded`. Without one, or if it is not in the
  * database, jaeger sends -999 or nothing.
  */
-export function getConfigurationId(loaded: Keyword | undefined) {
+export function getConfigurationId(loaded: WithValues | undefined) {
   const id = getNumber(loaded);
   return id !== undefined && id > 0 ? id : undefined;
 }

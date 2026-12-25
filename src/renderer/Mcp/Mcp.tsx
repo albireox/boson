@@ -20,6 +20,7 @@ import {
   WindowContent,
   WindowTitle,
 } from 'renderer/components';
+import { getGang } from 'renderer/gangStatus';
 import { useIsCurrent, useKeywords, useNow } from 'renderer/hooks';
 import { getFlag, getNumber, getString } from 'renderer/keywords';
 import { type Interlocks, STATUS_COMMAND, useInterlocks } from 'renderer/plc';
@@ -30,7 +31,6 @@ import FlatField from './FlatField';
 import {
   getAlive,
   getCounterweights,
-  getGang,
   getInstrument,
   getLamp,
   getPetals,
