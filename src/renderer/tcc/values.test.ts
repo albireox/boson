@@ -203,6 +203,20 @@ describe('axes', () => {
     expect(getErrorColor(code)).toBe(color);
   });
 
+  it('separates the words of a requested halt', () => {
+    const [az, alt] = getAxes(
+      keywords({
+        AxisCmdState: ['Halted', 'Halted', 'Halted'],
+        AxisErrCode: ['HaltRequested', 'MaxPos', 'OK'],
+      })
+    );
+    expect(az).toMatchObject({
+      errorText: 'Halt requested',
+      errorColor: undefined,
+    });
+    expect(alt).toMatchObject({ errorText: 'MaxPos', errorColor: 'error' });
+  });
+
   it('tells if a controller does not respond', () => {
     const [az, , rot] = getAxes(
       keywords({
@@ -217,7 +231,7 @@ describe('axes', () => {
       stateColor: undefined,
       position: NO_VALUE,
       target: NOT_KNOWN,
-      errorCode: NO_VALUE,
+      errorText: NO_VALUE,
       status: { text: NO_VALUE },
     });
   });

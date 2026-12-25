@@ -204,13 +204,13 @@ export function Axes({ keywords, current, isApo }: AxesProps) {
                 {isApo && (
                   <>
                     <TableCell sx={{ color }}>
-                      {hasValue(axis.errorCode) ? (
+                      {hasValue(axis.errorText) ? (
                         <StatusBadge
-                          text={axis.errorCode}
+                          text={axis.errorText}
                           color={current ? axis.errorColor : undefined}
                         />
                       ) : (
-                        axis.errorCode
+                        axis.errorText
                       )}
                     </TableCell>
                     <TableCell

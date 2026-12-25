@@ -229,6 +229,9 @@ export function getStateColor(state: string): StatusColor | undefined {
   return state === 'Slewing' || state === 'Drifting' ? 'warning' : 'error';
 }
 
+/** The text of the error codes that are not shown as the TCC sends them. */
+const ERROR_TEXTS = new Map([['HaltRequested', 'Halt requested']]);
+
 /** The codes that are not a problem are those of `AxisNoWarnErrSet` in tcc. */
 export function getErrorColor(code: string): StatusColor | undefined {
   if (code === 'OK') return 'success';
@@ -263,7 +266,7 @@ export function getAxes(keywords: Keywords) {
           : format(target, (value) => value.toFixed(1)),
       state,
       stateColor: getStateColor(state),
-      errorCode,
+      errorText: ERROR_TEXTS.get(errorCode) ?? errorCode,
       errorColor: getErrorColor(errorCode),
       status: isAvailable
         ? getAxisStatus(keywords[`tcc.${name}Stat`])
