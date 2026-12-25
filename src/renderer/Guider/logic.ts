@@ -67,7 +67,7 @@ export function describeFit(
 
     let color: StatusColor = 'error';
     if (value < good) color = 'success';
-    else if (value < bad) color = 'warning';
+    else if (value <= bad) color = 'warning';
     return {
       text: `${name} ${round(value)}″`,
       color: hasColors ? color : undefined,
@@ -76,7 +76,7 @@ export function describeFit(
 
   return {
     solved,
-    rms: describe('RMS', getNumber(guideRms, 3), [0.07, 0.1]),
+    rms: describe('RMS', getNumber(guideRms, 3), [0.5, 1]),
     fwhm: describe('FWHM', getNumber(astrometryFit, 4), [1.5, 2.5]),
   };
 }

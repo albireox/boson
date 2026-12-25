@@ -54,18 +54,18 @@ describe('status', () => {
 });
 
 it('describes the last fit', () => {
-  const rms = keyword([1, 2, 3, 0.0734]);
+  const rms = keyword([1, 2, 3, 0.734]);
   const fit = keyword([1, 2, 3, 4, 1.234, 5]);
   expect(describeFit(keyword([true]), rms, fit)).toEqual({
     solved: true,
-    rms: { text: 'RMS 0.07″', color: 'warning' },
+    rms: { text: 'RMS 0.73″', color: 'warning' },
     fwhm: { text: 'FWHM 1.23″', color: 'success' },
   });
   expect(
     describeFit(keyword([false]), rms, keyword([1, 2, 3, 4, -999]))
   ).toEqual({
     solved: false,
-    rms: { text: 'RMS 0.07″', color: undefined },
+    rms: { text: 'RMS 0.73″', color: undefined },
     fwhm: { text: 'FWHM ?' },
   });
   expect(describeFit(undefined, undefined, undefined)).toEqual({
@@ -73,6 +73,20 @@ it('describes the last fit', () => {
     rms: null,
     fwhm: null,
   });
+});
+
+it.each([
+  [0.499, 'success'],
+  [0.5, 'warning'],
+  [1, 'warning'],
+  [1.01, 'error'],
+])('an RMS of %s is %s', (value, color) => {
+  const { rms } = describeFit(
+    keyword([true]),
+    keyword([1, 2, 3, value]),
+    undefined
+  );
+  expect(rms?.color).toBe(color);
 });
 
 it('reads the number of the exposure', () => {
