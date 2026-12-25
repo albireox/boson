@@ -16,6 +16,11 @@ export interface ConfirmOptions {
   cancel?: string;
 }
 
+export interface SendOptions {
+  /** Also show an error if the actor fails the command, if nothing else would show it. */
+  showFailure?: boolean;
+}
+
 export interface Feedback {
   /** Asks the user. Resolves to `false` if they cancel or close the dialog. */
   confirm: (options: ConfirmOptions) => Promise<boolean>;
@@ -25,7 +30,7 @@ export interface Feedback {
    * Sends a command and waits until it is done. Returns whether it succeeded. If it could
    * not be sent, for example because there is no connection, it also shows the error.
    */
-  send: (command: string) => Promise<boolean>;
+  send: (command: string, options?: SendOptions) => Promise<boolean>;
 }
 
 export const FeedbackContext = React.createContext<Feedback | null>(null);

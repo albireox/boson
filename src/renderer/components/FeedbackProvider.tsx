@@ -49,10 +49,13 @@ export default function FeedbackProvider(props: { children: React.ReactNode }) {
         new Promise((answer) => {
           setQuestions((current) => [...current, { ...options, answer }]);
         }),
-      send: async (command) => {
+      send: async (command, { showFailure = false } = {}) => {
         try {
           const result = await sendCommand(command);
           if (result.error) showError(result.error);
+          else if (!result.succeeded && showFailure) {
+            showError(`"${command}" failed. The reason is in the log.`);
+          }
           return result.succeeded;
         } catch (reason) {
           showError(reason);

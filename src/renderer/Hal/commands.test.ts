@@ -16,6 +16,7 @@ import {
   getGotoFieldCommand,
   getLoadDesignCommand,
   getPauseCommand,
+  parseCount,
   scriptCommands,
 } from './commands';
 
@@ -99,9 +100,14 @@ describe('exposeCommand', () => {
     expect(getExposeCommand(EXPOSE, '3')).toBe(
       'hal expose --modify --pairs --count 3'
     );
-    expect(getExposeCommand({ ...EXPOSE, count: '2' }, '')).toBe(
-      'hal expose --modify --pairs --count 2'
-    );
+  });
+
+  it('only changes the count to a positive number', () => {
+    expect(parseCount(' 3 ')).toBe('3');
+    expect(parseCount('012')).toBe('12');
+    for (const typed of ['', ' ', '0', '-1', '1.5', '1e3', 'a', '1 --now']) {
+      expect(parseCount(typed), typed).toBeNull();
+    }
   });
 });
 

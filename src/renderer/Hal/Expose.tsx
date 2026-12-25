@@ -18,7 +18,7 @@ import {
 } from 'renderer/hooks';
 import { getStrings } from 'renderer/keywords';
 import { getExposeCommand } from './commands';
-import CountNotice from './CountNotice';
+import CountField from './CountField';
 import { estimateExposure, getExposureState } from './exposure';
 import ExposureProgress from './ExposureProgress';
 import { Field, Option } from './Fields';
@@ -46,13 +46,12 @@ export default function Expose({ locked }: { locked: boolean }) {
   const [bossTime, setBossTime] = React.useState(EXPOSE_DEFAULTS.bossExptime);
   const [count, setCount] = React.useState(EXPOSE_DEFAULTS.count);
   const [pairs, setPairs] = React.useState(EXPOSE_DEFAULTS.pairs);
-  const [newCount, setNewCount] = React.useState<string | null>(null);
 
   const isRunning = useIsMacroRunning('expose');
   const observatory = useObservatory();
   const selection = useStageSelection('expose', isRunning, true);
   const actorStages = useActorStages();
-  const { send } = useFeedback();
+  const { confirm, send } = useFeedback();
   const keywords = useKeywords([
     'hal.exposure_state_apogee',
     'hal.exposure_state_boss',
@@ -65,14 +64,25 @@ export default function Expose({ locked }: { locked: boolean }) {
   const options = { stages, bossTime, apogeeReads, count, pairs };
   const estimate = estimateExposure(options, observatory);
 
-  const changeCount = (value: string) => {
-    setCount(value);
-    if (!isRunning) return;
+  const modifyCount = async (newCount: string) => {
     // HAL would also change the exposure time to the one for the synced stages.
     const running = { ...options, stages: selection.beforeSync };
-    void send(getExposeCommand(running, value)).then((succeeded) => {
-      if (succeeded) setNewCount(value);
+    const command = getExposeCommand(running, newCount);
+    const accepted = await confirm({
+      title: 'Change the number of exposures?',
+      message: (
+        <>
+          HAL does not remember the other options of the exposures, so they are
+          sent again with the values in this window. Check that they are the
+          same if somebody else started them.
+          <Typography variant='caption' component='div' sx={{ pt: 1 }}>
+            {command}
+          </Typography>
+        </>
+      ),
+      accept: 'Change',
     });
+    return accepted && (await send(command, { showFailure: true }));
   };
 
   const progress = (
@@ -131,12 +141,11 @@ export default function Expose({ locked }: { locked: boolean }) {
               width={114}
             />
           )}
-          <Field
-            label='Count'
-            type='number'
+          <CountField
             value={count}
-            onChange={changeCount}
-            width={104}
+            onChange={setCount}
+            isRunning={isRunning}
+            onModify={modifyCount}
           />
           <Option
             label='Pairs'
@@ -196,7 +205,6 @@ export default function Expose({ locked }: { locked: boolean }) {
           )}
         </Stack>
       </Stack>
-      <CountNotice count={newCount} onClose={() => setNewCount(null)} />
     </Section>
   );
 }

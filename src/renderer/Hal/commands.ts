@@ -59,7 +59,7 @@ export function getExposeCommand(options: ExposeOptions, newCount?: string) {
     command.push(`--reads ${apogeeReads || EXPOSE_DEFAULTS.apogeeReads}`);
   }
 
-  command.push(`--count ${newCount || count || EXPOSE_DEFAULTS.count}`);
+  command.push(`--count ${newCount ?? (count || EXPOSE_DEFAULTS.count)}`);
   return command.join(' ');
 }
 
@@ -95,6 +95,12 @@ export function getAutoPilotStopCommand(macro: string, immediately: boolean) {
 export function getAutoPilotHartmannCommand(macro: string, hartmann: boolean) {
   const flag = hartmann ? '--add-hartmann' : '--remove-hartmann';
   return `${getAutoPilotActorCommand(macro)} ${flag}`;
+}
+
+/** The number of exposures typed by the user, or `null` if it is not valid. */
+export function parseCount(typed: string) {
+  const count = typed.trim();
+  return /^\d+$/.test(count) && Number(count) > 0 ? `${Number(count)}` : null;
 }
 
 export function getAutoPilotCountCommand(count: string) {

@@ -19,18 +19,20 @@ interface FieldProps {
   type?: 'text' | 'number';
   unit?: string;
   disabled?: boolean;
+  error?: boolean;
+  onKeyDown?: React.KeyboardEventHandler;
   width: number;
 }
 
 /** An input with its label inside. */
 export function Field(props: FieldProps) {
-  const { label, value, onChange, type, unit, disabled, width } = props;
+  const { label, value, onChange, type, unit, width, ...rest } = props;
 
   return (
     <TextField
       type={type}
+      {...rest}
       value={value}
-      disabled={disabled}
       onChange={(event) => onChange(event.target.value)}
       slotProps={{
         htmlInput: { 'aria-label': label },

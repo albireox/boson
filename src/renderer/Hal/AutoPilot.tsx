@@ -32,7 +32,7 @@ import {
   getAutoPilotStartCommand,
   getAutoPilotStopCommand,
 } from './commands';
-import CountNotice from './CountNotice';
+import CountField from './CountField';
 import { Field, Option } from './Fields';
 import PauseResumeButton from './PauseResumeButton';
 import Section from './Section';
@@ -83,7 +83,6 @@ export default function AutoPilot({ macro }: { macro: string }) {
   const [preload, setPreload] = React.useState('300');
   const [hartmann, setHartmann] = React.useState(false);
   const [asksStop, setAsksStop] = React.useState(false);
-  const [newCount, setNewCount] = React.useState<string | null>(null);
 
   const isRunning = useIsMacroRunning(macro);
   const { failed, cancelled } = getStagesResult(useStageStatus(macro));
@@ -99,29 +98,31 @@ export default function AutoPilot({ macro }: { macro: string }) {
     setHartmann(Boolean(keyword.values[0]))
   );
 
-  const changeCount = (value: string) => {
-    setCount(value);
-    if (!isRunning) return;
-    void send(getAutoPilotCountCommand(value)).then((succeeded) => {
-      if (succeeded) setNewCount(value);
-    });
-  };
+  const modifyCount = (newCount: string) =>
+    send(getAutoPilotCountCommand(newCount), { showFailure: true });
 
   const changeHartmann = (value: boolean) => {
     setHartmann(value);
-    if (isRunning) void send(getAutoPilotHartmannCommand(macro, value));
+    if (isRunning)
+      void send(getAutoPilotHartmannCommand(macro, value), {
+        showFailure: true,
+      });
   };
 
   const toggle = () => {
     if (isRunning) setAsksStop(true);
     else {
-      void send(getAutoPilotStartCommand(macro, { preload, count, hartmann }));
+      void send(getAutoPilotStartCommand(macro, { preload, count, hartmann }), {
+        showFailure: true,
+      });
     }
   };
 
   const stop = (immediately: boolean) => {
     setAsksStop(false);
-    void send(getAutoPilotStopCommand(macro, immediately));
+    void send(getAutoPilotStopCommand(macro, immediately), {
+      showFailure: true,
+    });
   };
 
   return (
@@ -140,12 +141,11 @@ export default function AutoPilot({ macro }: { macro: string }) {
               width={122}
             />
           )}
-          <Field
-            label='Count'
-            type='number'
+          <CountField
             value={count}
-            onChange={changeCount}
-            width={104}
+            onChange={setCount}
+            isRunning={isRunning}
+            onModify={modifyCount}
           />
           <Option
             label='Hartmann'
@@ -184,7 +184,6 @@ export default function AutoPilot({ macro }: { macro: string }) {
           {message}
         </Typography>
       )}
-      <CountNotice count={newCount} onClose={() => setNewCount(null)} />
       <Dialog open={asksStop} onClose={() => setAsksStop(false)}>
         <DialogTitle data-tauri-drag-region='deep'>
           Stop auto-pilot?

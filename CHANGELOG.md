@@ -117,6 +117,7 @@
 - The focus plot does not show a curve if `cherno` could not fit the focus, or a best focus if the fit does not have a minimum.
 - The coma-free offsets of M1 in the _Collimate_ window moved M2, with the correction for M1. Now they are sent to the primary mirror.
 - The _To target_ button in the slew window asks before moving the telescope if a spectrograph is exposing or the guider is running, as the other ones.
+- The count of a running macro in the HAL window was sent with each key, so writing 12 first sent 1. Now it is sent with Enter or the _Set_ button, only if it is a positive number. For the expose macro it also asks for confirmation, since HAL replaces all the options of the exposures and not only the count.
 
 ### ⚙️ Engineering
 
