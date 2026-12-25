@@ -72,7 +72,7 @@ export default function OffsetPanel({ labels }: OffsetPanelProps) {
   const types = getOffsetTypes(observatory);
   const info = types.find((item) => item.type === type) ?? types[0];
   const axes = getAxes(type, labels);
-  const unit = type === 'rotator' ? '°' : '"';
+  const unit = type === 'rotator' ? '°' : '″';
 
   const angle = keywords['tcc.ObjInstAng'];
   const { errors, values, problem, command } = getOffset(

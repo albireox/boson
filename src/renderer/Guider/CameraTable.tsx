@@ -72,14 +72,14 @@ export default function CameraTable() {
               </TableCell>
               <TableCell align='right' sx={{ color: getValueColor(isCurrent) }}>
                 {row.fwhm}
-                {row.fwhm !== '-' && '"'}
+                {row.fwhm !== '-' && '″'}
               </TableCell>
               <TableCell
                 align='right'
                 sx={{ color: getValueColor(isCurrent && row.isFitted) }}
               >
                 {row.rms}
-                {row.rms !== '-' && '"'}
+                {row.rms !== '-' && '″'}
               </TableCell>
             </TableRow>
           ))}

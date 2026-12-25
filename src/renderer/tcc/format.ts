@@ -22,7 +22,7 @@ export interface Coordinate {
   text: string;
 }
 
-const DMS_UNIT = `°'"`;
+const DMS_UNIT = '°′″';
 
 /** A decimal number, without the sign if it is rounded to zero. */
 function toDecimal(value: number, decimals: number) {

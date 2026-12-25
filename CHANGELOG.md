@@ -90,6 +90,8 @@
 - The progress of the slews in the telescope status window is in the title of the axes, so the window does not change its height when a slew starts or ends. The columns of the table do not change their width either.
 - The focus plot has a new style, with the number of each camera in its point, colours for the fit and the best focus, and the fitted FWHM and R². The values from a previous exposure or connection are in grey.
 - The main window shows the connection profile and, while `boson` is not connected, allows to select a different one, without opening the preferences. The errors when connecting with a profile are shown.
+- The _Collimate_ window has a title and the same style as the others, with badges for the state of the axes and two decimals in the values of the mirrors.
+- The units are the same in all the windows (`°`, `″`, `μm`, and `s`), as well as the values that are not known in the _HAL_, _MCP_, and main windows.
 
 ### 🔧 Fixed
 

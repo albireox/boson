@@ -58,14 +58,14 @@ it('describes the last fit', () => {
   const fit = keyword([1, 2, 3, 4, 1.234, 5]);
   expect(describeFit(keyword([true]), rms, fit)).toEqual({
     solved: true,
-    rms: { text: 'RMS 0.07"', color: 'warning' },
-    fwhm: { text: 'FWHM 1.23"', color: 'success' },
+    rms: { text: 'RMS 0.07″', color: 'warning' },
+    fwhm: { text: 'FWHM 1.23″', color: 'success' },
   });
   expect(
     describeFit(keyword([false]), rms, keyword([1, 2, 3, 4, -999]))
   ).toEqual({
     solved: false,
-    rms: { text: 'RMS 0.07"', color: undefined },
+    rms: { text: 'RMS 0.07″', color: undefined },
     fwhm: { text: 'FWHM ?' },
   });
   expect(describeFit(undefined, undefined, undefined)).toEqual({
@@ -197,7 +197,7 @@ describe('cameras', () => {
 it('describes the offset of the field', () => {
   expect(getFieldOffset(undefined)).toBe(null);
   expect(getFieldOffset(keyword([0, 0, 0]))).toBe(null);
-  expect(getFieldOffset(keyword([1.5, 0, -2]))).toBe('1.5", 0", -2"');
+  expect(getFieldOffset(keyword([1.5, 0, -2]))).toBe('1.5″, 0″, -2″');
 });
 
 it('parses numbers', () => {

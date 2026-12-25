@@ -56,14 +56,21 @@ function Cameras({ rotPos }: { rotPos: number }) {
   );
 }
 
-export default function MirrorPlot({ rotPos }: { rotPos: number | undefined }) {
+interface MirrorPlotProps {
+  /** The angle of the rotator, or `undefined` if it is not known or current. */
+  rotPos: number | undefined;
+}
+
+export default function MirrorPlot({ rotPos }: MirrorPlotProps) {
   const angle =
     rotPos === undefined ? '?' : getCameraPositions(rotPos).angle.toString();
   const axis = { min: -1, max: 1, position: 'none' as const };
 
   return (
     <Box sx={{ width: SIZE, maxWidth: '100%', textAlign: 'center' }}>
-      <Typography variant='body2'>GFA2 ang: {angle} deg</Typography>
+      <Typography variant='body2'>
+        GFA2 ang: {angle === '?' ? angle : `${angle}°`}
+      </Typography>
       <Typography variant='caption' color='textSecondary' component='p'>
         View from focal plane to sky
       </Typography>

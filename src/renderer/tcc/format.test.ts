@@ -26,7 +26,7 @@ const DEGREES = getFormat('degrees', 'decimal');
 describe('coordinates', () => {
   it.each([
     [HMS, '05:34:31.92', 'hms', '05:34:31.92', '83.63300°'],
-    [DMS, '83:37:58.80', `°'"`, `83:37:58.80 °'"`, '83.63300°'],
+    [DMS, '83:37:58.80', `°′″`, `83:37:58.80 °′″`, '83.63300°'],
     [HOURS, '5.575533', 'h', '5.575533 h', '83.63300°'],
     [DEGREES, '83.63300', '°', '83.63300°', '05:34:31.92'],
   ])('formats RA with %o', (format, value, unit, text, alternative) => {

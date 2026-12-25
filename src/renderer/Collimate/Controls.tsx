@@ -100,7 +100,7 @@ export default function Controls(props: ControlsProps) {
   // The slew that is running, since the form can change in the meantime.
   const [sentSlew, setSentSlew] = React.useState<string | null>(null);
 
-  const slewing = isSlewing(axisCmdState);
+  const slewing = isCurrent(axisCmdState) && isSlewing(axisCmdState);
   const slewCommand = getSlewCommand(az, alt, minMag, maxMag);
   // The rotation depends on it, so it cannot be one from before the last connection.
   const rotPos = isCurrent(axePos) ? getRotatorPosition(axePos) : undefined;
@@ -111,8 +111,8 @@ export default function Controls(props: ControlsProps) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       <Row>
-        <Field label='Az (deg)' value={az} onChange={setAz} />
-        <Field label='Alt (deg)' value={alt} onChange={setAlt} />
+        <Field label='Az (°)' value={az} onChange={setAz} />
+        <Field label='Alt (°)' value={alt} onChange={setAlt} />
         <Field label='Min (mag)' value={minMag} onChange={setMinMag} />
         <Field label='Max (mag)' value={maxMag} onChange={setMaxMag} />
         <CommandButton
@@ -139,7 +139,7 @@ export default function Controls(props: ControlsProps) {
       />
       <Row>
         <Field
-          label='GFA2 ang (deg)'
+          label='GFA2 ang (°)'
           value={gfaAng}
           onChange={setGfaAng}
           width={130}
@@ -203,7 +203,7 @@ export default function Controls(props: ControlsProps) {
           loadingPosition='end'
           endIcon={<span />}
         >
-          Coma-free offset in {gfaAng} deg direction
+          Coma-free offset in the {gfaAng}° direction
         </Button>
       </Row>
       <CommandText

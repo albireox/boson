@@ -8,7 +8,7 @@
 import { Box, LinearProgress, Typography } from '@mui/material';
 import React from 'react';
 import type { Keyword } from 'renderer/api';
-import { BosonHeader } from 'renderer/components';
+import { BosonHeader, WindowTitle } from 'renderer/components';
 import { ImageToolbar, type ImageToolbarProps } from 'renderer/FitsFrame';
 import { useKeywordListener } from 'renderer/hooks';
 import { getExposureNumber, NO_EXPOSURE, updateExposure } from './values';
@@ -56,15 +56,21 @@ export default function Header({ bundle, ...toolbar }: HeaderProps) {
 
   return (
     <BosonHeader>
+      <WindowTitle>Collimate</WindowTitle>
+      <Box sx={{ width: 8 }} />
       {number !== 0 && (
-        <Typography variant='caption' noWrap sx={{ flexShrink: 0 }}>
-          <Box component='span' sx={{ display: { xs: 'none', sm: 'inline' } }}>
-            Exposure{' '}
-          </Box>
-          #{number ?? '?'}
+        <Typography
+          variant='caption'
+          color='textSecondary'
+          noWrap
+          sx={{ flexShrink: 0 }}
+        >
+          Exposure #{number ?? '?'}
         </Typography>
       )}
-      <Progress />
+      <Box sx={{ flexGrow: 1, minWidth: 0, px: 3 }}>
+        <Progress />
+      </Box>
       <ImageToolbar {...toolbar} />
     </BosonHeader>
   );

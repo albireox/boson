@@ -22,8 +22,8 @@ const HEADERS = [
   'Mirror',
   'State',
   'Piston (μm)',
-  'X tilt (")',
-  'Y tilt (")',
+  'X tilt (″)',
+  'Y tilt (″)',
   'X trans (μm)',
   'Y trans (μm)',
 ];

@@ -206,14 +206,14 @@ export default function FocusPlot() {
               label='Secondary'
               value={getNumber(keywords[secFocusName])}
               decimals={1}
-              unit=' µm'
+              unit=' μm'
               current={isCurrent(keywords[secFocusName])}
             />
             <Item
               label='Best focus'
               value={fit?.offset}
               decimals={1}
-              unit=' µm'
+              unit=' μm'
               isSigned
               current={isFitCurrent}
               color={bestColor}
@@ -260,7 +260,7 @@ export default function FocusPlot() {
                     { dataIndex }: { dataIndex: number }
                   ) =>
                     value &&
-                    `${points[dataIndex]?.camera}: offset ${value.x} µm, FWHM ${value.y.toFixed(2)}″`,
+                    `${points[dataIndex]?.camera}: offset ${value.x} μm, FWHM ${value.y.toFixed(2)}″`,
                 },
               ]}
               xAxis={[
@@ -269,7 +269,7 @@ export default function FocusPlot() {
                   data: curve?.x,
                   min: limits.x[0],
                   max: limits.x[1],
-                  label: 'Offset (µm)',
+                  label: 'Offset (μm)',
                   height: 48,
                   tickLabelStyle,
                   // Without separators, as in the rest of the values.
@@ -280,7 +280,7 @@ export default function FocusPlot() {
                 {
                   min: limits.y[0],
                   max: limits.y[1],
-                  label: 'FWHM (arcsec)',
+                  label: 'FWHM (″)',
                   width: 56,
                   tickLabelStyle,
                   tickNumber: 5,

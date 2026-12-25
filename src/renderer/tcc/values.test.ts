@@ -45,7 +45,7 @@ describe('net position', () => {
       )
     ).toMatchObject({
       pos1: { value: '05:34:31.92', unit: 'hms' },
-      pos2: { value: '22:00:52.20', unit: `°'"` },
+      pos2: { value: '22:00:52.20', unit: `°′″` },
       system: 'ICRS',
     });
     expect(

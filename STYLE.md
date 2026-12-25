@@ -108,7 +108,7 @@ See AGENTS.md for how to choose the size of a window and the area to move it.
   - `-` if it is known that there is no value: it does not apply, or it does not exist until something happens (for example, the result of a test that has not been run).
   - _Unknown_ for a state, such as that of a shutter.
   - Do not write the units after `?` or `-`, unless they are in their own column.
-- Write the units after the value (`12.3 °C`, `45.0°`), or in the header of the column. Use always the same number of decimals for a value, so that it does not move when it changes.
+- Write the units after the value (`12.3 °C`, `123 s`, `45.0°`), or in the header of the column. The symbols are `°`, `′`, `″`, and `μm`, with the Greek letter (U+03BC) and not the micro sign (U+00B5) or straight quotes, instead of _deg_ or _arcsec_. Use always the same number of decimals for a value, so that it does not move when it changes.
 - Show the coordinates in the format chosen in the preferences, with `useAngleFormat` and `formatCoordinate`, or `formatAngle` for the offsets in degrees.
 - The times are in UTC, and say so.
 - The labels, titles, and buttons are short and in sentence case (_Stop exposures_), and the acronyms in upper case.

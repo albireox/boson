@@ -112,7 +112,7 @@ function Axes({ keywords, interlocks }: AxesProps) {
         return (
           <Field key={name} label={title}>
             <Value current={isCurrent(keywords['tcc.AxisCmdState'])}>
-              {getString(keywords['tcc.AxisCmdState'], index)}
+              {getString(keywords['tcc.AxisCmdState'], index) ?? 'Unknown'}
             </Value>
             <Value
               current={isCurrent(keywords['tcc.AxePos'])}

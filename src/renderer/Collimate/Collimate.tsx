@@ -5,25 +5,24 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, Chip, Stack } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import React from 'react';
-import { ObservatoryWindow, WindowContent } from 'renderer/components';
-import { useKeywords } from 'renderer/hooks';
+import {
+  ObservatoryWindow,
+  Panel,
+  StatusBadge,
+  Value,
+  WindowContent,
+} from 'renderer/components';
+import { useIsCurrent, useKeywords, useServerChanges } from 'renderer/hooks';
 import type { FitsFrameHandle } from 'renderer/FitsFrame';
-import { getAxes, getRotatorPosition } from './values';
+import { getAxes, getRotatorPosition, getStateColor } from './values';
 import Controls from './Controls';
 import Header from './Header';
 import Images, { type Camera, CAMERAS } from './Images';
 import MirrorPlot from './MirrorPlot';
 import MirrorTable from './MirrorTable';
 import useSequence from './useSequence';
-
-const STATE_COLORS: Record<string, 'warning' | 'error' | undefined> = {
-  Slewing: 'warning',
-  Drifting: 'warning',
-  Halting: 'error',
-  Halted: 'error',
-};
 
 function CollimateView() {
   const keywords = useKeywords([
@@ -35,6 +34,7 @@ function CollimateView() {
     'tcc.PrimOrient',
     'tcc.SecOrient',
   ]);
+  const isCurrent = useIsCurrent();
   const bundle = keywords['fliswarm.filename_bundle'];
   const axePos = keywords['tcc.AxePos'];
   const axisCmdState = keywords['tcc.AxisCmdState'];
@@ -76,24 +76,38 @@ function CollimateView() {
           <Stack
             direction='row'
             useFlexGap
-            sx={{ flexWrap: 'wrap', flexShrink: 0, gap: 1 }}
+            sx={{ flexWrap: 'wrap', flexShrink: 0, columnGap: 3, rowGap: 1 }}
           >
             {getAxes(axePos, axisCmdState).map((axis) => (
-              <Chip
+              <Stack
                 key={axis.name}
-                color={STATE_COLORS[axis.state] ?? 'default'}
-                label={`${axis.name}: ${axis.position} [${axis.state}]`}
-              />
+                direction='row'
+                spacing={1}
+                sx={{ alignItems: 'center' }}
+              >
+                <Typography variant='body2' color='textSecondary'>
+                  {axis.name}
+                </Typography>
+                <Value current={isCurrent(axePos)}>{axis.position}</Value>
+                <StatusBadge
+                  text={axis.state}
+                  color={
+                    isCurrent(axisCmdState)
+                      ? getStateColor(axis.state)
+                      : undefined
+                  }
+                />
+              </Stack>
             ))}
           </Stack>
-          <Box sx={{ flexShrink: 0 }}>
+          <Panel title='Mirrors' flush>
             <MirrorTable
               primOrient={keywords['tcc.PrimOrient']}
               secOrient={keywords['tcc.SecOrient']}
               primState={keywords['tcc.PrimState']}
               secState={keywords['tcc.SecState']}
             />
-          </Box>
+          </Panel>
           <Stack
             direction='row'
             useFlexGap
@@ -107,7 +121,11 @@ function CollimateView() {
                 offset={offset}
               />
             </Box>
-            <MirrorPlot rotPos={getRotatorPosition(axePos)} />
+            <MirrorPlot
+              rotPos={
+                isCurrent(axePos) ? getRotatorPosition(axePos) : undefined
+              }
+            />
           </Stack>
         </Stack>
       </WindowContent>
@@ -119,7 +137,8 @@ function CollimateView() {
 export default function Collimate() {
   return (
     <ObservatoryWindow title='Collimate' observatory='APO'>
-      <CollimateView />
+      {/* The images of other server are not valid. */}
+      <CollimateView key={useServerChanges()} />
     </ObservatoryWindow>
   );
 }

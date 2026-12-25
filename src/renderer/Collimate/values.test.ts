@@ -11,8 +11,9 @@ import {
   getAxes,
   getCameraPositions,
   getExposureNumber,
-  getImageLabel,
+  getMirrorRow,
   getRotatorPosition,
+  getStateColor,
   isSlewing,
   NO_EXPOSURE,
   updateExposure,
@@ -34,12 +35,30 @@ describe('axes', () => {
     expect(isSlewing(undefined)).toBe(false);
   });
 
-  it('truncates the positions', () => {
+  it('formats the positions', () => {
     expect(getAxes(keyword([121.12345, null, 3]), undefined)).toMatchObject([
-      { position: '121.12', state: 'Unknown' },
+      { position: '121.12°', state: 'Unknown' },
       { position: '?' },
-      { position: '3' },
+      { position: '3.00°' },
     ]);
+  });
+
+  it('formats the orientation of a mirror', () => {
+    const orientation = keyword([1, -2.345, 3, 4.1, null]);
+    expect(getMirrorRow(orientation, keyword(['Done']))).toEqual({
+      state: 'Done',
+      values: ['1.00', '-2.35', '3.00', '4.10', '?'],
+    });
+    expect(getMirrorRow(undefined, undefined)).toEqual({
+      state: 'Unknown',
+      values: ['?', '?', '?', '?', '?'],
+    });
+  });
+
+  it('has a colour for the states that are not normal', () => {
+    expect(getStateColor('Slewing')).toBe('warning');
+    expect(getStateColor('Halted')).toBe('error');
+    expect(getStateColor('Tracking')).toBeUndefined();
   });
 
   it('does not invent a rotator position', () => {
@@ -56,13 +75,6 @@ describe('axes', () => {
 });
 
 describe('images', () => {
-  it('labels them with the camera and the number', () => {
-    expect(getImageLabel('/data/gcam/1/gimg-gfa2n-0042.fits')).toBe(
-      'GFA2n: 0042'
-    );
-    expect(getImageLabel(null)).toBeUndefined();
-  });
-
   it('gets the number of the exposure', () => {
     expect(getExposureNumber(keyword(['/d/gimg-gfa2n-0042.fits']))).toBe(42);
     expect(getExposureNumber(keyword(['/d/other-0042.fits']))).toBeUndefined();

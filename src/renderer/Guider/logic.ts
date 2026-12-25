@@ -69,7 +69,7 @@ export function describeFit(
     if (value < good) color = 'success';
     else if (value < bad) color = 'warning';
     return {
-      text: `${name} ${round(value)}"`,
+      text: `${name} ${round(value)}″`,
       color: hasColors ? color : undefined,
     };
   };
@@ -169,13 +169,13 @@ export function getGuideRows(
   });
 
   return [
-    getRow('ra', 'RA', '"', 3, getMeasured(4), getApplied(0)),
-    getRow('dec', 'Dec', '"', 3, getMeasured(3), getApplied(1)),
-    getRow('rot', 'Rotator', '"', 1, getMeasured(2), getApplied(2)),
+    getRow('ra', 'RA', '″', 3, getMeasured(4), getApplied(0)),
+    getRow('dec', 'Dec', '″', 3, getMeasured(3), getApplied(1)),
+    getRow('rot', 'Rotator', '″', 1, getMeasured(2), getApplied(2)),
     getRow(
       'focus',
       'Focus',
-      'µm',
+      'μm',
       1,
       getNumber(keywords['cherno.focus_fit'], 6),
       getApplied(4)
@@ -262,7 +262,7 @@ export function getCameraRows(
 export function getFieldOffset(offset: Keyword | undefined) {
   const values = [0, 1, 2].map((index) => getNumber(offset, index) ?? 0);
   if (values.every((value) => value === 0)) return null;
-  return values.map((value) => `${round(value)}"`).join(', ');
+  return values.map((value) => `${round(value)}″`).join(', ');
 }
 
 /** Parses a number typed by the user. */

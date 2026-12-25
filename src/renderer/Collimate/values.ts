@@ -8,8 +8,9 @@
 // What the collimation window shows, from the values of the keywords.
 
 import type { Keyword } from 'renderer/api';
-import { getCameraLabel } from 'renderer/FitsFrame/files';
+import type { StatusColor } from 'renderer/components';
 import { getNumber, getString } from 'renderer/keywords';
+import { formatValues } from 'renderer/MirrorStatus/mirror';
 
 export function isSlewing(axisCmdState: Keyword | undefined) {
   return [0, 1, 2].some(
@@ -17,13 +18,30 @@ export function isSlewing(axisCmdState: Keyword | undefined) {
   );
 }
 
+const STATE_COLORS: Record<string, StatusColor | undefined> = {
+  Slewing: 'warning',
+  Drifting: 'warning',
+  Halting: 'error',
+  Halted: 'error',
+};
+
+export function getStateColor(state: string) {
+  return STATE_COLORS[state];
+}
+
+function formatPosition(value: number | undefined) {
+  return value === undefined || !Number.isFinite(value)
+    ? '?'
+    : `${value.toFixed(2)}°`;
+}
+
 export function getAxes(
   axePos: Keyword | undefined,
   axisCmdState: Keyword | undefined
 ) {
-  return ['AZ', 'ALT', 'ROT'].map((name, index) => ({
+  return ['Az', 'Alt', 'Rot'].map((name, index) => ({
     name,
-    position: getString(axePos, index)?.slice(0, 6) ?? '?',
+    position: formatPosition(getNumber(axePos, index)),
     state: getString(axisCmdState, index) ?? 'Unknown',
   }));
 }
@@ -34,9 +52,8 @@ export function getMirrorRow(
 ) {
   return {
     state: getString(state) ?? 'Unknown',
-    values: [0, 1, 2, 3, 4].map(
-      (index) => getString(orientation, index) ?? '?'
-    ),
+    // As in the mirror status window.
+    values: formatValues(orientation, 5, 2),
   };
 }
 
@@ -58,13 +75,6 @@ export function getCameraPositions(rotPos: number) {
 export function getRotatorPosition(axePos: Keyword | undefined) {
   const value = getNumber(axePos, 2);
   return value !== undefined && Number.isFinite(value) ? value : undefined;
-}
-
-/** Text for an image, with the camera and the number of the image. */
-export function getImageLabel(path: string | null) {
-  const parts = path?.split('/').at(-1)?.split('-');
-  if (!parts || parts.length < 2) return undefined;
-  return `${getCameraLabel(parts[1])}: ${parts.at(-1)?.split('.')[0]}`;
 }
 
 export function getExposureNumber(bundle: Keyword | undefined) {

@@ -37,8 +37,8 @@ type Keywords = Record<MirrorKeyword, Keyword | undefined>;
 
 const ORIENTATION_HEADERS = [
   'Piston (μm)',
-  'X tilt (")',
-  'Y tilt (")',
+  'X tilt (″)',
+  'Y tilt (″)',
   'X trans (μm)',
   'Y trans (μm)',
 ];
