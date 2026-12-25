@@ -41,6 +41,7 @@
 - Options in the _Interface_ preferences to show RA in hours or degrees, and the coordinates and offsets of the telescope as sexagesimal or decimal, in the telescope status and slew windows. By default RA is now in sexagesimal degrees, instead of hours.
 - _Configuration_, a window with the configuration loaded in `jaeger`: its design and field, the number of fibres of each type, the cartons, and the target of each fibre, in a diagram or a table. It needs `jaeger` 2.1.0 or later, and is not in the menu with other versions.
 - The log windows can have several tabs, each one with its own actors, reply codes, and search. They can be renamed, are marked if there are new errors while they are hidden, and are restored when the window opens again.
+- _Guide monitor_, a window with plots of the guide RMS during the night, with the median in each configuration, the offsets measured and applied, the scale, and the fit RMS of each camera.
 - _Keywords_, a window with the last values of all the keywords received from the actors, which can be sorted, searched, and copied. It is based on the keyword viewer of the first versions.
 
 ### ✨ Improved

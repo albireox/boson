@@ -27,6 +27,11 @@ export interface Colors {
   /** The lines of the BOSS cameras in the plots, which are not the state of anything. */
   redCamera: string;
   blueCamera: string;
+  /**
+   * The lines of the six guide cameras in the plots. The order is important, since those
+   * next to each other can also be told apart with colour blindness.
+   */
+  guideCameras: string[];
 }
 
 /**
@@ -49,6 +54,14 @@ export const COLORS: Record<Mode, Colors> = {
     reading: '#F2E750',
     redCamera: '#D55181',
     blueCamera: '#3987E5',
+    guideCameras: [
+      '#338CED',
+      '#E76624',
+      '#00A888',
+      '#D28E05',
+      '#E24D8B',
+      '#0AAC23',
+    ],
   },
   light: {
     background: '#FAFAFA',
@@ -65,5 +78,13 @@ export const COLORS: Record<Mode, Colors> = {
     reading: '#B8A000',
     redCamera: '#C23A72',
     blueCamera: '#2A78D6',
+    guideCameras: [
+      '#257DE0',
+      '#F47230',
+      '#00B894',
+      '#F2A600',
+      '#EE7FAC',
+      '#008A17',
+    ],
   },
 };

@@ -47,6 +47,7 @@ Do not write colours outside the theme. This table has the names to use in `sx`;
 | `info.main` | Something is in progress, or neutral information |
 | `reading.main` | A camera that is being read |
 | `redCamera.main`, `blueCamera.main` | The lines of the BOSS cameras in the plots |
+| `guideCameras` | The lines of the six guide cameras in the plots, a list in the order of the cameras |
 
 - There is no accent colour: `primary` is the colour of the text.
 - Normal values are `text.primary`, not green. Use `success` in badges and diagrams, not for each value that is correct.
@@ -164,6 +165,7 @@ See AGENTS.md for how to choose the size of a window and the area to move it.
 - The data is `text.primary` if there is only one series. Use other colours only to tell several apart, or for their state.
 - Only horizontal grid lines. The references and limits are dashed lines, with the colour of the series, `text.secondary`, or `error` if it is a limit.
 - The labels of the ticks use the monospaced font with size 11, and the axes have their units.
+- If a few values are much larger than the rest, so that these could not be seen, scale the plot to the usual ones and show the others as triangles at the border, with their real value in the tooltip. See [GuideMonitor](src/renderer/GuideMonitor/Chart.tsx).
 - Put the legend in the title of the plot, with the last value of each series, instead of the one of the library.
 
 ## Diagrams

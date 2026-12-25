@@ -15,12 +15,14 @@ declare module '@mui/material/styles' {
     reading: { main: string };
     redCamera: { main: string };
     blueCamera: { main: string };
+    guideCameras: string[];
   }
 
   interface PaletteOptions {
     reading: { main: string };
     redCamera: { main: string };
     blueCamera: { main: string };
+    guideCameras: string[];
   }
 
   interface TypographyVariants {

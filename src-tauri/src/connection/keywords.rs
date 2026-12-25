@@ -15,12 +15,18 @@ use serde_json::Value;
 use super::types::{ActorReply, ReplyCode};
 
 /// Keywords for which all the values are kept, and not only the last one, and how many.
-const WITH_HISTORY: [(&str, usize); 16] = [
+const WITH_HISTORY: [(&str, usize); 21] = [
     ("boss.SP1B2CCDTempRead", MAX_HISTORY),
     ("boss.SP1R0CCDTempRead", MAX_HISTORY),
     ("boss.SP1SecondaryDewarPress", MAX_HISTORY),
+    // The results of each iteration of the guider.
+    ("cherno.astrometry_fit", MAX_GUIDER),
+    ("cherno.correction_applied", MAX_GUIDER),
+    ("cherno.fit_rms_camera", MAX_GUIDER),
+    ("cherno.guide_rms", MAX_GUIDER),
     // One for each user. The hub sends all of them again each time that one changes.
     ("hub.user", 500),
+    ("jaeger.configuration_loaded", MAX_HISTORY),
     ("jaeger.configuration_snapshot", MAX_HISTORY),
     ("jaeger.snapshot", MAX_HISTORY),
     // The fiducials crossed by the telescope at APO, and whether the errors are corrected.
@@ -39,6 +45,8 @@ const WITH_HISTORY: [(&str, usize); 16] = [
 const MAX_HISTORY: usize = 20_000;
 /// More than those in a night.
 const MAX_FIDUCIALS: usize = 5000;
+/// More than the exposures of the guider in a night, which take more than 10 seconds.
+const MAX_GUIDER: usize = 5000;
 
 /// Keywords that are sent once for each element, such as a positioner or a camera, whose
 /// name is the first value. The last ones of each element are kept.
@@ -289,6 +297,20 @@ mod tests {
             tracker.add(&reply("mcp", "mcp", name, 2), 5);
             assert_eq!(
                 values(&tracker.history(&format!("mcp.{name}"))),
+                [1, 2]
+            );
+        }
+
+        for name in [
+            "astrometry_fit",
+            "correction_applied",
+            "fit_rms_camera",
+            "guide_rms",
+        ] {
+            tracker.add(&reply("cherno", "cherno", name, 1), 4);
+            tracker.add(&reply("cherno", "cherno", name, 2), 5);
+            assert_eq!(
+                values(&tracker.history(&format!("cherno.{name}"))),
                 [1, 2]
             );
         }

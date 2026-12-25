@@ -57,6 +57,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("configuration", "CmdOrCtrl+Alt+C"),
     ("focus_plot", "CmdOrCtrl+Shift+P"),
     ("FPS", "CmdOrCtrl+Shift+F"),
+    ("guide_monitor", "CmdOrCtrl+Alt+G"),
     ("guider", "CmdOrCtrl+Shift+G"),
     ("HAL", "CmdOrCtrl+Shift+H"),
     ("keywords", "CmdOrCtrl+Shift+K"),
@@ -156,6 +157,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .item(&item("configuration", "Configuration")?)
         .item(&item("focus_plot", "Focus plot")?)
         .item(&item("FPS", "FPS")?)
+        .item(&item("guide_monitor", "Guide monitor")?)
         .item(&item("guider", "Guider")?)
         .item(&item("HAL", "HAL")?)
         .item(&item("keywords", "Keywords")?)

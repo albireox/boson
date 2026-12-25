@@ -190,6 +190,12 @@
       "minHeight": 420,
       "maxWidth": 1000
     },
+    "guide_monitor": {
+      "width": 1000,
+      "height": 860,
+      "minWidth": 860,
+      "minHeight": 640
+    },
     "guider": {
       "width": 920,
       "height": 975,
