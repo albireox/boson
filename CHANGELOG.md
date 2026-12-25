@@ -55,6 +55,7 @@
   - The fields to offset the field have been removed. The offsets sent with `cherno offset` are still shown.
 - New icon, with a drawing of the Sloan telescope, and new background for the window of the DMG.
 - The main window hides the icon when there is not enough height for it.
+- A button in the FPS window to go back to all the positioners when one is selected.
 
 ### 🔧 Fixed
 

@@ -6,6 +6,7 @@
  */
 
 import { Box, Button, Stack, Tooltip, Typography } from '@mui/material';
+import { ArrowLeft } from 'lucide-react';
 import React from 'react';
 import { StatusBadge, type StatusColor } from 'renderer/components';
 import {
@@ -134,7 +135,8 @@ function useDelayed(value: boolean, delay: number) {
 interface PositionersProps {
   data: FpsData;
   onHighlight: (state: PositionerState | null) => void;
-  onSelect: (id: number) => void;
+  /** Without a positioner it goes back to all of them. */
+  onSelect: (id: number | undefined) => void;
 }
 
 function Positioners({ data, onHighlight, onSelect }: PositionersProps) {
@@ -376,6 +378,14 @@ export default function SidePanel(props: SidePanelProps) {
       {selected !== undefined && (
         <Section title='Selected'>
           <Details item={{ kind: 'positioner', id: selected }} data={data} />
+          <Button
+            size='small'
+            startIcon={<ArrowLeft size={14} />}
+            onClick={() => rest.onSelect(undefined)}
+            sx={{ mt: 1 }}
+          >
+            Show all positioners
+          </Button>
         </Section>
       )}
       <Positioners data={data} {...rest} />
