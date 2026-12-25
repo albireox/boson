@@ -18,4 +18,5 @@ export { default as useServerChanges } from './useServerChanges';
 export { default as useStageStatus } from './useStageStatus';
 export { default as useStore } from './useStore';
 export { useTccKeywords } from './useTccKeywords';
+export { default as useUpdateStatus } from './useUpdateStatus';
 export { default as useWindowSize } from './useWindowSize';

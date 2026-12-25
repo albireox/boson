@@ -22,12 +22,14 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `src/store.rs`, `src/defaults.json` — The configuration and its default values.
   - `src/files.rs` — Files created by the actors, which are in a web server.
   - `src/sounds/` — The sounds. `events.rs` decides which replies have one, and `player.rs` plays the files.
+  - `src/updates.rs` — Updates of the application, from the GitHub releases.
   - `src/secrets.rs` — Passwords, stored in the system keychain.
   - `src/windows.rs`, `src/menu.rs` — Window management and the application menu.
   - `src/fit.rs` — The height of the windows that follow the size of their contents.
   - `sounds/` — The sound files included in the application.
   - `tests/broker.rs` — Tests of the client against a RabbitMQ broker.
   - `tests/tron.rs` — Tests of the client against a simulated Tron hub.
+  - `tauri.release.conf.json` — Changes to the configuration for the releases, which need the key that signs the updates.
   - `tauri.conf.json`, `capabilities/` — Tauri configuration, including the content security policy, and the permissions of the windows.
 - `src/renderer/` — The front-end.
   - `api/` — The only interface with the back-end.
@@ -65,6 +67,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - The keywords in a reply are always a list of values, even if there is only one, and an empty list if there are none. Tron cannot tell these cases apart, so do not add to the replies anything that only one of the servers knows.
 - Check that the exchange exists, but do not create it. Its properties are decided by the actors or the broker.
 - The sounds depend on the keywords and codes of the replies, never on their text. The actors repeat the values, so compare them with the previous ones.
+- Never install an update, or restart the application, unless the user asks for it. Do not change the public key of the updates or the identifier of the application, since the existing installations could not be updated.
 - Do not block the event loop. The keychain can block, so use `spawn_blocking`.
 - Report the errors that the user can solve with a message that they can understand (for example, `tcc is not connected`). Use `log` for everything else, and never log passwords.
 - Use `anyhow` for errors. `unsafe` code is forbidden.
@@ -150,7 +153,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - The tags are prefixed by a `v` (for example, `v0.8.0`), but everywhere else we use just the version. The release workflow fails if the tag does not match the version in `package.json`.
 - Convert the `Next release` section of `CHANGELOG.md` to the released format.
 - Update the version in `package.json` and `src-tauri/Cargo.toml`, and then run `cargo update -p boson --offline` in `src-tauri` to update `Cargo.lock`. Commit the four files together as `Release <version>`.
-- Pushing a tag creates a draft release with the packages for macOS and Linux. Its notes are the section for that version in `CHANGELOG.md`, and the workflow fails if there is not one. The user reviews the release and publishes it.
+- Pushing a tag creates a draft release with the packages for macOS and Linux. Its notes are the section for that version in `CHANGELOG.md`, and the workflow fails if there is not one. The user reviews the release and publishes it. All the installations are then offered the update, so never publish it yourself.
 - After tagging and pushing, bump the version to the next alpha release (for example, from `0.8.0` to `0.8.1-alpha.1`) with the commit message `Bump version to <version>`. Do not add the `Next release` header in the `CHANGELOG` until the first change.
 
 ## Dependencies and tooling

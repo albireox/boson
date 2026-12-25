@@ -12,6 +12,7 @@ import { useConnectionStatus } from '../hooks';
 import Drawer from './Drawer';
 import LoginDialog from './LoginDialog';
 import MainStatus from './MainStatus';
+import UpdateNotice from './UpdateNotice';
 import Users from './Users';
 
 type WarningSnackbarProps = {
@@ -93,6 +94,7 @@ export default function Main() {
             <Tab value='connection' label='Connection' />
             <Tab value='users' label='Users' />
           </Tabs>
+          <UpdateNotice />
           <Box
             role='tabpanel'
             sx={{

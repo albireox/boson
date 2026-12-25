@@ -22,6 +22,7 @@ mod menu;
 mod secrets;
 mod sounds;
 pub mod store;
+mod updates;
 mod windows;
 
 use std::sync::Arc;
@@ -33,6 +34,7 @@ use crate::connection::{Client, ConnectionState, Event};
 use crate::secrets::Secrets;
 use crate::sounds::Sounds;
 use crate::store::Store;
+use crate::updates::Updates;
 use crate::windows::{Fits, Quitting};
 
 // Events sent to the front-end. Keep in sync with `src/renderer/api`.
@@ -41,12 +43,14 @@ const REPLIES_EVENT: &str = "replies";
 const KEYWORDS_EVENT: &str = "keywords";
 const CLEAR_REPLIES_EVENT: &str = "clear-replies";
 const STORE_CHANGED_EVENT: &str = "store-changed";
+const UPDATE_STATUS_EVENT: &str = "update-status";
 
 const DEFAULT_MAX_MESSAGES: usize = 50_000;
 
 /// Runs the application.
 pub fn run() {
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
@@ -77,6 +81,8 @@ pub fn run() {
             commands::list_sounds,
             commands::play_sound,
             commands::add_sound,
+            commands::update_status,
+            commands::install_update,
         ])
         .setup(|app| Ok(setup(app.handle())?))
         .build(tauri::generate_context!())
@@ -152,9 +158,11 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
     app.manage(client);
     app.manage(Secrets::default());
     app.manage(Quitting::default());
+    app.manage(Updates::default());
     app.manage(Fits::default());
 
     windows::restore(app)?;
+    updates::start(app);
 
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {

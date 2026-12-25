@@ -5,7 +5,6 @@
 ### 💥 Breaking changes
 
 - [#43](https://github.com/albireox/boson/pull/43): `boson` has been rewritten as a [Tauri](https://tauri.app) application. This is a prototype:
-  - There are no automatic updates.
   - The configuration of previous versions is not migrated.
   - The times in the log are now the UTC times at which the messages are received, instead of TAI.
 
@@ -15,6 +14,7 @@
   - Connect to the RabbitMQ exchange used by the CLU actors, or to Tron. The type of server is part of the connection profiles.
   - The passwords are stored in the system keychain.
   - Packages for Linux.
+- [#50](https://github.com/albireox/boson/pull/50): Automatic updates. The new versions are shown in the main window and are only installed when the user asks for it. Version 0.7.0 also updates to this one.
 
 ### ✨ Improved
 
