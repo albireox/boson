@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from './api';
-import { getFpsCold, getFpsState } from './fpsStatus';
+import { getConfigurationId, getFpsCold, getFpsState } from './fpsStatus';
 
 function keyword(values: unknown[]): Keyword {
   return { id: 1, date: 1, name: 'x.y', values, commander: null, code: 'i' };
@@ -30,5 +30,13 @@ describe('FPS', () => {
     expect(getFpsCold(keyword(['0x11']))).toBeUndefined();
     expect(getFpsCold(keyword(['0x21']))).toBe('Cold');
     expect(getFpsCold(keyword(['0x41']))).toBe('Very cold');
+  });
+
+  it('gets the configuration', () => {
+    expect(getConfigurationId(keyword([12345, 6789]))).toBe(12345);
+    for (const value of [-999, 'None', null]) {
+      expect(getConfigurationId(keyword([value, 6789]))).toBeUndefined();
+    }
+    expect(getConfigurationId(undefined)).toBeUndefined();
   });
 });

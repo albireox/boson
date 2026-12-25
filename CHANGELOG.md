@@ -57,6 +57,7 @@
 - New icon, with a drawing of the Sloan telescope, and new background for the window of the DMG.
 - The snapshots can be zoomed with the mouse or the trackpad, together with the slider, and moved by dragging. Without zoom the whole figure is visible, the zoom keeps the centre and is not lost with a new snapshot, and searching for a positioner moves the figure if it is not visible. With a large zoom it also uses much less memory.
 - The main window hides the icon when there is not enough height for it.
+- The FPS window shows the ID of the configuration next to its status when the robots are configured.
 - A button in the FPS window to go back to all the positioners when one is selected.
 - The windows in the _Tools_, _TCC_, and _Instruments_ menus are in alphabetical order.
 

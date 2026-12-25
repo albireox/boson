@@ -11,6 +11,7 @@ import React from 'react';
 import { StatusBadge, type StatusColor } from 'renderer/components';
 import {
   type FpsState,
+  getConfigurationId,
   getFpsCold,
   getFpsState,
   isFpsMoving,
@@ -93,6 +94,10 @@ function Overview({ keywords }: { keywords: Keywords }) {
     keywords['jaeger.folded'],
     keywords['jaeger.locked']
   );
+  const configurationId = getConfigurationId(
+    keywords['jaeger.configuration_loaded']
+  );
+  const hasId = state === 'configured' && configurationId !== undefined;
   const cold = getFpsCold(keywords['jaeger.fps_status']);
   const alerts = getActiveAlerts(keywords);
 
@@ -102,12 +107,38 @@ function Overview({ keywords }: { keywords: Keywords }) {
       role='status'
       sx={{ flexWrap: 'wrap', gap: 0.75, pb: 2, breakInside: 'avoid' }}
     >
-      {state ? (
-        <StatusBadge {...FPS_STATES[state]} />
-      ) : (
-        <StatusBadge text='Unknown' />
-      )}
-      {cold && <StatusBadge text={cold} color='warning' />}
+      <Stack
+        direction='row'
+        // With the ID they use the whole row, so that it is at the right.
+        sx={{ gap: 0.75, width: hasId ? '100%' : undefined }}
+      >
+        {state ? (
+          <StatusBadge {...FPS_STATES[state]} />
+        ) : (
+          <StatusBadge text='Unknown' />
+        )}
+        {cold && <StatusBadge text={cold} color='warning' />}
+        {hasId && (
+          <Tooltip title='Configuration ID'>
+            <Typography
+              variant='caption'
+              component='span'
+              sx={{
+                fontFamily: 'fontFamilyMono',
+                display: 'inline-flex',
+                alignItems: 'center',
+                ml: 'auto',
+                px: 1,
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: 0.5,
+              }}
+            >
+              {configurationId}
+            </Typography>
+          </Tooltip>
+        )}
+      </Stack>
       {alerts.map(({ label, tone }) => (
         <StatusBadge key={label} text={label} color={tone} />
       ))}

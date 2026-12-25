@@ -48,6 +48,7 @@ const PANEL_WIDTH = 270;
 const STATUS_COMMAND = 'jaeger status';
 
 const KEYWORDS = [
+  'jaeger.configuration_loaded',
   'jaeger.folded',
   'jaeger.fps_status',
   'jaeger.locked',
