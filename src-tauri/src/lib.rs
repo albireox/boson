@@ -9,6 +9,7 @@
 //!
 //! - [`connection`]: connection to the SDSS RabbitMQ exchange or the Tron hub.
 //! - [`store`]: persistent configuration.
+//! - `download`: saves the logs in a file.
 //! - `files`: files in the web server of the observatory.
 //! - `secrets`: passwords, kept in the system keychain.
 //! - `scripts`: external scripts, and what they can do.
@@ -20,6 +21,7 @@
 mod chat;
 mod commands;
 pub mod connection;
+mod download;
 mod files;
 mod fit;
 mod menu;
@@ -180,6 +182,11 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
             log::error!("Failed emitting an event: {error}");
         }
     });
+
+    match app.path().app_cache_dir() {
+        Ok(directory) => client.record_in(directory),
+        Err(error) => log::error!("The logs will not be recorded: {error}"),
+    }
 
     let scripts = Scripts::new(config_dir.join("scripts"));
     menu::add_scripts(app, scripts.list())?;

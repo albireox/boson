@@ -414,7 +414,17 @@ async fn rejects_invalid_login() {
 #[tokio::test]
 async fn reconnects_without_repeating_commands() {
     let hub = Hub::new("127.0.0.1:0").await;
-    let client = hub.connect().await;
+    let directory = tempfile::tempdir().unwrap();
+    let client = client();
+    client.record_in(directory.path().into());
+    assert!(client.session_log().is_err());
+    client.connect(hub.settings("apo"), Some(PASSWORD.into()));
+    wait_state(&client, ConnectionState::Connected).await;
+    let path = directory.path().join("saved.log");
+    let read_log = || {
+        client.session_log().unwrap().save(&path).unwrap();
+        std::fs::read_to_string(&path).unwrap()
+    };
 
     let command = tokio::spawn({
         let client = client.clone();
@@ -439,6 +449,18 @@ async fn reconnects_without_repeating_commands() {
     );
     let received = hub.received.lock().unwrap().join("\n");
     assert!(!received.contains("hang"));
+
+    // The log includes what was received before reconnecting, although it was cleared, but
+    // not before the user connects again.
+    client.clear_replies();
+    let log = read_log();
+    assert!(log.contains("CmdSent tcc hang"));
+    assert!(log.contains("CmdSent tcc status"));
+    client.disconnect();
+    assert_eq!(read_log(), log);
+    client.connect(hub.settings("apo"), Some(PASSWORD.into()));
+    wait_state(&client, ConnectionState::Connected).await;
+    assert!(!read_log().contains("tcc"));
 }
 
 /// The tunnel to the other observatory, in the same port.

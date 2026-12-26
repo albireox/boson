@@ -16,11 +16,13 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
     - `session.rs` — A single connection to any type of server.
     - `amqp/`, `tron/` — The implementation for each type of server. `session.rs` has the connection and `message.rs` the message format.
     - `keywords.rs` — The last value of each keyword, the history of a few of them, and the last value for each element (such as a positioner) of those that are sent once for each one.
+    - `session_log.rs` — All the replies since the connection was opened, in a temporary file, for _Download logs_.
     - `types.rs` — The types common to all the servers, and those shared with the front-end.
   - `src/commands.rs` — The functions that the front-end can call.
   - `src/lib.rs` — Start-up, and the names of the events sent to the front-end.
   - `src/store.rs`, `src/defaults.json` — The configuration and its default values.
   - `src/chat.rs` — The unread messages of the chat, their notifications, the badge of the icon, and whether the chat is in the main window or in its own.
+  - `src/download.rs` — Saves the logs of the session. It uses `rfd` and not the dialog plugin of Tauri, which changes `window.confirm` in the external scripts.
   - `src/files.rs` — Files created by the actors, which are in a web server.
   - `src/sounds/` — The sounds. `events.rs` decides which replies have one, and `player.rs` plays the files.
   - `src/tunnels.rs` — The tunnels to the other observatory, which are tried if the current one fails.
