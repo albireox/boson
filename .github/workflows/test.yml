@@ -1,0 +1,116 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Front-end
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: voidzero-dev/setup-vp@v1.23.2
+        with:
+          node-version: '26'
+          cache: true
+
+      - run: vp install
+      - run: vp check
+      - run: vp test run
+      - run: vp build
+
+  rustfmt:
+    name: Rust format
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # rustfmt.toml uses options that are only available in nightly.
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rustfmt
+
+      - run: cargo fmt --all -- --check
+        working-directory: src-tauri
+
+  backend-linux:
+    name: Back-end (Linux)
+    runs-on: ubuntu-22.04
+
+    services:
+      rabbitmq:
+        image: rabbitmq:4
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_port_connectivity"
+          --health-interval 5s
+          --health-timeout 10s
+          --health-retries 20
+
+    env:
+      # Enables the tests in src-tauri/tests.
+      BOSON_TEST_AMQP: localhost:5672
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libasound2-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # The front-end is embedded in the binary, but it is not needed for the tests.
+      - run: mkdir dist && touch dist/index.html
+
+      - run: cargo clippy --locked --all-targets --all-features -- -D warnings
+        working-directory: src-tauri
+
+      - run: cargo test --locked --all-targets --all-features
+        working-directory: src-tauri
+
+  backend-macos:
+    name: Back-end (macOS)
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: mkdir dist && touch dist/index.html
+
+      - run: cargo clippy --locked --all-targets --all-features -- -D warnings
+        working-directory: src-tauri
+
+      # There are no service containers in macOS, so the tests that need a broker are
+      # skipped.
+      - run: cargo test --locked --all-targets --all-features
+        working-directory: src-tauri

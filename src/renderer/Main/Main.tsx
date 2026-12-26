@@ -1,232 +1,207 @@
 /*
  *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
  *  @Date: 2022-11-05
- *  @Filename: main.tsx
+ *  @Filename: Main.tsx
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  Snackbar,
-  TextField,
-} from '@mui/material';
-import Box from '@mui/material/Box';
-import CssBaseline from '@mui/material/CssBaseline';
-import { ConnectionStatus } from 'main/tron/types';
+import { Alert, Badge, Box, Button, Snackbar, Tab, Tabs } from '@mui/material';
 import * as React from 'react';
-import { useConnectionStatus, useStore } from '../hooks';
+import { connect, disconnect, setChatTabSelected } from 'renderer/api';
+import { ChatTab } from '../Chat';
+import { useChatStatus, useConnectionStatus, useFeedback } from '../hooks';
 import Drawer from './Drawer';
-import MainTabs from './Tabs';
+import LoginDialog from './LoginDialog';
+import MainStatus from './MainStatus';
+import UpdateNotice from './UpdateNotice';
+import Users from './Users';
 
-type ConnectStackbarProps = {
+type WarningSnackbarProps = {
   open: boolean;
-  isReconnecting: boolean;
-  handleConnect: () => void;
-  handleStopConnecting: () => void;
+  text: string;
+  action: string;
+  onAction: () => void;
 };
 
-function ReconnectSnackbar({
-  open,
-  isReconnecting,
-  handleConnect,
-  handleStopConnecting,
-}: ConnectStackbarProps): JSX.Element {
-  // Show a reconnect snackbar
-
-  const handleAction = () =>
-    isReconnecting ? handleStopConnecting() : handleConnect();
-
-  return (
-    <Snackbar
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      sx={{ margin: 1 }}
-      open={open}
-    >
-      <Alert severity='warning'>
-        <span style={{ padding: '0px 24px 0px 0px' }}>
-          {`boson is ${!isReconnecting ? 'disconnected' : 'reconnecting'}`}
-        </span>
-        <Button color='secondary' size='small' onClick={() => handleAction()}>
-          {!isReconnecting ? 'RECONNECT' : 'CANCEL'}
-        </Button>
-      </Alert>
-    </Snackbar>
-  );
-}
-
-type AuthenticationFailedSnackbarProps = {
-  open: boolean;
-  handleRetry: () => void;
-};
-
-function AuthenticationFailedSnackbar(
-  props: AuthenticationFailedSnackbarProps
-) {
-  // Show a snackbar when the authorisation failed.
-
-  const { open, handleRetry } = props;
+function WarningSnackbar(props: WarningSnackbarProps) {
+  const { open, text, action, onAction } = props;
 
   return (
     <Snackbar
       anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
       open={open}
     >
-      <Alert severity='warning'>
-        <span style={{ padding: '0px 24px 0px 0px' }}>
-          Authentication failed
-        </span>
-        <Button color='secondary' size='small' onClick={handleRetry}>
-          RETRY
-        </Button>
+      <Alert
+        severity='warning'
+        action={
+          <Button size='small' onClick={onAction}>
+            {action}
+          </Button>
+        }
+      >
+        {text}
       </Alert>
     </Snackbar>
   );
 }
+
+type MainTab = 'connection' | 'users' | 'chat';
 
 export default function Main() {
-  const [isConnected, setIsConnected] = React.useState(false);
-  const [isConnecting, setIsConnecting] = React.useState(false);
+  const status = useConnectionStatus();
+  const state = status?.state;
 
-  const [connectionStatus] = useConnectionStatus();
+  // The message that the user has closed. Here, so that it is not shown again when changing
+  // to other tab, or each time that boson fails to reconnect for the same reason.
+  const message = status?.message ?? null;
+  const [dismissed, setDismissed] = React.useState<string | null>(null);
+  // There is no message while connecting, so show it if a new connection has the same one.
+  if (dismissed !== null && message === null) setDismissed(null);
 
-  const [authenticationFailed, setAuthenticationFailed] = React.useState(false);
+  const [showLogin, setShowLogin] = React.useState(false);
+  const [tab, setTab] = React.useState<MainTab>('connection');
 
-  const [reconnect, setReconnect] = React.useState(true);
-
-  const [showPasswordModal, setShowPasswordModal] = React.useState(false);
-  const [password, setPassword] = React.useState<string | null>(null);
-
-  const [program] = useStore<string>('connection.program');
-  const [needsAuthentication] = useStore<boolean>(
-    'connection.needsAuthentication'
-  );
-
-  const connect = React.useCallback((authorise = true) => {
-    setIsConnecting(true);
-    setAuthenticationFailed(false);
-    window.electron.tron
-      .connectAndAuthorise(authorise, true)
-      .then(() => {
-        return true;
-      })
-      .catch(() => {
-        setIsConnected(false);
-        return false;
-      })
-      .finally(() => {
-        setIsConnecting(false);
-      });
-  }, []);
+  const chat = useChatStatus();
+  const isChatHere = !chat?.isWindowOpen;
+  // Changes the tab, so that it stays there when the window of the chat is closed.
+  if (tab === 'chat' && !isChatHere) setTab('connection');
+  const isChatSelected = tab === 'chat' && isChatHere;
+  const unread = isChatSelected ? 0 : (chat?.unread ?? 0);
+  // Here, so that it is not lost when changing to other tab.
+  const [draft, setDraft] = React.useState('');
 
   React.useEffect(() => {
-    if (connectionStatus & ConnectionStatus.Authorised) {
-      setIsConnected(true);
-      setAuthenticationFailed(false);
-      setReconnect(true);
-      setShowPasswordModal(false);
-    } else if (connectionStatus & ConnectionStatus.NoPassword) {
-      setIsConnected(true);
-      setShowPasswordModal(true);
-    } else if (connectionStatus & ConnectionStatus.Connected) {
-      setIsConnected(true);
-    } else if (connectionStatus & ConnectionStatus.AuthenticationFailed) {
-      setIsConnected(true);
-      setReconnect(false);
-    }
-  }, [connectionStatus]);
+    setChatTabSelected(isChatSelected).catch(console.error);
+  }, [isChatSelected]);
 
   React.useEffect(() => {
-    let timer: NodeJS.Timeout | number = 0;
-    if (!isConnected && !isConnecting && reconnect) {
-      timer = setTimeout(() => connect(needsAuthentication), 1000);
+    // Ask for the user and password when they are missing or not valid. If the
+    // dialog was opened by the user close it when the connection succeeds. Also if the
+    // server does not reply, since then the password is not the problem.
+    if (state === 'loginRequired' || state === 'authenticationFailed') {
+      setShowLogin(true);
+    } else if (state === 'connected' || state === 'reconnecting') {
+      setShowLogin(false);
     }
+  }, [state]);
 
-    if (connectionStatus & ConnectionStatus.Disconnected) {
-      setIsConnected(false);
-      setIsConnecting(false);
-    }
-    if (connectionStatus & ConnectionStatus.AuthenticationFailed) {
-      setAuthenticationFailed(true);
-    }
+  // These states show a notice over the bottom of the window.
+  const hasNotice =
+    state === 'disconnected' ||
+    state === 'reconnecting' ||
+    (!showLogin && state === 'authenticationFailed');
 
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [
-    connect,
-    isConnected,
-    isConnecting,
-    reconnect,
-    needsAuthentication,
-    connectionStatus,
-  ]);
-
-  const handlePassword = () => {
-    if (password !== null) {
-      window.electron.safe.set(program, password);
-      setShowPasswordModal(false);
-      connect(needsAuthentication);
-    }
-  };
+  const { showError } = useFeedback();
+  const handleConnect = () => connect().catch(showError);
+  const handleDisconnect = () => disconnect().catch(console.error);
 
   return (
     <>
       <Box sx={{ display: 'flex', height: '100%' }}>
-        <CssBaseline />
         <Drawer />
         <Box
           sx={{
             flexGrow: 1,
+            minWidth: 0,
             height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
           }}
         >
-          <MainTabs />
+          <Tabs
+            centered
+            // Between the tabs and the sides.
+            data-tauri-drag-region='deep'
+            value={tab}
+            onChange={(_, value) => setTab(value)}
+            sx={{ flexShrink: 0, borderBottom: 1, borderColor: 'divider' }}
+          >
+            <Tab value='connection' label='Connection' />
+            <Tab value='users' label='Users' />
+            {isChatHere && (
+              <Tab
+                value='chat'
+                label='Chat'
+                iconPosition='end'
+                icon={
+                  unread > 0 ? (
+                    <Badge
+                      badgeContent={unread}
+                      color='primary'
+                      // Next to the text, instead of over it.
+                      sx={{
+                        '& .MuiBadge-badge': {
+                          position: 'static',
+                          transform: 'none',
+                        },
+                      }}
+                      aria-label={`${unread} unread`}
+                    />
+                  ) : undefined
+                }
+              />
+            )}
+          </Tabs>
+          <UpdateNotice />
+          <Box
+            role='tabpanel'
+            sx={{
+              flexGrow: 1,
+              minHeight: 0,
+              overflow: 'auto',
+              // The icon is hidden if there is not enough height for it.
+              containerType: 'size',
+              ...(isChatSelected && {
+                display: 'flex',
+                flexDirection: 'column',
+              }),
+              p: isChatSelected ? 0 : 3,
+              // Leave space to scroll the buttons above the notice.
+              pb: hasNotice ? 10 : isChatSelected ? 0 : 3,
+            }}
+          >
+            {isChatSelected ? (
+              <ChatTab value={draft} onChange={setDraft} />
+            ) : tab === 'connection' ? (
+              <MainStatus
+                status={status}
+                showMessage={message !== dismissed}
+                onDismissMessage={() => setDismissed(message)}
+                onLogin={() => setShowLogin(true)}
+                onConnect={handleConnect}
+                onDisconnect={handleDisconnect}
+              />
+            ) : (
+              <Users status={status} />
+            )}
+          </Box>
         </Box>
       </Box>
-      <Dialog
-        open={showPasswordModal}
-        onClose={() => setShowPasswordModal(false)}
-      >
-        <DialogTitle>Password</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Provide the password for program {program}
-          </DialogContentText>
-          <TextField
-            autoFocus
-            margin='dense'
-            id='password'
-            label='Password'
-            type='password'
-            fullWidth
-            variant='standard'
-            onKeyDown={(event) => event.key === 'Enter' && handlePassword()}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </DialogContent>
-        <DialogActions defaultValue='OK'>
-          <Button onClick={() => setShowPasswordModal(false)}>Cancel</Button>
-          <Button onClick={handlePassword}>OK</Button>
-        </DialogActions>
-      </Dialog>
-      <ReconnectSnackbar
-        open={!isConnected && !authenticationFailed}
-        isReconnecting={reconnect}
-        handleConnect={() => setReconnect(true)}
-        handleStopConnecting={() => setReconnect(false)}
+      <LoginDialog
+        open={showLogin}
+        connecting={state === 'connecting'}
+        failure={
+          status?.state === 'authenticationFailed' ? status.message : null
+        }
+        onClose={() => setShowLogin(false)}
       />
-      <AuthenticationFailedSnackbar
-        open={!isConnecting && authenticationFailed}
-        handleRetry={() => {
-          setIsConnected(false);
-          setReconnect(true);
-        }}
+      <WarningSnackbar
+        open={state === 'disconnected'}
+        text='boson is disconnected'
+        action='Reconnect'
+        onAction={handleConnect}
+      />
+      <WarningSnackbar
+        open={state === 'reconnecting'}
+        text='boson is reconnecting'
+        action='Cancel'
+        onAction={handleDisconnect}
+      />
+      <WarningSnackbar
+        open={!showLogin && state === 'authenticationFailed'}
+        text='Authentication failed'
+        action='Retry'
+        onAction={() => setShowLogin(true)}
       />
     </>
   );

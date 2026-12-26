@@ -1,0 +1,62 @@
+/*
+ *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
+ *  @Date: 2026-12-24
+ *  @Filename: ExposureState.tsx
+ *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
+ */
+
+import { LinearProgress } from '@mui/material';
+import { Field, Panel, Value } from 'renderer/components';
+import { useIsCurrent, useKeywords, useNow } from 'renderer/hooks';
+import { getString } from 'renderer/keywords';
+import {
+  ABORT_COMMANDS,
+  canAbort,
+  getExposeCommand,
+  getExposeProblem,
+} from './bossIcc';
+import ExposeForm from './ExposeForm';
+import { getExposureProgress } from './status';
+
+/** The state of the exposure at APO, and the form to take one. */
+export default function ExposureState() {
+  const keywords = useKeywords(['boss.exposureState', 'boss.exposureId']);
+  const keyword = keywords['boss.exposureState'];
+  const current = useIsCurrent()(keyword);
+  const currentKeyword = current ? keyword : undefined;
+  const exposureId = getString(keywords['boss.exposureId']);
+
+  const counting = getExposureProgress(keyword?.values, 0).counting;
+  const now = useNow(counting ? 100 : null);
+  const { label, paused, timed, percent, remaining } = getExposureProgress(
+    keyword?.values,
+    keyword ? (now - keyword.date) / 1000 : 0
+  );
+
+  return (
+    <Panel title='Exposure' note={exposureId && `Last: ${exposureId}`}>
+      <Field label='Status'>
+        <Value current={current} severity={paused ? 'warning' : 'normal'}>
+          {label}
+          {timed && `, ${remaining.toFixed(1)} s remaining`}
+        </Value>
+      </Field>
+      {/* Always in the window, so that its height does not change. */}
+      <LinearProgress
+        variant='determinate'
+        aria-label='Exposure progress'
+        value={timed ? percent : 0}
+        sx={{
+          mt: 0.75,
+          '& .MuiLinearProgress-bar': { transition: 'none' },
+        }}
+      />
+      <ExposeForm
+        getCommand={getExposeCommand}
+        problem={getExposeProblem(currentKeyword)}
+        abortCommands={ABORT_COMMANDS}
+        canAbort={canAbort(currentKeyword)}
+      />
+    </Panel>
+  );
+}

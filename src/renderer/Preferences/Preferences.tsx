@@ -5,125 +5,123 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, CssBaseline, Divider } from '@mui/material';
-import Paper from '@mui/material/Paper';
-import { Stack } from '@mui/system';
+import {
+  Box,
+  List,
+  ListItem,
+  ListItemButton,
+  ListSubheader,
+  Typography,
+} from '@mui/material';
 import * as React from 'react';
+import { isMac } from 'renderer/platform';
 import {
   AdvancedPane,
   ConnectionPane,
   InterfacePane,
   SoundsPane,
-} from './Panes';
-import GuiderPane from './Panes/Tools/GuiderPane';
-import HALPane from './Panes/Tools/HALPane';
-import LogWindowPane from './Panes/Tools/LogWindowPane';
-import { MenuItem, Title } from './typography';
+} from './panes';
+import GuiderPane from './panes/tools/GuiderPane';
+import HalPane from './panes/tools/HalPane';
+import LogWindowPane from './panes/tools/LogWindowPane';
 
-function MenuItemPreferences(props: {
-  name: string;
-  title: string;
-  selectedPane: string;
-  setSelectedPane: (arg0: string) => void;
-}) {
-  const { name, title, selectedPane, setSelectedPane } = props;
-  const DEFAULT_PANE = 'connection';
-
-  return (
-    <MenuItem
-      name={name}
-      title={title}
-      active={name === selectedPane}
-      onClick={(pane) => setSelectedPane(pane ?? DEFAULT_PANE)}
-    />
-  );
-}
+const PANES = {
+  'User settings': {
+    Connection: ConnectionPane,
+    Interface: InterfacePane,
+    Sounds: SoundsPane,
+    Advanced: AdvancedPane,
+  },
+  Tools: {
+    'Log window': LogWindowPane,
+    Guider: GuiderPane,
+    HAL: HalPane,
+  },
+};
 
 export default function Preferences() {
-  const DEFAULT_PANE = 'connection';
+  const [selected, setSelected] = React.useState('Connection');
 
-  const [selectedPane, setSelectedPane] = React.useState(DEFAULT_PANE);
-
-  const getPane = (name: string) => {
-    switch (name) {
-      case 'connection':
-        return <ConnectionPane />;
-      case 'interface':
-        return <InterfacePane />;
-      case 'sounds':
-        return <SoundsPane />;
-      case 'advanced':
-        return <AdvancedPane />;
-      case 'log_window':
-        return <LogWindowPane />;
-      case 'guider':
-        return <GuiderPane />;
-      case 'HAL':
-        return <HALPane />;
-      default:
-        return null;
-    }
-  };
-
-  const props = { selectedPane, setSelectedPane };
+  const Pane = Object.values(PANES)
+    .flatMap((panes) => Object.entries(panes))
+    .find(([title]) => title === selected)?.[1];
 
   return (
     <Box
-      component='div'
-      width='100%'
-      height='100%'
-      position='absolute'
-      top={0}
-      display='grid'
-      gridTemplateColumns='minmax(150px, 250px) 1fr'
-      gridAutoFlow='column'
+      sx={{
+        position: 'absolute',
+        inset: 0,
+        display: 'grid',
+        gridTemplateColumns: '200px 1fr',
+      }}
     >
-      <CssBaseline />
-      <Paper elevation={0} style={{ height: '100%' }}>
-        <Stack
-          spacing={1}
-          width='100%'
-          direction='row'
-          paddingTop={5}
-          paddingRight={1.5}
-        >
-          <div style={{ flexGrow: 1 }} />
-          <Stack direction='column'>
-            <Title>USER SETTINGS</Title>
-            <MenuItemPreferences
-              title='Connection'
-              name='connection'
-              {...props}
-            />
-            <MenuItemPreferences
-              title='Interface'
-              name='interface'
-              {...props}
-            />
-            <MenuItemPreferences title='Sounds' name='sounds' {...props} />
-            <MenuItemPreferences title='Advanced' name='advanced' {...props} />
-            <Divider sx={{ mt: 2, mb: 3 }} />
-            <Title>TOOLS</Title>
-            <MenuItemPreferences
-              title='Log window'
-              name='log_window'
-              {...props}
-            />
-            <MenuItemPreferences title='Guider' name='guider' {...props} />
-            <MenuItemPreferences title='HAL' name='HAL' {...props} />
-          </Stack>
-        </Stack>
-      </Paper>
       <Box
+        component='nav'
+        data-tauri-drag-region='deep'
         sx={{
-          overflowX: 'hidden',
-          overflowY: 'auto',
+          pt: isMac ? 5 : 1,
+          px: 1,
+          borderRight: 1,
+          borderColor: 'divider',
         }}
-        minWidth={500}
-        px={4}
-        py={5}
       >
-        {getPane(selectedPane)}
+        {Object.entries(PANES).map(([section, panes]) => (
+          <List
+            key={section}
+            disablePadding
+            sx={{ mb: 2 }}
+            subheader={
+              <ListSubheader
+                disableSticky
+                sx={(theme) => ({
+                  ...theme.typography.overline,
+                  px: 1.25,
+                  py: 1,
+                  color: 'text.secondary',
+                  bgcolor: 'transparent',
+                })}
+              >
+                {section}
+              </ListSubheader>
+            }
+          >
+            {Object.keys(panes).map((title) => (
+              <ListItem key={title} disablePadding sx={{ py: 0.25 }}>
+                <ListItemButton
+                  selected={title === selected}
+                  onClick={() => setSelected(title)}
+                  sx={{ px: 1.25, py: 0.75 }}
+                >
+                  <Typography variant='body1'>{title}</Typography>
+                </ListItemButton>
+              </ListItem>
+            ))}
+          </List>
+        ))}
+      </Box>
+      <Box
+        component='main'
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          minWidth: 0,
+          minHeight: 0,
+        }}
+      >
+        {/* Out of the part that scrolls, to always have where to move the window. */}
+        <Box data-tauri-drag-region sx={{ flexShrink: 0, height: 40 }} />
+        <Box
+          sx={{
+            flexGrow: 1,
+            minHeight: 0,
+            px: 4,
+            pb: 5,
+            overflowX: 'hidden',
+            overflowY: 'auto',
+          }}
+        >
+          {Pane && <Pane />}
+        </Box>
       </Box>
     </Box>
   );

@@ -1,42 +1,31 @@
 /*
  *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
- *  @Date: 2023-01-14
+ *  @Date: 2026-12-24
  *  @Filename: useStageStatus.ts
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
 import React from 'react';
-import { useKeywordContext } from 'renderer/hooks';
+import { getStrings } from 'renderer/keywords';
+import { useKeywordListener } from './useKeywords';
 
-interface StageState {
-  name: string;
-  status: Map<string, string>;
-}
-
-function parseStageStatus(stageData: string[]) {
-  const stageState: StageState = { name: stageData[0], status: new Map() };
-
-  for (let ii = 1; ii < stageData.length; ii += 2) {
-    stageState.status.set(stageData[ii], stageData[ii + 1]);
-  }
-
-  return stageState;
-}
-
+/** The status of each stage of a HAL macro, the last time that it reported them. */
 export default function useStageStatus(macroName: string) {
-  const { 'hal.stage_status': stageStatusKw } = useKeywordContext();
+  const [status, setStatus] = React.useState<ReadonlyMap<string, string>>(
+    new Map()
+  );
 
-  const initialState = { name: macroName, status: new Map() };
-  const [state, setState] = React.useState<StageState>(initialState);
+  // All the macros use the same keyword, <macro>,<stage>,<status>,<stage>,<status>...
+  useKeywordListener(['hal.stage_status'], (keyword) => {
+    const [macro, ...stages] = getStrings(keyword);
+    if (macro !== macroName) return;
 
-  React.useEffect(() => {
-    if (!stageStatusKw || stageStatusKw.values[0] !== macroName) return;
+    const newStatus = new Map<string, string>();
+    for (let index = 0; index + 1 < stages.length; index += 2) {
+      newStatus.set(stages[index], stages[index + 1]);
+    }
+    setStatus(newStatus);
+  });
 
-    const { values } = stageStatusKw;
-    const { status } = parseStageStatus(values);
-
-    setState((current) => ({ ...current, status }));
-  }, [stageStatusKw, macroName]);
-
-  return state;
+  return status;
 }

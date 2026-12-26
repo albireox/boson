@@ -1,108 +1,72 @@
 /*
  *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
- *  @Date: 2022-11-26
+ *  @Date: 2026-12-24
  *  @Filename: Guider.tsx
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, CssBaseline, Stack } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 import React from 'react';
-import { KeywordContext, useKeywords, useStore } from 'renderer/hooks';
-import GuiderContext, {
-  defaultGuiderConfig,
-  prepareGuiderContext,
-} from './Context';
-import ExposeRow from './Expose/ExposeRow';
-import GuideTable from './GuideTable/GuideTable';
-import { GuiderHeader } from './Header';
-import { JS9Grid } from './JS9';
+import { WindowContent } from 'renderer/components';
+import { useKeyword, useServerChanges, useStore } from 'renderer/hooks';
+import { type ImageOptions, type FitsFrameHandle } from 'renderer/FitsFrame';
+import CameraTable from './CameraTable';
+import GuideBar from './GuideBar';
+import GuiderHeader from './GuiderHeader';
+import GuideTable from './GuideTable';
+import ImageGrid from './ImageGrid';
 
-export type GuiderRefType = {
-  name: string;
-  openInDS9: () => void;
-  zoom: (direction: string) => void;
-  reset: () => void;
-};
+function GuiderView() {
+  const [options] = useStore<ImageOptions>('guider');
+  const bundle = useKeyword('fliswarm.filename_bundle');
 
-export type GuiderRefMap = {
-  [element: string]: GuiderRefType;
-};
+  const [selected, setSelected] = React.useState<string | null>(null);
+  const frames = React.useRef(new Map<string, FitsFrameHandle>());
 
-export default function Guider() {
-  // useLoadJS9();
-
-  const [config, setConfig] = React.useState(defaultGuiderConfig);
-  const boundContext = prepareGuiderContext(config, setConfig);
-
-  const [refreshInterval] = useStore<number>('guider.refreshInterval');
-
-  const keywords = useKeywords([
-    'cherno.astrometry_fit',
-    'cherno.guide_rms',
-    'cherno.acquisition_valid',
-    'cherno.enabled_axes',
-    'cherno.guider_status',
-    'fliswarm.exposure_state',
-    'fliswarm.filename_bundle',
-    'cherno.pid_ra',
-    'cherno.pid_dec',
-    'cherno.pid_rot',
-    'cherno.pid_focus',
-    'cherno.correction_applied',
-    'cherno.did_correct',
-    'cherno.focus_fit',
-  ]);
-
-  const ref = React.useRef<GuiderRefMap>({});
-
-  React.useEffect(() => {
-    // Reload window every N minutes to prevent JS9 failing GC from using
-    // too much memory.
-
-    if (refreshInterval === 0) return () => {};
-
-    const interval = setInterval(
-      () => {
-        window.electron.app.reloadWindow();
-      },
-      refreshInterval * 60 * 1000
-    );
-    return () => {
-      clearInterval(interval);
-    };
-  }, [refreshInterval]);
+  /** The zoom buttons affect the selected image, or all of them. */
+  const forFrames = (action: (frame: FitsFrameHandle) => void) => {
+    for (const [camera, frame] of frames.current) {
+      if (!selected || camera === selected) action(frame);
+    }
+  };
 
   return (
-    <Box component='main' display='flex' width='100%'>
-      <CssBaseline />
-      <GuiderContext.Provider value={boundContext}>
-        <KeywordContext.Provider value={keywords}>
-          <GuiderHeader guiderRef={ref} />
-
-          <Stack
-            direction='column'
-            height='100%'
-            width='100%'
-            pt={1}
-            pb={2}
-            px={3}
-            spacing={2.5}
-            sx={{ overflowY: 'auto' }}
+    <Box
+      component='main'
+      sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}
+    >
+      <GuiderHeader
+        onZoom={(direction) => forFrames((frame) => frame.zoom(direction))}
+        onReset={() => forFrames((frame) => frame.reset())}
+      />
+      <GuideBar />
+      <WindowContent sx={{ px: 2, py: 1.5 }}>
+        <Stack spacing={1.5}>
+          <ImageGrid
+            bundle={bundle}
+            options={options}
+            selected={selected}
+            onSelect={setSelected}
+            frames={frames}
+          />
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'minmax(max-content, 1.1fr) 1fr',
+              alignItems: 'start',
+              gap: 1.5,
+            }}
           >
-            <Box width='100%'>
-              <JS9Grid
-                guiderRef={(element: GuiderRefType | null) => {
-                  if (element) {
-                    ref.current[element.name] = element;
-                  }
-                }}
-              />
-            </Box>
-            <ExposeRow />
             <GuideTable />
-          </Stack>
-        </KeywordContext.Provider>
-      </GuiderContext.Provider>
+            <CameraTable />
+          </Box>
+        </Stack>
+      </WindowContent>
     </Box>
   );
+}
+
+export default function Guider() {
+  // The images of other server are not valid.
+  return <GuiderView key={useServerChanges()} />;
 }

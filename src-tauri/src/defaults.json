@@ -1,0 +1,347 @@
+{
+  "connection": {
+    "name": "APO",
+    "serverType": "tron",
+    "observatory": "APO",
+    "program": "apo",
+    "user": "",
+    "host": "sdss5-hub.apo.nmsu.edu",
+    "port": 9877,
+    "virtualHost": "/",
+    "exchange": "sdss_exchange",
+    "httpHost": "sdss5-hub.apo.nmsu.edu",
+    "httpPort": 80
+  },
+  "profiles": {
+    "APO": {
+      "serverType": "tron",
+      "observatory": "APO",
+      "program": "apo",
+      "user": "",
+      "host": "sdss5-hub.apo.nmsu.edu",
+      "port": 9877,
+      "httpHost": "sdss5-hub.apo.nmsu.edu",
+      "httpPort": 80
+    },
+    "LCO": {
+      "serverType": "tron",
+      "observatory": "LCO",
+      "program": "lco",
+      "user": "",
+      "host": "sdss5-hub.lco.cl",
+      "port": 9877,
+      "httpHost": "sdss5-hub.lco.cl",
+      "httpPort": 80
+    },
+    "APO Tunnel": {
+      "serverType": "tron",
+      "observatory": "APO",
+      "program": "apo",
+      "user": "",
+      "host": "localhost",
+      "port": 9877,
+      "httpHost": "localhost",
+      "httpPort": 8080
+    },
+    "LCO Tunnel": {
+      "serverType": "tron",
+      "observatory": "LCO",
+      "program": "lco",
+      "user": "",
+      "host": "localhost",
+      "port": 9877,
+      "httpHost": "localhost",
+      "httpPort": 8080
+    }
+  },
+  "tunnels": {
+    "tryOther": true
+  },
+  "windows": {
+    "openWindows": ["main"],
+    "main": {
+      "width": 635,
+      "height": 670,
+      "minWidth": 420,
+      "minHeight": 400,
+      "maxWidth": 760,
+      "maxHeight": 700
+    },
+    "log": {
+      "width": 800,
+      "height": 600,
+      "minWidth": 540,
+      "minHeight": 400
+    },
+    "preferences": {
+      "width": 1018,
+      "height": 884,
+      "minWidth": 720,
+      "minHeight": 585,
+      "maxWidth": 1020,
+      "maxHeight": 1120
+    },
+    "HAL": {
+      "width": 780,
+      "height": 700,
+      "minWidth": 740,
+      "minHeight": 400,
+      "maxWidth": 860
+    },
+    "alerts": {
+      "width": 720,
+      "height": 450,
+      "minWidth": 600,
+      "minHeight": 300,
+      "maxWidth": 900
+    },
+    "apogee": {
+      "width": 480,
+      "height": 800,
+      "minWidth": 450,
+      "minHeight": 440,
+      "maxWidth": 600
+    },
+    "boss": {
+      "width": 450,
+      "height": 730,
+      "minWidth": 400,
+      "minHeight": 300,
+      "maxWidth": 1040
+    },
+    "bossmonitor": {
+      "width": 800,
+      "height": 600,
+      "minWidth": 400,
+      "minHeight": 400
+    },
+    "chat": {
+      "width": 600,
+      "height": 600,
+      "minWidth": 400,
+      "minHeight": 400
+    },
+    "collimate": {
+      "width": 960,
+      "height": 950,
+      "minWidth": 600,
+      "minHeight": 500
+    },
+    "configuration": {
+      "width": 1300,
+      "height": 800,
+      "minWidth": 800,
+      "minHeight": 520
+    },
+    "fiducials": {
+      "width": 1160,
+      "height": 720,
+      "minWidth": 1020,
+      "minHeight": 540
+    },
+    "focus_plot": {
+      "width": 620,
+      "height": 420,
+      "minWidth": 400,
+      "minHeight": 300
+    },
+    "FPS": {
+      "width": 940,
+      "height": 710,
+      "minWidth": 760,
+      "minHeight": 520,
+      "maxWidth": 1400
+    },
+    "interlocks": {
+      "width": 1120,
+      "height": 850,
+      "minWidth": 900,
+      "minHeight": 560,
+      "maxWidth": 1240
+    },
+    "lamps": {
+      "width": 430,
+      "height": 357,
+      "minWidth": 400,
+      "minHeight": 200,
+      "maxWidth": 520
+    },
+    "mcp": {
+      "width": 860,
+      "height": 720,
+      "minWidth": 760,
+      "minHeight": 480,
+      "maxWidth": 1040
+    },
+    "keywords": {
+      "width": 900,
+      "height": 700,
+      "minWidth": 720,
+      "minHeight": 400
+    },
+    "signals": {
+      "width": 860,
+      "height": 700,
+      "minWidth": 640,
+      "minHeight": 400,
+      "maxWidth": 1100
+    },
+    "slew": {
+      "width": 880,
+      "height": 660,
+      "minWidth": 840,
+      "minHeight": 420,
+      "maxWidth": 1000
+    },
+    "guide_monitor": {
+      "width": 1000,
+      "height": 860,
+      "minWidth": 860,
+      "minHeight": 640
+    },
+    "guider": {
+      "width": 920,
+      "height": 975,
+      "minWidth": 900,
+      "minHeight": 600
+    },
+    "mirrorstatus": {
+      "width": 800,
+      "height": 600,
+      "minWidth": 560,
+      "minHeight": 400,
+      "maxWidth": 1000
+    },
+    "snapshots": {
+      "width": 800,
+      "height": 850,
+      "minWidth": 600,
+      "minHeight": 580
+    },
+    "status": {
+      "width": 950,
+      "height": 650,
+      "minWidth": 720,
+      "minHeight": 400,
+      "maxWidth": 1200
+    },
+    "function_log": {
+      "width": 820,
+      "height": 600,
+      "minWidth": 640,
+      "minHeight": 320
+    },
+    "loop_commands": {
+      "width": 640,
+      "height": 640,
+      "minWidth": 480,
+      "minHeight": 480
+    },
+    "test_actors": {
+      "width": 480,
+      "height": 620,
+      "minWidth": 400,
+      "minHeight": 300,
+      "maxWidth": 600
+    },
+    "versions": {
+      "width": 560,
+      "height": 720,
+      "minWidth": 480,
+      "minHeight": 300,
+      "maxWidth": 700
+    }
+  },
+  "actors": {
+    "APO": [
+      "alerts",
+      "apo",
+      "apogee",
+      "apogeebpr",
+      "apogeecal",
+      "apogeefpi",
+      "apogeeql",
+      "boss",
+      "cherno",
+      "fliswarm",
+      "hal",
+      "hartmann",
+      "jaeger",
+      "mcp",
+      "tcc"
+    ],
+    "LCO": [
+      "alerts",
+      "apogee",
+      "apogeebpr",
+      "apogeecal",
+      "apogeefpi",
+      "apogeeql",
+      "cherno",
+      "fliswarm",
+      "hal",
+      "hartmann",
+      "jaeger",
+      "lcolamps",
+      "lcotcc",
+      "yao"
+    ]
+  },
+  "interface": {
+    "mode": "system",
+    "raUnits": "degrees",
+    "angleStyle": "sexagesimal",
+    "saveWindows": true,
+    "saveOnlyOnRequest": false
+  },
+  "log": {
+    "wrap": false,
+    "saveState": true,
+    "showInternal": false,
+    "highlightCommands": "mine",
+    "maxMessages": 50000
+  },
+  "guider": {
+    "xpaset": "/usr/local/bin/xpaset",
+    "colormap": "heat",
+    "scale": "linear",
+    "scalelim": "zscale",
+    "showRmsLimits": false
+  },
+  "hal": {
+    "allowGotoFieldAutoMode": true,
+    "syncStages": false,
+    "useColours": false
+  },
+  "audio": {
+    "mode": "on",
+    "muted": false,
+    "minimal": ["error", "error_serious"],
+    "sounds": {
+      "error": "error.wav",
+      "error_serious": "synth_error_long.wav",
+      "axis_slew": "marimba.wav",
+      "axis_halt": "synth_strings_short.wav",
+      "exposure_start": "woodblock.wav",
+      "exposure_end": "bell_soft_long.wav",
+      "message": "synth_soft_short.wav"
+    }
+  },
+  "chat": {
+    "notifications": true
+  },
+  "apogee": {
+    "shutter": {
+      "expanded": false
+    },
+    "collimator": {
+      "expanded": false
+    },
+    "calbox": {
+      "expanded": false
+    },
+    "telemetry": {
+      "expanded": false
+    }
+  }
+}
