@@ -17,6 +17,8 @@ import {
   getPetals,
   getPetalsBlockedReason,
   getPetalsTone,
+  getSemaphore,
+  getStealWarnings,
   getWindscreen,
 } from './status';
 
@@ -135,6 +137,39 @@ describe('other devices', () => {
     expect(
       get({ ff_screen_open_ok: false, man_ff_scrn_opn_cmd: false })
     ).toMatch(/^The interlocks do not allow opening the petals/);
+  });
+
+  it('knows if the semaphore can be given', () => {
+    const get = (...values: unknown[]) => getSemaphore(keyword(...values));
+    expect(get('TCC:0:0').giveBlockedReason).toMatch(/TCC/);
+    expect(get('None:0:0').giveBlockedReason).toMatch(/Nobody/);
+    expect(get('hub:HUB:5000')).toEqual({
+      owner: 'hub:HUB:5000',
+      giveBlockedReason: undefined,
+    });
+    // Not known.
+    expect(getSemaphore(undefined).giveBlockedReason).toBeUndefined();
+    expect(get().owner).toBeUndefined();
+  });
+
+  it('warns before stealing the semaphore', () => {
+    const get = (owner: string, state: string, active = false) =>
+      getStealWarnings(
+        {
+          'mcp.semaphoreOwner': keyword(owner),
+          'tcc.AxisCmdState': keyword(state, 'Halted', 'Halted'),
+        },
+        active,
+        active
+      );
+    expect(get('TCC:0:0', 'Halted')).toEqual([]);
+    expect(get('someone:OP:1', 'Tracking', true)).toEqual([
+      'The semaphore is owned by someone:OP:1.',
+      'The TCC is moving the telescope.',
+      'A spectrograph is exposing.',
+      'The guider is running.',
+    ]);
+    expect(getStealWarnings({}, false, false)).toEqual([]);
   });
 
   it('describes the windscreen', () => {

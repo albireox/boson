@@ -28,6 +28,7 @@ import { ACKNOWLEDGE_COMMAND } from './commands';
 import Counterweights from './Counterweights';
 import Diagram from './Diagram';
 import FlatField from './FlatField';
+import SemaphoreField from './SemaphoreField';
 import {
   getAlive,
   getCounterweights,
@@ -156,11 +157,7 @@ function Status({ keywords, interlocks }: AxesProps) {
         <Field label='MCP'>
           <Value severity={alive.severity}>{alive.text}</Value>
         </Field>
-        <Field label='Axes controlled by'>
-          <Value current={isCurrent(get('semaphoreOwner'))}>
-            {getString(get('semaphoreOwner')) || '?'}
-          </Value>
-        </Field>
+        <SemaphoreField keywords={keywords} />
         <Field label='Gang connector'>
           <Value
             severity={gang.severity}

@@ -6,7 +6,12 @@
  */
 
 import { describe, expect, it } from 'vite-plus/test';
-import { getLampCommand, getPetalsCommand } from './commands';
+import {
+  getLampCommand,
+  getPetalsCommand,
+  GIVE_COMMAND,
+  STEAL_COMMAND,
+} from './commands';
 import { LAMP_IDS } from './status';
 
 describe('commands of the MCP', () => {
@@ -24,5 +29,10 @@ describe('commands of the MCP', () => {
   it('opens and closes the petals', () => {
     expect(getPetalsCommand(true)).toBe('mcp ffs_open');
     expect(getPetalsCommand(false)).toBe('mcp ffs_close');
+  });
+
+  it('steals and gives the semaphore', () => {
+    expect(STEAL_COMMAND).toBe('mcp sem_steal');
+    expect(GIVE_COMMAND).toBe('mcp sem_give');
   });
 });

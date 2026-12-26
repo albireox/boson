@@ -11,7 +11,7 @@
 import type { Keyword } from 'renderer/api';
 import type { Severity } from 'renderer/components';
 import type { Tone } from 'renderer/components/tones';
-import { getFlag, getNumber, getString } from 'renderer/keywords';
+import { getFlag, getNumber, getString, getStrings } from 'renderer/keywords';
 import { getDescription, type Interlocks } from 'renderer/plc';
 
 export type Keywords = Readonly<Record<string, Keyword | undefined>>;
@@ -84,6 +84,46 @@ export function getPetalsBlockedReason(
     .map(({ name }) => getDescription(name) || name);
   const message = 'The interlocks do not allow opening the petals';
   return causes.length > 0 ? `${message}: ${causes.join(', ')}` : message;
+}
+
+/**
+ * Who can move the axes, from `mcp.semaphoreOwner`: `TCC:0:0`, `None:0:0`, or the name,
+ * type, and port of a connection (`sem_cmd_port_owner` in `comm.c`).
+ */
+export function getSemaphore(keyword: Keyword | undefined) {
+  const owner = getString(keyword) || undefined;
+  const name = owner?.split(':')[0];
+  return {
+    owner,
+    /** Why it cannot be given. The MCP does not say if the owner is the hub. */
+    giveBlockedReason:
+      name === 'TCC'
+        ? 'The TCC already has the semaphore'
+        : name === 'None'
+          ? 'Nobody has the semaphore'
+          : undefined,
+  };
+}
+
+/** What can go wrong by stealing the semaphore now. Only with values that are current. */
+export function getStealWarnings(
+  keywords: Keywords,
+  isExposing: boolean,
+  isGuiding: boolean
+) {
+  const { owner, giveBlockedReason } = getSemaphore(
+    keywords['mcp.semaphoreOwner']
+  );
+  const states = getStrings(keywords['tcc.AxisCmdState']);
+  const isMoving = states.some((state) =>
+    ['Slewing', 'Tracking', 'Drifting'].includes(state)
+  );
+  return [
+    owner && !giveBlockedReason && `The semaphore is owned by ${owner}.`,
+    isMoving && 'The TCC is moving the telescope.',
+    isExposing && 'A spectrograph is exposing.',
+    isGuiding && 'The guider is running.',
+  ].filter((warning) => typeof warning === 'string');
 }
 
 export const LAMP_IDS = ['ff', 'ne', 'hgcd', 'uv', 'wht'] as const;
