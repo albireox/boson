@@ -55,6 +55,12 @@ const SIDE_WIDTH = 372;
 /** With more the list is too long to be useful. */
 const MAX_RESULTS = 100;
 
+/** The last panel reaches the end of the window, so that both columns end together. */
+const FILL_COLUMN = {
+  '& > *': { flexShrink: 0 },
+  '& > :last-child': { flexGrow: 1 },
+} as const;
+
 interface HardwareListProps {
   hardware: ReturnType<typeof getHardware>;
   onOpen: (name: string) => void;
@@ -234,6 +240,7 @@ function InterlocksView() {
             pl: 2,
             pr: 0.75,
             pb: 2,
+            ...FILL_COLUMN,
           }}
         >
           <Panel title='Stop buttons'>
@@ -261,6 +268,7 @@ function InterlocksView() {
             pl: 0.75,
             pr: 2,
             pb: 2,
+            ...FILL_COLUMN,
           }}
         >
           {matches ? (

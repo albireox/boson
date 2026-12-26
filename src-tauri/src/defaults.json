@@ -161,10 +161,10 @@
     },
     "lamps": {
       "width": 430,
-      "height": 357,
-      "minWidth": 400,
-      "minHeight": 200,
-      "maxWidth": 520
+      "height": 370,
+      "minWidth": 430,
+      "minHeight": 370,
+      "maxWidth": 430
     },
     "mcp": {
       "width": 800,
@@ -206,11 +206,11 @@
       "minHeight": 600
     },
     "mirrorstatus": {
-      "width": 800,
-      "height": 650,
+      "width": 780,
+      "height": 660,
       "minWidth": 780,
-      "minHeight": 400,
-      "maxWidth": 1000
+      "minHeight": 660,
+      "maxWidth": 780
     },
     "snapshots": {
       "width": 800,

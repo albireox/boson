@@ -229,8 +229,8 @@ export default function SlewPanel() {
 
   return (
     <>
-      <Panel title='Slew'>
-        <Stack spacing={1.5}>
+      <Panel title='Slew' fill>
+        <Stack spacing={1.5} sx={{ minHeight: '100%' }}>
           <Box sx={ROW}>
             {available.name && (
               <Input
@@ -371,32 +371,35 @@ export default function SlewPanel() {
             )}
           </Box>
           <Preview slew={slew} observatory={observatory} limits={limits} />
-          <CommandText
-            label='Slew command'
-            command={sent ?? command}
-            placeholder='Write the position to see the command'
-          />
-          <Stack direction='row' spacing={1}>
-            <CommandButton
-              variant='contained'
-              startIcon={<Telescope size={15} />}
-              command={() => sent ?? command ?? ''}
-              abortCommand={isApo ? STOP_COMMAND : undefined}
-              before={before}
-              disabled={!command && !sent}
-              onStateChange={(state) => {
-                if (state !== 'running') setSent(null);
-              }}
-              runningTooltip={
-                isApo
-                  ? 'Click to stop the telescope'
-                  : 'Click to stop waiting for the slew'
-              }
-            >
-              Slew
-            </CommandButton>
-            <Button onClick={() => setTarget(defaults)}>Clear</Button>
-            <HistoryMenu items={history} onSelect={setTarget} />
+          {/* At the bottom, as in the other panel, which can be taller. */}
+          <Stack spacing={1.5} sx={{ flexGrow: 1, justifyContent: 'flex-end' }}>
+            <CommandText
+              label='Slew command'
+              command={sent ?? command}
+              placeholder='Write the position to see the command'
+            />
+            <Stack direction='row' spacing={1}>
+              <CommandButton
+                variant='contained'
+                startIcon={<Telescope size={15} />}
+                command={() => sent ?? command ?? ''}
+                abortCommand={isApo ? STOP_COMMAND : undefined}
+                before={before}
+                disabled={!command && !sent}
+                onStateChange={(state) => {
+                  if (state !== 'running') setSent(null);
+                }}
+                runningTooltip={
+                  isApo
+                    ? 'Click to stop the telescope'
+                    : 'Click to stop waiting for the slew'
+                }
+              >
+                Slew
+              </CommandButton>
+              <Button onClick={() => setTarget(defaults)}>Clear</Button>
+              <HistoryMenu items={history} onSelect={setTarget} />
+            </Stack>
           </Stack>
         </Stack>
       </Panel>

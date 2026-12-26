@@ -53,7 +53,6 @@ function GuiderView() {
             sx={{
               display: 'grid',
               gridTemplateColumns: 'minmax(max-content, 1.1fr) 1fr',
-              alignItems: 'start',
               gap: 1.5,
             }}
           >

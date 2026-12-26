@@ -108,6 +108,7 @@
 - The _Mirror status_ window has the same style as the others, with the state of each mirror in a badge, in red if it failed or is not homed, and its progress in a table. The mirrors are M1 and M2, as in the _Collimate_ window, the units of the actuators are microsteps, and the numbers have thousands separators.
 - The button to open the petals in the _MCP_ window is disabled if the interlocks do not allow it, and its tooltip says why, instead of a message below.
 - The _MCP_ window has a fixed size, and the panels of its two columns are aligned. It is only taller while it shows that the MCP has restarted.
+- The panels in the two columns of the _Slews and offsets_, _BOSS_, _Interlocks_, and _Guider_ windows are aligned, and the _Mirror status_ and _Lamps_ windows have a fixed size.
 
 ### 🔧 Fixed
 

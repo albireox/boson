@@ -88,6 +88,7 @@ From top to bottom:
 - For a window with a fixed size, only if nothing in it can use more space, set the same `width`, `minWidth`, and `maxWidth`, and a `minHeight` a bit larger than the contents, since the window is never taller than them. What changes often cannot change their height. See [Mcp](src/renderer/Mcp/Mcp.tsx).
 - The margins of the contents are usually `px: 2, py: 1.5`, and the space between panels `1.5`. Inside a group use between `0.5` and `1`. The unit is 8 pixels.
 - To place panels in columns use a CSS grid with `minmax(0, 1fr)`, so that a long value does not change their width.
+- If the panels are in columns, align them: those in the same row start and end at the same height, and the columns end together. Use the rows of the grid, which make the panels equally tall, instead of a stack for each column. If a panel is next to several shorter ones, make it as tall as all of them, with `fill`, and spread its contents. See [Mcp](src/renderer/Mcp/Mcp.tsx). It does not apply if a panel can be opened or closed, or its contents change their height often, since the others would have empty space.
 - The windows only for one observatory go in `ObservatoryWindow`.
 - [Versions](src/renderer/Versions/Versions.tsx) is a simple example with a table, [Mcp](src/renderer/Mcp/Mcp.tsx) one with several panels, and [Fiducials](src/renderer/Fiducials/Fiducials.tsx) one that uses all the space.
 

@@ -35,7 +35,6 @@ export default function Slew() {
             display: 'grid',
             gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)',
             gap: 1.5,
-            alignItems: 'start',
           }}
         >
           <SlewPanel />

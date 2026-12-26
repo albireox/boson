@@ -112,8 +112,8 @@ export default function OffsetPanel({ labels }: OffsetPanelProps) {
   };
 
   return (
-    <Panel title='Offset'>
-      <Stack spacing={1.5}>
+    <Panel title='Offset' fill>
+      <Stack spacing={1.5} sx={{ minHeight: '100%' }}>
         <TextField
           select
           label='Type'
@@ -219,31 +219,34 @@ export default function OffsetPanel({ labels }: OffsetPanelProps) {
             </Table>
           </>
         )}
-        <CommandText
-          label='Offset command'
-          command={sent ?? command}
-          placeholder='Write the offset to see the command'
-        />
-        {!sent && problem && (
-          <Typography variant='body2' sx={{ color: 'error.main' }}>
-            {problem}
-          </Typography>
-        )}
-        <Stack direction='row' spacing={1}>
-          <CommandButton
-            variant='contained'
-            startIcon={<Move size={15} />}
-            command={() => sent ?? command ?? ''}
-            before={before}
-            disabled={!command && !sent}
-            onStateChange={(state) => {
-              if (state !== 'running') setSent(null);
-            }}
-          >
-            Offset
-          </CommandButton>
-          <Button onClick={() => change({ x: '', y: '' })}>Clear</Button>
-          <HistoryMenu items={history} onSelect={setOffset} />
+        {/* At the bottom, as in the other panel, which can be taller. */}
+        <Stack spacing={1.5} sx={{ flexGrow: 1, justifyContent: 'flex-end' }}>
+          <CommandText
+            label='Offset command'
+            command={sent ?? command}
+            placeholder='Write the offset to see the command'
+          />
+          {!sent && problem && (
+            <Typography variant='body2' sx={{ color: 'error.main' }}>
+              {problem}
+            </Typography>
+          )}
+          <Stack direction='row' spacing={1}>
+            <CommandButton
+              variant='contained'
+              startIcon={<Move size={15} />}
+              command={() => sent ?? command ?? ''}
+              before={before}
+              disabled={!command && !sent}
+              onStateChange={(state) => {
+                if (state !== 'running') setSent(null);
+              }}
+            >
+              Offset
+            </CommandButton>
+            <Button onClick={() => change({ x: '', y: '' })}>Clear</Button>
+            <HistoryMenu items={history} onSelect={setOffset} />
+          </Stack>
         </Stack>
       </Stack>
     </Panel>
