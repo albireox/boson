@@ -6,16 +6,19 @@
  */
 
 import {
+  Alert,
   Button,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
+  Stack,
   Typography,
 } from '@mui/material';
 import { Plane, Square } from 'lucide-react';
 import React from 'react';
+import type { Keyword } from 'renderer/api';
 import { StatusBadge } from 'renderer/components';
 import {
   useFeedback,
@@ -36,19 +39,31 @@ import {
 } from './commands';
 import CountField from './CountField';
 import { Field, Option } from './Fields';
+import { formatReceived } from './messages';
 import PauseResumeButton from './PauseResumeButton';
 import Section from './Section';
 import { getStagesResult } from './stages';
 
+interface Message {
+  text: string;
+  /** `null` if it is not known when it was sent. */
+  time: string | null;
+}
+
+function toMessage(keyword: Keyword | undefined): Message | null {
+  const text = getString(keyword);
+  return text ? { text, time: formatReceived(keyword, Date.now()) } : null;
+}
+
 /**
  * The message to show: the last one of the auto-pilot, unless afterwards it has started
- * (which clears it) or failed (which shows the error).
+ * (which clears it) or failed (which shows the error). The user can also remove it.
  */
 function useAutoPilotMessage(
   macro: string,
   isRunning: boolean | undefined,
   failed: boolean
-) {
+): [Message | null, () => void] {
   const keywords = useKeywords([
     'hal.auto_mode_message',
     'hal.auto_pilot_message',
@@ -63,21 +78,26 @@ function useAutoPilotMessage(
   const [state, setState] = React.useState({
     isRunning,
     failed,
-    override: null as { id: number; text: string } | null,
+    override: null as { id: number; message: Message | null } | null,
   });
   if (state.isRunning !== isRunning || state.failed !== failed) {
     let { override } = state;
     if (failed && !state.failed && keywords['hal.error']) {
-      override = { id, text: getString(keywords['hal.error']) ?? '' };
+      override = { id, message: toMessage(keywords['hal.error']) };
     }
     // Not if it was already running when the window opened.
-    if (isRunning && state.isRunning === false) override = { id, text: '' };
+    if (isRunning && state.isRunning === false)
+      override = { id, message: null };
     setState({ isRunning, failed, override });
   }
 
-  return state.override?.id === id
-    ? state.override.text
-    : (getString(message) ?? '');
+  // Until there is another one.
+  const dismiss = () => setState({ ...state, override: { id, message: null } });
+
+  return [
+    state.override?.id === id ? state.override.message : toMessage(message),
+    dismiss,
+  ];
 }
 
 export default function AutoPilot({ macro }: { macro: string }) {
@@ -94,7 +114,7 @@ export default function AutoPilot({ macro }: { macro: string }) {
   const runningMacros = useKeyword('hal.running_macros');
   const known = runningMacros !== undefined;
   const current = useIsCurrent()(runningMacros);
-  const message = useAutoPilotMessage(
+  const [message, dismissMessage] = useAutoPilotMessage(
     macro,
     known ? isRunning : undefined,
     failed
@@ -191,13 +211,42 @@ export default function AutoPilot({ macro }: { macro: string }) {
       }
     >
       {message && (
-        <Typography
-          variant='body2'
-          color={failed ? 'error' : 'textSecondary'}
-          sx={{ maxHeight: 80, overflowY: 'auto', overflowWrap: 'anywhere' }}
+        <Alert
+          severity={failed ? 'error' : 'info'}
+          // Colours are only for the errors.
+          icon={failed ? undefined : false}
+          onClose={dismissMessage}
+          slotProps={{ closeButton: { 'aria-label': 'Remove the message' } }}
+          sx={{
+            py: 0.25,
+            borderColor: failed ? undefined : 'divider',
+            '& .MuiAlert-message': { flexGrow: 1, minWidth: 0 },
+            '& .MuiAlert-action': { alignItems: 'center', py: 0 },
+          }}
         >
-          {message}
-        </Typography>
+          <Stack
+            direction='row'
+            spacing={1.5}
+            sx={{ alignItems: 'baseline', maxHeight: 80, overflowY: 'auto' }}
+          >
+            {message.time && (
+              <Typography
+                variant='caption'
+                color='textSecondary'
+                noWrap
+                sx={{ flexShrink: 0 }}
+              >
+                {message.time}
+              </Typography>
+            )}
+            <Typography
+              variant='body2'
+              sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
+            >
+              {message.text}
+            </Typography>
+          </Stack>
+        </Alert>
       )}
       <Dialog open={asksStop} onClose={() => setAsksStop(false)}>
         <DialogTitle data-tauri-drag-region='deep'>
