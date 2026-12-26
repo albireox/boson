@@ -104,6 +104,7 @@
 - In Linux only the main window has a menu bar. The keyboard shortcuts work in all the windows, and `Ctrl+Z` changes the one that has the focus. The items that were always disabled are hidden.
 - The RMS in the guider window is green below 0.5″ and red above 1″. Before it was almost always red.
 - The _BOSS_ window uses the new syntax of the commands (`exposure science --itime 900`, `clear-exposure`) with version 7 of `bossICC`, including its pre-releases, and the previous one with older versions.
+- In the _HAL_ window, the button to load a design loads the next one in the queue of the scheduler if there is no design number. The field is empty, instead of `?`, if the design is not known.
 
 ### 🔧 Fixed
 

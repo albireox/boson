@@ -35,6 +35,7 @@ export default function DesignPanel() {
   } | null>(null);
   const editing = draft !== null && draft.id === configuration?.id;
   const value = editing ? draft.text : (designId ?? '');
+  const loadsNext = value.trim() === '';
 
   const [running, setRunning] = React.useState<'load' | 'preload' | null>(null);
   const [failed, setFailed] = React.useState(false);
@@ -57,7 +58,7 @@ export default function DesignPanel() {
     if (exposing) {
       const accepted = await confirm({
         title: 'An exposure is running',
-        message: `Do you want to load design ${value.trim()} anyway?`,
+        message: `Do you want to load ${loadsNext ? 'the next design in the queue' : `design ${value.trim()}`} anyway?`,
         accept: 'Load',
       });
       if (!accepted) return;
@@ -90,7 +91,6 @@ export default function DesignPanel() {
           >
             <TextField
               value={value}
-              placeholder='?'
               onChange={(event) =>
                 setDraft({ id: configuration?.id, text: event.target.value })
               }
@@ -102,16 +102,22 @@ export default function DesignPanel() {
               }}
               sx={{ width: 90, '& input': { color } }}
             />
-            <Button
-              variant={editing ? 'contained' : 'outlined'}
-              disabled={running !== null || value.trim() === ''}
-              loading={running === 'load'}
-              // Keep the focus in the input, which otherwise would lose what was typed.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => void load()}
+            <Tooltip
+              title={loadsNext ? 'Load the next design in the queue' : ''}
             >
-              Load
-            </Button>
+              <span>
+                <Button
+                  variant={editing ? 'contained' : 'outlined'}
+                  disabled={running !== null}
+                  loading={running === 'load'}
+                  // Keep the focus in the input, which otherwise would lose what was typed.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => void load()}
+                >
+                  Load
+                </Button>
+              </span>
+            </Tooltip>
           </Stack>
           <Typography
             variant='caption'

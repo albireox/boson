@@ -151,9 +151,14 @@ describe('other commands', () => {
     expect(getLoadDesignCommand(' 1234 ')).toBe(
       'jaeger configuration load 1234'
     );
-    for (const typed of ['', '0', '-1', '12.5', '1e3', '12 --force', 'a']) {
+    for (const typed of ['0', '-1', '12.5', '1e3', '12 --force', 'a']) {
       expect(getLoadDesignCommand(typed), typed).toBeNull();
     }
+  });
+
+  it('loads the next design if there is no number', () => {
+    expect(getLoadDesignCommand('')).toBe('jaeger configuration load');
+    expect(getLoadDesignCommand('  ')).toBe('jaeger configuration load');
   });
 
   it('builds the script commands', () => {

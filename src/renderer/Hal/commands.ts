@@ -111,9 +111,13 @@ export function getPauseCommand(macro: 'auto' | 'expose', paused: boolean) {
   return `hal ${macro} ${paused ? '--resume' : '--pause'}`;
 }
 
-/** The command to load a design typed by the user, or `null` if it is not valid. */
+/**
+ * The command to load a design typed by the user, or `null` if it is not valid. If
+ * it is empty, `jaeger` loads the next design in the queue of the scheduler.
+ */
 export function getLoadDesignCommand(typed: string) {
   const design = typed.trim();
+  if (design === '') return 'jaeger configuration load';
   if (!/^\d+$/.test(design) || Number(design) === 0) return null;
   return `jaeger configuration load ${Number(design)}`;
 }
