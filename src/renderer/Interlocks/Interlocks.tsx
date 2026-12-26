@@ -28,7 +28,7 @@ import {
   WindowTitle,
 } from 'renderer/components';
 import { getTextColor } from 'renderer/components/ToneSwatch';
-import { useKeywords } from 'renderer/hooks';
+import { useContentHeight, useKeywords } from 'renderer/hooks';
 import { getNumber } from 'renderer/keywords';
 import {
   getDescription,
@@ -54,12 +54,6 @@ import TelescopeDiagram from './TelescopeDiagram';
 const SIDE_WIDTH = 372;
 /** With more the list is too long to be useful. */
 const MAX_RESULTS = 100;
-
-/** The last panel reaches the end of the window, so that both columns end together. */
-const FILL_COLUMN = {
-  '& > *': { flexShrink: 0 },
-  '& > :last-child': { flexGrow: 1 },
-} as const;
 
 interface HardwareListProps {
   hardware: ReturnType<typeof getHardware>;
@@ -110,6 +104,7 @@ function InterlocksView() {
   const interlocks = useInterlocks();
   const { 'tcc.AxePos': axes } = useKeywords(['tcc.AxePos']);
   const hardware = getHardware(interlocks);
+  const side = useContentHeight();
 
   // The result that is shown, and those that lead to it.
   const [path, setPath] = React.useState(['azimuth']);
@@ -231,33 +226,29 @@ function InterlocksView() {
       </Box>
 
       <Box sx={{ display: 'flex', flexGrow: 1, minHeight: 0 }}>
-        <Stack
-          spacing={1.5}
-          sx={{
-            width: SIDE_WIDTH,
-            flexShrink: 0,
-            overflowY: 'auto',
-            pl: 2,
-            pr: 0.75,
-            pb: 2,
-            ...FILL_COLUMN,
-          }}
+        {/* It always has the same height, unlike the logic, so it decides the maximum one
+            of the window. */}
+        <Box
+          ref={side.outer}
+          sx={{ width: SIDE_WIDTH, flexShrink: 0, overflowY: 'auto' }}
         >
-          <Panel title='Stop buttons'>
-            <SiteDiagram interlocks={interlocks} onOpen={openName} />
-          </Panel>
-          <Panel title='Telescope'>
-            <Stack direction='row' spacing={1}>
-              <Box sx={{ width: 170, flexShrink: 0, alignSelf: 'center' }}>
-                <TelescopeDiagram
-                  hardware={hardware}
-                  altitude={getNumber(axes, 1)}
-                />
-              </Box>
-              <HardwareList hardware={hardware} onOpen={openName} />
-            </Stack>
-          </Panel>
-        </Stack>
+          <Stack ref={side.inner} spacing={1.5} sx={{ pl: 2, pr: 0.75, pb: 2 }}>
+            <Panel title='Stop buttons'>
+              <SiteDiagram interlocks={interlocks} onOpen={openName} />
+            </Panel>
+            <Panel title='Telescope'>
+              <Stack direction='row' spacing={1}>
+                <Box sx={{ width: 170, flexShrink: 0, alignSelf: 'center' }}>
+                  <TelescopeDiagram
+                    hardware={hardware}
+                    altitude={getNumber(axes, 1)}
+                  />
+                </Box>
+                <HardwareList hardware={hardware} onOpen={openName} />
+              </Stack>
+            </Panel>
+          </Stack>
+        </Box>
 
         <Stack
           spacing={1.5}
@@ -268,7 +259,9 @@ function InterlocksView() {
             pl: 0.75,
             pr: 2,
             pb: 2,
-            ...FILL_COLUMN,
+            '& > *': { flexShrink: 0 },
+            // So that both columns end together.
+            '& > :last-child': { flexGrow: 1 },
           }}
         >
           {matches ? (

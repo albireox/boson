@@ -109,6 +109,7 @@
 - The button to open the petals in the _MCP_ window is disabled if the interlocks do not allow it, and its tooltip says why, instead of a message below.
 - The _MCP_ window has a fixed size, and the panels of its two columns are aligned. It is only taller while it shows that the MCP has restarted.
 - The panels in the two columns of the _Slews and offsets_, _BOSS_, _Interlocks_, and _Guider_ windows are aligned, and the _Mirror status_ and _Lamps_ windows have a fixed size.
+- The _Interlocks_ window cannot be larger than its contents. Its height does not depend on the logic that is shown, which scrolls if it is longer.
 
 ### 🔧 Fixed
 

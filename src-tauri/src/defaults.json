@@ -153,11 +153,11 @@
       "maxWidth": 1400
     },
     "interlocks": {
-      "width": 1120,
-      "height": 850,
+      "width": 1160,
+      "height": 829,
       "minWidth": 900,
       "minHeight": 560,
-      "maxWidth": 1240
+      "maxWidth": 1160
     },
     "lamps": {
       "width": 430,
