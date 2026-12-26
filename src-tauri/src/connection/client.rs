@@ -8,6 +8,7 @@
 //! The client used by the application, which survives the individual connections.
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -20,6 +21,7 @@ use tokio::time::Instant;
 
 use super::keywords::{Keyword, KeywordChanges, KeywordTracker, split_name};
 use super::session::{ConnectError, Replies, Session};
+use super::session_log::{SessionLog, Snapshot};
 use super::types::{
     ActorReply, CommandResult, ConnectionSettings, ConnectionState, ConnectionStatus, Keywords,
     Reply, ReplyCode, is_commander,
@@ -83,6 +85,8 @@ struct ConnectionInfo {
     /// Incremented every time that the user connects or disconnects. Tasks started
     /// before that cannot change the status.
     generation: u64,
+    /// The generation for which the session log was started.
+    recorded: Option<u64>,
     task: Option<AbortHandle>,
 }
 
@@ -98,6 +102,8 @@ struct ReplyLog {
     unsent: usize,
     /// When the next batch can be sent.
     next_flush: Instant,
+    /// Not affected by the limit, or by clearing the replies.
+    session: SessionLog,
 }
 
 impl Client {
@@ -119,6 +125,7 @@ impl Client {
                 next_id: 1,
                 unsent: 0,
                 next_flush: Instant::now(),
+                session: SessionLog::default(),
             }),
             keywords: Mutex::default(),
         }))
@@ -137,6 +144,18 @@ impl Client {
         let mut log = lock(&self.0.log);
         log.replies.clear();
         log.unsent = 0;
+    }
+
+    /// Records all the replies in a temporary file in this directory, from the next time that
+    /// the user connects.
+    pub fn record_in(&self, directory: PathBuf) {
+        lock(&self.0.log).session.set_directory(directory);
+    }
+
+    /// All the replies since the connection was opened, even if they have been cleared.
+    /// Those from before the connection was lost are included if boson reconnected by itself.
+    pub fn session_log(&self) -> Result<Snapshot> {
+        lock(&self.0.log).session.snapshot()
     }
 
     /// Connects to the server, replacing the current connection. Returns immediately.
@@ -384,7 +403,15 @@ impl Client {
             return false;
         }
         match session {
-            Some(session) => *lock(&self.0.session) = Some(Arc::new(session)),
+            Some(session) => {
+                // Not when reconnecting.
+                if connection.recorded != Some(generation) {
+                    connection.recorded = Some(generation);
+                    let mut log = lock(&self.0.log);
+                    log.session.start(&status.observatory, now());
+                }
+                *lock(&self.0.session) = Some(Arc::new(session));
+            }
             None => self.drop_session(),
         }
         connection.status = status.clone();
@@ -608,6 +635,7 @@ impl ReplyLog {
     fn push(&mut self, mut reply: Reply) -> bool {
         reply.id = self.next_id;
         self.next_id += 1;
+        self.session.add(&reply);
 
         if self.replies.len() == self.max_replies {
             self.replies.pop_front();
@@ -694,6 +722,7 @@ mod tests {
             next_id: 1,
             unsent: 0,
             next_flush: Instant::now(),
+            session: SessionLog::default(),
         };
         let start = Instant::now();
         assert!(log.push(reply()));

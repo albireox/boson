@@ -17,13 +17,14 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use crate::connection::{Client, Keyword};
 use crate::scripts::MenuEntry;
 use crate::store::Store;
-use crate::{CLEAR_REPLIES_EVENT, commands, scripts, updates, windows};
+use crate::{CLEAR_REPLIES_EVENT, commands, download, scripts, updates, windows};
 
 const PREFERENCES: &str = "preferences";
 const CHECK_UPDATES: &str = "check-updates";
 const MUTE_SOUNDS: &str = "mute-sounds";
 const SAVE_WINDOWS: &str = "save-windows";
 const MUTED_KEY: &str = "audio.muted";
+const DOWNLOAD_LOGS: &str = "download-logs";
 const CLEAR_LOGS: &str = "clear-logs";
 const NEW_LOG: &str = "new-log";
 const MAIN_WINDOW: &str = "main-window";
@@ -116,6 +117,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .separator()
         .item(&mute)
         .item(&item(SAVE_WINDOWS, "Save window positions")?)
+        .item(&item(DOWNLOAD_LOGS, "Download logs ...")?)
         .item(&item(CLEAR_LOGS, "Clear logs")?);
     // In Linux the items to quit, and to close, minimise, or expand a window, do not do
     // anything and are always disabled.
@@ -399,6 +401,10 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
         }
         SAVE_WINDOWS => {
             windows::save_all(app);
+            Ok(())
+        }
+        DOWNLOAD_LOGS => {
+            download::download_logs(app, focused_window(app));
             Ok(())
         }
         CLEAR_LOGS => {

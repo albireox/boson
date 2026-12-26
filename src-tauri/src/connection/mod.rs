@@ -19,11 +19,13 @@ mod amqp;
 mod client;
 mod keywords;
 mod session;
+mod session_log;
 mod tron;
 mod types;
 
 pub use client::{Alternative, Client, Event, GetAlternatives};
 pub use keywords::{Keyword, KeywordChanges};
+pub use session_log::Snapshot;
 pub use types::{
     CommandResult, ConnectionSettings, ConnectionState, ConnectionStatus, Keywords, Reply,
     ReplyCode, Server,
