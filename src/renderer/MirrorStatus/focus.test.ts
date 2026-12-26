@@ -6,12 +6,7 @@
  */
 
 import { describe, expect, it } from 'vite-plus/test';
-import {
-  DEFAULT_INCREMENT,
-  getMoveFocusCommand,
-  getSetFocusCommand,
-  INCREMENTS,
-} from './focus';
+import { getMoveFocusCommand, getSetFocusCommand } from './focus';
 
 describe('focus commands', () => {
   it('sets a new focus', () => {
@@ -35,6 +30,5 @@ describe('focus commands', () => {
   it('moves the focus in both directions', () => {
     expect(getMoveFocusCommand(50)).toBe('tcc set focus=50/incremental');
     expect(getMoveFocusCommand(-25)).toBe('tcc set focus=-25/incremental');
-    expect(INCREMENTS).toContain(DEFAULT_INCREMENT);
   });
 });

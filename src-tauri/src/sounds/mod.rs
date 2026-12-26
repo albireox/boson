@@ -38,6 +38,8 @@ struct AudioConfig {
     /// `on`, `minimal`, or `off`.
     mode: String,
     muted: bool,
+    /// Percentage.
+    volume: Option<f32>,
     /// The events with a sound in the `minimal` mode.
     minimal: Vec<String>,
     /// The file for each event. Empty if it does not have a sound.
@@ -45,6 +47,11 @@ struct AudioConfig {
 }
 
 impl AudioConfig {
+    /// The factor for the amplitude. It is quadratic, since the ear is not linear.
+    fn amplitude(&self) -> f32 {
+        (self.volume.unwrap_or(100.0).clamp(0.0, 100.0) / 100.0).powi(2)
+    }
+
     fn sound(&self, event: SoundEvent) -> Option<&str> {
         let is_on = match self.mode.as_str() {
             "off" => false,
@@ -109,7 +116,8 @@ impl Sounds {
 
     /// Plays a file, even if the sounds are muted.
     pub fn play(&self, name: &str) -> Result<()> {
-        self.player.play(self.files.find(name)?);
+        let config: AudioConfig = self.store.get_as("audio").unwrap_or_default();
+        self.player.play(self.files.find(name)?, config.amplitude());
         Ok(())
     }
 
@@ -289,6 +297,20 @@ mod tests {
             sounds(config("on", true)),
             [None, None, None, None]
         );
+    }
+
+    #[test]
+    fn volume() {
+        let amplitude = |value| -> f32 {
+            serde_json::from_value::<AudioConfig>(value)
+                .unwrap()
+                .amplitude()
+        };
+        assert_eq!(amplitude(json!({})), 1.0);
+        assert_eq!(amplitude(json!({ "volume": 100 })), 1.0);
+        assert_eq!(amplitude(json!({ "volume": 50 })), 0.25);
+        assert_eq!(amplitude(json!({ "volume": 0 })), 0.0);
+        assert_eq!(amplitude(json!({ "volume": 500 })), 1.0);
     }
 
     #[test]

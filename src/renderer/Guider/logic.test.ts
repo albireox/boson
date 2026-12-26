@@ -53,22 +53,27 @@ describe('status', () => {
   });
 });
 
+const LIMITS = {
+  rms: { warning: 0.5, error: 1 },
+  fwhm: { warning: 1.5, error: 2.5 },
+};
+
 it('describes the last fit', () => {
   const rms = keyword([1, 2, 3, 0.734]);
   const fit = keyword([1, 2, 3, 4, 1.234, 5]);
-  expect(describeFit(keyword([true]), rms, fit)).toEqual({
+  expect(describeFit(keyword([true]), rms, fit, LIMITS)).toEqual({
     solved: true,
     rms: { text: 'RMS 0.73″', color: 'warning' },
     fwhm: { text: 'FWHM 1.23″', color: 'success' },
   });
   expect(
-    describeFit(keyword([false]), rms, keyword([1, 2, 3, 4, -999]))
+    describeFit(keyword([false]), rms, keyword([1, 2, 3, 4, -999]), LIMITS)
   ).toEqual({
     solved: false,
     rms: { text: 'RMS 0.73″', color: undefined },
     fwhm: { text: 'FWHM ?' },
   });
-  expect(describeFit(undefined, undefined, undefined)).toEqual({
+  expect(describeFit(undefined, undefined, undefined, LIMITS)).toEqual({
     solved: false,
     rms: null,
     fwhm: null,
@@ -84,7 +89,8 @@ it.each([
   const { rms } = describeFit(
     keyword([true]),
     keyword([1, 2, 3, value]),
-    undefined
+    undefined,
+    LIMITS
   );
   expect(rms?.color).toBe(color);
 });

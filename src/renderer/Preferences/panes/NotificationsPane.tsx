@@ -1,11 +1,18 @@
 /*
  *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
  *  @Date: 2026-12-24
- *  @Filename: SoundsPane.tsx
+ *  @Filename: NotificationsPane.tsx
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Button, MenuItem, Select, Stack } from '@mui/material';
+import {
+  Button,
+  MenuItem,
+  Select,
+  Slider,
+  Stack,
+  Typography,
+} from '@mui/material';
 import { Play } from 'lucide-react';
 import React from 'react';
 import { addSound, listSounds, playSound } from 'renderer/api';
@@ -71,6 +78,41 @@ function EventSound({ event, title, names }: EventSoundProps) {
   );
 }
 
+function Volume() {
+  const [volume, setVolume] = useStore<number>('audio.volume');
+  // While dragging. It is only saved at the end.
+  const [dragged, setDragged] = React.useState<number | null>(null);
+
+  return (
+    <SettingRow
+      title='Volume'
+      description='Relative to that of the computer. Play one of the sounds below to try it.'
+    >
+      <Stack direction='row' spacing={2} sx={{ alignItems: 'center' }}>
+        <Slider
+          aria-label='Volume'
+          min={0}
+          max={100}
+          step={5}
+          value={dragged ?? volume}
+          onChange={(_, value) => setDragged(value)}
+          onChangeCommitted={(_, value) => {
+            setVolume(value);
+            setDragged(null);
+          }}
+          sx={{ width: 140 }}
+        />
+        <Typography
+          variant='caption'
+          sx={{ width: 36, textAlign: 'right', whiteSpace: 'nowrap' }}
+        >
+          {dragged ?? volume}%
+        </Typography>
+      </Stack>
+    </SettingRow>
+  );
+}
+
 interface AddSoundButtonProps {
   /** Called after adding a file. */
   onAdd: () => void;
@@ -104,7 +146,7 @@ function AddSoundButton({ onAdd }: AddSoundButtonProps) {
   );
 }
 
-export default function SoundsPane() {
+export default function NotificationsPane() {
   const [mode, setMode] = useStore<string>('audio.mode');
   const [names, setNames] = React.useState<string[]>([]);
   const { showError } = useFeedback();
@@ -116,8 +158,17 @@ export default function SoundsPane() {
   React.useEffect(updateNames, [updateNames]);
 
   return (
-    <Pane title='Sounds'>
-      <Section title='General'>
+    <Pane title='Notifications'>
+      <Section title='Chat'>
+        <SettingList>
+          <BooleanOption
+            title='Notify new messages'
+            description='With a notification and a sound, unless the chat is visible. Also in the chat.'
+            param='chat.notifications'
+          />
+        </SettingList>
+      </Section>
+      <Section title='Sounds'>
         <SettingList>
           <SettingRow
             title='Play sounds'
@@ -135,9 +186,13 @@ export default function SoundsPane() {
             description='Also in the boson menu.'
             param='audio.muted'
           />
+          <Volume />
         </SettingList>
       </Section>
-      <Section title='Events' action={<AddSoundButton onAdd={updateNames} />}>
+      <Section
+        title='Sound of each event'
+        action={<AddSoundButton onAdd={updateNames} />}
+      >
         <SettingList>
           {Object.entries(EVENTS).map(([event, title]) => (
             <EventSound key={event} event={event} title={title} names={names} />

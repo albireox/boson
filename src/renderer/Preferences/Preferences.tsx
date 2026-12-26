@@ -19,23 +19,27 @@ import {
   AdvancedPane,
   ConnectionPane,
   InterfacePane,
-  SoundsPane,
+  NotificationsPane,
 } from './panes';
-import GuiderPane from './panes/tools/GuiderPane';
-import HalPane from './panes/tools/HalPane';
-import LogWindowPane from './panes/tools/LogWindowPane';
+import GuiderPane from './panes/windows/GuiderPane';
+import HalPane from './panes/windows/HalPane';
+import InstrumentsPane from './panes/windows/InstrumentsPane';
+import LogPane from './panes/windows/LogPane';
+import TelescopePane from './panes/windows/TelescopePane';
 
 const PANES = {
-  'User settings': {
+  General: {
     Connection: ConnectionPane,
     Interface: InterfacePane,
-    Sounds: SoundsPane,
+    Notifications: NotificationsPane,
     Advanced: AdvancedPane,
   },
-  Tools: {
-    'Log window': LogWindowPane,
+  Windows: {
     Guider: GuiderPane,
     HAL: HalPane,
+    Instruments: InstrumentsPane,
+    Log: LogPane,
+    Telescope: TelescopePane,
   },
 };
 

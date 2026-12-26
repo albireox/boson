@@ -15,6 +15,7 @@ import {
 } from '@mui/material';
 import React from 'react';
 import { store } from 'renderer/api';
+import BooleanOption from '../components/BooleanOption';
 import Pane from '../components/Pane';
 import { Section, SettingList, SettingRow } from '../components/Section';
 
@@ -28,6 +29,15 @@ export default function AdvancedPane() {
 
   return (
     <Pane title='Advanced'>
+      <Section title='Updates'>
+        <SettingList>
+          <BooleanOption
+            title='Look for updates'
+            description='Every hour. They are only installed when you ask for it. Without it use Check for updates, in the boson menu.'
+            param='updates.automatic'
+          />
+        </SettingList>
+      </Section>
       <Section title='User configuration'>
         <SettingList>
           <SettingRow

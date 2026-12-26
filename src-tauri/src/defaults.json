@@ -306,16 +306,25 @@
     "colormap": "heat",
     "scale": "linear",
     "scalelim": "zscale",
-    "showRmsLimits": false
+    "showRmsLimits": false,
+    "exposureTime": 15,
+    "limits": {
+      "rms": { "warning": 0.5, "error": 1 },
+      "fwhm": { "warning": 1.5, "error": 2.5 }
+    }
   },
   "hal": {
     "allowGotoFieldAutoMode": true,
     "syncStages": false,
-    "useColours": false
+    "useColours": false,
+    "autoPilotPreload": 300,
+    "bossExposureTime": 900,
+    "apogeeReads": 46
   },
   "audio": {
     "mode": "on",
     "muted": false,
+    "volume": 100,
     "minimal": ["error", "error_serious"],
     "sounds": {
       "error": "error.wav",
@@ -326,6 +335,19 @@
       "exposure_end": "bell_soft_long.wav",
       "message": "synth_soft_short.wav"
     }
+  },
+  "tcc": {
+    "focusIncrement": 50,
+    "confirmFocus": false
+  },
+  "fps": {
+    "animate": true
+  },
+  "bossMonitor": {
+    "minutes": 30
+  },
+  "updates": {
+    "automatic": true
   },
   "chat": {
     "notifications": true

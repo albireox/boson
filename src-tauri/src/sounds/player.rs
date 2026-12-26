@@ -21,7 +21,10 @@ const POLL_INTERVAL: Duration = Duration::from_millis(100);
 /// How long the output is kept open after the last sound.
 const IDLE_TIME: Duration = Duration::from_secs(1);
 
-pub struct Player(Sender<PathBuf>);
+/// A file and its volume, which is a factor for the amplitude.
+type Sound = (PathBuf, f32);
+
+pub struct Player(Sender<Sound>);
 
 impl Player {
     pub fn new() -> Self {
@@ -31,8 +34,8 @@ impl Player {
     }
 
     /// Plays a file. It does not wait for those that are already playing.
-    pub fn play(&self, path: PathBuf) {
-        if self.0.send(path).is_err() {
+    pub fn play(&self, path: PathBuf, volume: f32) {
+        if self.0.send((path, volume)).is_err() {
             log::error!("The thread that plays the sounds is not running.");
         }
     }
@@ -40,23 +43,23 @@ impl Player {
 
 /// The output is only open while there are sounds. Otherwise it would use the processor,
 /// and would not follow the changes of the default output.
-fn run(receiver: &Receiver<PathBuf>) {
-    while let Ok(path) = receiver.recv() {
-        if let Err(error) = play_until_idle(&path, receiver) {
-            log::warn!("Failed playing {}: {error:#}", path.display());
+fn run(receiver: &Receiver<Sound>) {
+    while let Ok(sound) = receiver.recv() {
+        if let Err(error) = play_until_idle(&sound, receiver) {
+            log::warn!("Failed playing {}: {error:#}", sound.0.display());
         }
     }
 }
 
-fn play_until_idle(path: &Path, receiver: &Receiver<PathBuf>) -> Result<()> {
+fn play_until_idle(sound: &Sound, receiver: &Receiver<Sound>) -> Result<()> {
     let mut output = open_output().context("there is no sound output")?;
     output.log_on_drop(false);
 
-    let mut playing = vec![start(&output, path)?];
+    let mut playing = vec![start(&output, &sound.0, sound.1)?];
     let mut last = Instant::now();
     while last.elapsed() < IDLE_TIME {
         match receiver.recv_timeout(POLL_INTERVAL) {
-            Ok(path) => match start(&output, &path) {
+            Ok((path, volume)) => match start(&output, &path, volume) {
                 Ok(player) => playing.push(player),
                 Err(error) => log::warn!("Failed playing {}: {error:#}", path.display()),
             },
@@ -84,8 +87,9 @@ fn open_output() -> Result<MixerDeviceSink, DeviceSinkError> {
 }
 
 /// The sound stops if the returned value is dropped.
-fn start(output: &MixerDeviceSink, path: &Path) -> Result<rodio::Player> {
+fn start(output: &MixerDeviceSink, path: &Path, volume: f32) -> Result<rodio::Player> {
     let player = rodio::Player::connect_new(output.mixer());
+    player.set_volume(volume);
     player.append(Decoder::new(Cursor::new(fs::read(path)?))?);
     Ok(player)
 }

@@ -15,13 +15,9 @@ import {
 import { Minus, Plus } from 'lucide-react';
 import React from 'react';
 import { CommandButton, Panel, Value } from 'renderer/components';
-import { useIsCurrent, useKeyword } from 'renderer/hooks';
-import {
-  DEFAULT_INCREMENT,
-  getMoveFocusCommand,
-  getSetFocusCommand,
-  INCREMENTS,
-} from './focus';
+import { useIsCurrent, useKeyword, useStore } from 'renderer/hooks';
+import useWarnings from 'renderer/Slew/useWarnings';
+import { getMoveFocusCommand, getSetFocusCommand, INCREMENTS } from './focus';
 import { formatValues } from './mirror';
 
 /** That of the fields. */
@@ -37,14 +33,27 @@ export default function FocusPanel() {
   const isCurrent = useIsCurrent();
   const focus = useKeyword('tcc.SecFocus');
   const [text, setText] = React.useState('');
-  const [increment, setIncrement] = React.useState(DEFAULT_INCREMENT);
+  const [defaultIncrement] = useStore<number>('tcc.focusIncrement');
+  const [chosenIncrement, setIncrement] = React.useState<number | null>(null);
+  const increment = chosenIncrement ?? defaultIncrement;
+  const [asksConfirmation] = useStore<boolean>('tcc.confirmFocus');
+  const askWarnings = useWarnings();
   // Only one command at a time, whose values cannot change while it runs.
   const [running, setRunning] = React.useState<Action | null>(null);
 
   const command = getSetFocusCommand(text);
   const isWrong = text.trim() !== '' && command === undefined;
 
-  const getButtonProps = (action: Action) => ({
+  const getButtonProps = (action: Action, newCommand: string) => ({
+    command: newCommand,
+    before: asksConfirmation
+      ? () =>
+          askWarnings({
+            title: 'Change the focus?',
+            accept: 'Change',
+            command: newCommand,
+          })
+      : undefined,
     disabled: running !== null && running !== action,
     onStateChange: (state: string) =>
       setRunning((current) => {
@@ -104,9 +113,8 @@ export default function FocusPanel() {
             }}
           />
           <CommandButton
-            {...getButtonProps('set')}
+            {...getButtonProps('set', command ?? '')}
             variant='contained'
-            command={command ?? ''}
             disabled={
               command === undefined || (running !== null && running !== 'set')
             }
@@ -117,8 +125,7 @@ export default function FocusPanel() {
           </CommandButton>
         </Stack>
         <CommandButton
-          {...getButtonProps('decrease')}
-          command={decrease}
+          {...getButtonProps('decrease', decrease)}
           tooltip={decrease}
           aria-label={`Decrease the focus by ${increment} μm`}
         >
@@ -141,8 +148,7 @@ export default function FocusPanel() {
           ))}
         </TextField>
         <CommandButton
-          {...getButtonProps('increase')}
-          command={increase}
+          {...getButtonProps('increase', increase)}
           tooltip={increase}
           aria-label={`Increase the focus by ${increment} μm`}
         >

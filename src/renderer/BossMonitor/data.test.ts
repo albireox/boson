@@ -6,8 +6,9 @@
  */
 
 import { describe, expect, it } from 'vite-plus/test';
-import { addSamples, getRange, getTimes, resample, TIME_RANGE } from './data';
+import { addSamples, getRange, getTimes, resample } from './data';
 
+const TIME_RANGE = 1800 * 1000;
 const end = 10 * TIME_RANGE;
 const start = end - TIME_RANGE;
 const minute = 60000;
@@ -29,10 +30,10 @@ describe('samples', () => {
 
 describe('resample', () => {
   it('holds the values', () => {
-    expect(resample([sample(1, -1, 5), sample(2, 20, 7)], end, 3)).toEqual([
-      5, 5, 7, 7, 7, 7, 7,
-    ]);
-    expect(resample([sample(1, 15, 5)], end, 3)).toEqual([
+    expect(
+      resample([sample(1, -1, 5), sample(2, 20, 7)], end, TIME_RANGE, 3)
+    ).toEqual([5, 5, 7, 7, 7, 7, 7]);
+    expect(resample([sample(1, 15, 5)], end, TIME_RANGE, 3)).toEqual([
       null,
       null,
       5,
@@ -45,13 +46,13 @@ describe('resample', () => {
 
   it('keeps the extremes of each interval in order', () => {
     const up = [sample(1, 1, 1), sample(2, 2, 9), sample(3, 3, 4)];
-    expect(resample(up, end, 1)).toEqual([1, 9, 4]);
+    expect(resample(up, end, TIME_RANGE, 1)).toEqual([1, 9, 4]);
     const down = [sample(1, 1, 9), sample(2, 2, 1)];
-    expect(resample(down, end, 1)).toEqual([9, 1, 1]);
+    expect(resample(down, end, TIME_RANGE, 1)).toEqual([9, 1, 1]);
   });
 
   it('has nothing before it was cleared', () => {
-    expect(resample([sample(1, -1, 5)], end, 3, end - 1)).toEqual([
+    expect(resample([sample(1, -1, 5)], end, TIME_RANGE, 3, end - 1)).toEqual([
       null,
       null,
       null,
@@ -63,8 +64,8 @@ describe('resample', () => {
   });
 
   it('plots the same number of times', () => {
-    expect(getTimes(end, 3)).toHaveLength(7);
-    expect(getTimes(end, 3).at(-1)).toBe(end);
+    expect(getTimes(end, TIME_RANGE, 3)).toHaveLength(7);
+    expect(getTimes(end, TIME_RANGE, 3).at(-1)).toBe(end);
   });
 
   it('grows the range to show all the values', () => {

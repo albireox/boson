@@ -18,7 +18,7 @@ import {
   SegmentedControl,
   WindowTitle,
 } from 'renderer/components';
-import { GUIDE_RMS_LIMITS } from 'renderer/guiderStatus';
+import type { Limits } from 'renderer/guiderStatus';
 import { useIsCurrent, useNow, useStore } from 'renderer/hooks';
 import Chart, { type Series } from './Chart';
 import {
@@ -57,9 +57,10 @@ export default function GuideMonitor() {
     index > 0 && field !== iterations[index - 1].field ? date : []
   );
 
+  const [rmsLimits] = useStore<Limits>('guider.limits.rms');
   const limits = [
-    { value: GUIDE_RMS_LIMITS[0], color: palette.warning.main },
-    { value: GUIDE_RMS_LIMITS[1], color: palette.error.main },
+    { value: rmsLimits.warning, color: palette.warning.main },
+    { value: rmsLimits.error, color: palette.error.main },
   ];
 
   const common = {
@@ -147,9 +148,7 @@ export default function GuideMonitor() {
           decimals={3}
           // Both limits are always visible.
           range={
-            showLimits
-              ? { ...RMS_RANGE, minimum: GUIDE_RMS_LIMITS[1] }
-              : RMS_RANGE
+            showLimits ? { ...RMS_RANGE, minimum: rmsLimits.error } : RMS_RANGE
           }
           limits={showLimits ? limits : undefined}
           medians={medians}

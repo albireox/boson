@@ -9,7 +9,7 @@ import React from 'react';
 import { getKeywordHistory, type Keyword } from 'renderer/api';
 import { useKeywordListener } from 'renderer/hooks';
 import { getNumber } from 'renderer/keywords';
-import { addSamples, type Sample, TIME_RANGE } from './data';
+import { addSamples, type Sample } from './data';
 
 function toSample(keyword: Keyword): Sample {
   return {
@@ -19,21 +19,25 @@ function toSample(keyword: Keyword): Sample {
   };
 }
 
-/** The values of a keyword, including those received before the window was opened. */
-export default function useSamples(name: string) {
+/**
+ * The values of a keyword in the last `duration` milliseconds, including those received
+ * before the window was opened.
+ */
+export default function useSamples(name: string, duration: number) {
   const [samples, add] = React.useReducer(
     (current: Sample[], incoming: Sample[]) =>
-      addSamples(current, incoming, Date.now() - TIME_RANGE),
+      addSamples(current, incoming, Date.now() - duration),
     []
   );
 
   useKeywordListener([name], (keyword) => add([toSample(keyword)]));
 
+  // Also if the duration changes, since the older ones have been removed.
   React.useEffect(() => {
     getKeywordHistory(name)
       .then((history) => add(history.map(toSample)))
       .catch(console.error);
-  }, [name]);
+  }, [name, duration]);
 
   return samples;
 }
