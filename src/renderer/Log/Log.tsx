@@ -18,9 +18,14 @@ import LogConfigContext, {
 } from './LogConfigContext';
 import LogHeader from './header/LogHeader';
 import LogTabBar from './header/LogTabBar';
-import { useReceiveReplies, useTabsWithErrors } from './replies';
+import {
+  getLastReplyId,
+  useReceiveReplies,
+  useTabsWithErrors,
+} from './replies';
 import {
   addTab,
+  clearTabs,
   closeTab,
   createTabs,
   selectNextTab,
@@ -105,7 +110,13 @@ export default function Log(props: LogProps) {
 
   const { tabs, selected, setState, add } = useTabs(logId);
 
-  const withErrors = useTabsWithErrors({ tabs, selected });
+  const { withErrors, clearErrors } = useTabsWithErrors({ tabs, selected });
+
+  const clear = (id: number | null) => {
+    const lastId = getLastReplyId();
+    setState((current) => clearTabs(current, id, lastId));
+    if (id === null) clearErrors();
+  };
 
   // Of the selected tab.
   const viewportRef = React.useRef<MessageViewportHandle>(null);
@@ -138,6 +149,8 @@ export default function Log(props: LogProps) {
           logId={logId}
           tabId={selected}
           onNewTab={add}
+          onClearTab={() => clear(selected)}
+          onClearAll={tabs.length > 1 ? () => clear(null) : undefined}
           viewportRef={viewportRef}
         />
       </LogConfigContext.Provider>
@@ -175,6 +188,7 @@ export default function Log(props: LogProps) {
               <MessageViewport
                 ref={tab.id === selected ? viewportRef : undefined}
                 isActive={tab.id === selected}
+                clearedId={tab.clearedId}
               />
             </LogConfigContext.Provider>
           ))}

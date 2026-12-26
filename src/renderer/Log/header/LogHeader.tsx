@@ -11,6 +11,7 @@ import { BosonHeader, WindowTitle } from 'renderer/components';
 import type { MessageViewportHandle } from '../viewports/MessageViewport';
 import { useLogConfig } from '../useLogConfig';
 import ActorButton from './ActorButton';
+import ClearButton from './ClearButton';
 import LogSearchBox from './LogSearchBox';
 import NewTabButton from './NewTabButton';
 import ReplyCodeButton from './ReplyCodeButton';
@@ -43,11 +44,14 @@ export interface LogHeaderProps {
   /** The selected tab, to which everything else in the header applies. */
   tabId: number;
   onNewTab: () => void;
+  onClearTab: () => void;
+  /** Only if there are several tabs. */
+  onClearAll?: () => void;
   viewportRef: React.RefObject<MessageViewportHandle | null>;
 }
 
 export default function LogHeader(props: LogHeaderProps) {
-  const { logId, tabId, onNewTab, viewportRef } = props;
+  const { logId, tabId, onNewTab, onClearTab, onClearAll, viewportRef } = props;
 
   const { config } = useLogConfig();
   const { actors } = config;
@@ -67,6 +71,7 @@ export default function LogHeader(props: LogHeaderProps) {
       />
       <WrapButton />
       <ToBottomButton viewportRef={viewportRef} />
+      <ClearButton onClearTab={onClearTab} onClearAll={onClearAll} />
       {/* It gets narrower before the actors are cut. */}
       <Box sx={{ pl: 0.5, minWidth: 110, flexShrink: 10_000 }}>
         <LogSearchBox key={tabId} />

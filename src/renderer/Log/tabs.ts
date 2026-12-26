@@ -15,6 +15,11 @@ export interface LogTab {
   /** Set by the user. Without one the label depends on the actors. */
   name: string | null;
   config: LogConfig;
+  /**
+   * The last reply when it was cleared, which hides it and those before. It is not saved, so
+   * they are shown again if the window is opened again.
+   */
+  clearedId: number;
 }
 
 /** The tabs of a log window. There is always at least one. */
@@ -48,6 +53,7 @@ export function createTabs(
   const tabs = storedTabs.map((tab, id) => ({
     id,
     name: tab?.name ?? null,
+    clearedId: 0,
     config: {
       ...defaultLogConfig,
       ...options,
@@ -79,7 +85,8 @@ export function addTab(
 ): LogTabs {
   const id = Math.max(...tabs.map((tab) => tab.id)) + 1;
   const config = { ...defaultLogConfig, ...options };
-  return { tabs: [...tabs, { id, name: null, config }], selected: id };
+  const tab = { id, name: null, config, clearedId: 0 };
+  return { tabs: [...tabs, tab], selected: id };
 }
 
 /** Removes a tab, except if it is the only one. If it was selected, selects the next one. */
@@ -107,6 +114,20 @@ export function updateTab(
   return {
     ...state,
     tabs: state.tabs.map((tab) => (tab.id === id ? update(tab) : tab)),
+  };
+}
+
+/** Hides the replies up to `lastId` in one tab, or in all of them if `id` is `null`. */
+export function clearTabs(
+  state: LogTabs,
+  id: number | null,
+  lastId: number
+): LogTabs {
+  return {
+    ...state,
+    tabs: state.tabs.map((tab) =>
+      id === null || tab.id === id ? { ...tab, clearedId: lastId } : tab
+    ),
   };
 }
 
