@@ -12,6 +12,7 @@ import type { Keyword } from 'renderer/api';
 import type { Severity } from 'renderer/components';
 import type { Tone } from 'renderer/components/tones';
 import { getFlag, getNumber, getString } from 'renderer/keywords';
+import { getDescription, type Interlocks } from 'renderer/plc';
 
 export type Keywords = Readonly<Record<string, Keyword | undefined>>;
 
@@ -64,6 +65,25 @@ export function getPetalsTone(
   const isOpen = petals[0] === 'open';
   if (commandedOpen !== undefined && isOpen !== commandedOpen) return 'warning';
   return isOpen ? 'success' : 'off';
+}
+
+/**
+ * Why the interlocks do not allow opening the petals. Undefined if they do, if it is not
+ * known, or if some are already open.
+ */
+export function getPetalsBlockedReason(
+  petals: readonly PetalState[],
+  interlocks: Interlocks
+) {
+  if (interlocks.getState('ff_screen_open_ok') !== false) return undefined;
+  if (petals.includes('open')) return undefined;
+  const causes = interlocks
+    .getCauses('ff_screen_open_ok')
+    // The manual controls could also open them, but are not used.
+    .filter(({ name }) => name !== 'man_ff_scrn_opn_cmd')
+    .map(({ name }) => getDescription(name) || name);
+  const message = 'The interlocks do not allow opening the petals';
+  return causes.length > 0 ? `${message}: ${causes.join(', ')}` : message;
 }
 
 export const LAMP_IDS = ['ff', 'ne', 'hgcd', 'uv', 'wht'] as const;

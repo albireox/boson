@@ -21,6 +21,8 @@ export interface DeviceChoice {
   command: string;
   /** Whether it is the last thing that was commanded or, if not known, the state. */
   isSelected: boolean;
+  /** Why it cannot be done now, if so. It disables the button and is its tooltip. */
+  blockedReason?: string;
 }
 
 interface DeviceControlProps {
@@ -99,26 +101,32 @@ export default function DeviceControl(props: DeviceControlProps) {
         </Typography>
       </Stack>
       <Stack direction='row' spacing={0.75}>
-        {choices.map(({ text: choice, label, command, isSelected }) => (
-          <CommandButton
-            key={command}
-            size='small'
-            command={command}
-            before={() => ask(label)}
-            tooltip={label}
-            aria-label={label}
-            aria-pressed={isSelected}
-            // The one that is running can be cancelled.
-            disabled={running === null ? disabled : running !== command}
-            onStateChange={(state) => handleStateChange(command, state)}
-            sx={{
-              minWidth: 48,
-              bgcolor: isSelected ? 'action.selected' : undefined,
-            }}
-          >
-            {choice}
-          </CommandButton>
-        ))}
+        {choices.map(
+          ({ text: choice, label, command, isSelected, blockedReason }) => (
+            <CommandButton
+              key={command}
+              size='small'
+              command={command}
+              before={() => ask(label)}
+              tooltip={blockedReason ?? label}
+              aria-label={label}
+              aria-pressed={isSelected}
+              // The one that is running can be cancelled.
+              disabled={
+                running === null
+                  ? disabled || blockedReason !== undefined
+                  : running !== command
+              }
+              onStateChange={(state) => handleStateChange(command, state)}
+              sx={{
+                minWidth: 48,
+                bgcolor: isSelected ? 'action.selected' : undefined,
+              }}
+            >
+              {choice}
+            </CommandButton>
+          )
+        )}
       </Stack>
     </Stack>
   );

@@ -6,6 +6,7 @@
  */
 
 import type { Keyword } from 'renderer/api';
+import { getDescription, Interlocks } from 'renderer/plc';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   describePetals,
@@ -14,6 +15,7 @@ import {
   getInstrument,
   getLamp,
   getPetals,
+  getPetalsBlockedReason,
   getPetalsTone,
   getWindscreen,
 } from './status';
@@ -106,6 +108,33 @@ describe('other devices', () => {
     );
     expect(getInstrument(keyword(-1), undefined).severity).toBe('error');
     expect(getInstrument(keyword(3), keyword(false)).severity).toBe('error');
+  });
+
+  it('explains why the petals cannot be opened', () => {
+    const closed = getPetals(keyword(...Array(8).fill('01')));
+    const get = (bits: Record<string, boolean>, petals = closed) =>
+      getPetalsBlockedReason(
+        petals,
+        new Interlocks(new Map(Object.entries(bits)))
+      );
+
+    const blocked = {
+      man_ff_scrn_opn_cmd: false,
+      alt_position_gt_15_0: false,
+      bldg_on_alt: false,
+      bldg_clear_alt: true,
+    };
+    expect(get(blocked)).toBe(
+      `The interlocks do not allow opening the petals: ${getDescription('alt_position_gt_15_0')}`
+    );
+    expect(get({ ...blocked, alt_position_gt_15_0: true })).toBeUndefined();
+    // Not known.
+    expect(get({})).toBeUndefined();
+    expect(get(blocked, ['open', ...closed.slice(1)])).toBeUndefined();
+    // The PLC does not say why.
+    expect(
+      get({ ff_screen_open_ok: false, man_ff_scrn_opn_cmd: false })
+    ).toMatch(/^The interlocks do not allow opening the petals/);
   });
 
   it('describes the windscreen', () => {

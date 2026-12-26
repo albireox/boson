@@ -7,10 +7,11 @@
 
 import { Box, Typography } from '@mui/material';
 import { DeviceControl, Panel } from 'renderer/components';
-import { getDescription, type Interlocks } from 'renderer/plc';
+import type { Interlocks } from 'renderer/plc';
 import { getLampCommand, getPetalsCommand } from './commands';
 import {
   describePetals,
+  getPetalsBlockedReason,
   getPetalsTone,
   type Lamp,
   type PetalState,
@@ -26,13 +27,6 @@ interface FlatFieldProps {
 /** The controls of the petals and the lamps. */
 export default function FlatField(props: FlatFieldProps) {
   const { petals, isCommandedOpen, lamps, interlocks } = props;
-  const isForbidden =
-    interlocks.getState('ff_screen_open_ok') === false &&
-    !petals.includes('open');
-  // The manual controls could also open them, but are not used.
-  const causes = interlocks
-    .getCauses('ff_screen_open_ok')
-    .filter(({ name }) => name !== 'man_ff_scrn_opn_cmd');
 
   return (
     <Panel title='Flat field'>
@@ -46,6 +40,7 @@ export default function FlatField(props: FlatFieldProps) {
             label: 'Open the petals',
             command: getPetalsCommand(true),
             isSelected: isCommandedOpen === true,
+            blockedReason: getPetalsBlockedReason(petals, interlocks),
           },
           {
             text: 'Close',
@@ -55,16 +50,6 @@ export default function FlatField(props: FlatFieldProps) {
           },
         ]}
       />
-      {isForbidden && (
-        <Typography
-          role='status'
-          variant='body2'
-          sx={{ color: 'warning.main', pb: 0.75 }}
-        >
-          The interlocks do not allow opening the petals:{' '}
-          {causes.map(({ name }) => getDescription(name) || name).join(', ')}
-        </Typography>
-      )}
       <Box sx={{ borderTop: 1, borderColor: 'divider', my: 0.75 }} />
       {lamps.map((lamp) => (
         <DeviceControl
