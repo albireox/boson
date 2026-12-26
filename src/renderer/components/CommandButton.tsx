@@ -16,6 +16,8 @@ export interface CommandButtonProps
   runningTooltip?: string;
   /** What to show while the command is running. By default, the same. */
   runningText?: React.ReactNode;
+  /** The colour while the command is running, such as `error` if the button stops it. */
+  runningColor?: ButtonProps['color'];
   onStateChange?: (state: CommandState) => void;
 }
 
@@ -33,6 +35,7 @@ export default function CommandButton(props: CommandButtonProps) {
     tooltip = '',
     runningTooltip = 'Click to cancel the command',
     runningText,
+    runningColor = 'primary',
     onStateChange,
     children,
     ...rest
@@ -58,7 +61,9 @@ export default function CommandButton(props: CommandButtonProps) {
       <span>
         <Button
           {...rest}
-          color={state === 'error' ? 'error' : 'primary'}
+          color={
+            running ? runningColor : state === 'error' ? 'error' : 'primary'
+          }
           aria-busy={running}
           onClick={onClick}
           sx={[

@@ -9,6 +9,7 @@ import React from 'react';
 import { CommandButton } from 'renderer/components';
 import {
   useFeedback,
+  useIsCurrent,
   useIsExposing,
   useIsMacroRunning,
   useKeyword,
@@ -30,6 +31,7 @@ export default function GotoField({ locked }: { locked: boolean }) {
   const [keepOffsets, setKeepOffsets] = React.useState(true);
 
   const isRunning = useIsMacroRunning('goto_field');
+  const current = useIsCurrent()(useKeyword('hal.running_macros'));
   const isExposing = useIsExposing();
   const configuration = useKeyword('jaeger.configuration_loaded');
   const selection = useStageSelection('goto_field', isRunning, autoMode);
@@ -79,6 +81,7 @@ export default function GotoField({ locked }: { locked: boolean }) {
     <Section
       title='Goto field'
       color='error'
+      running={isRunning && current}
       locked={locked}
       controls={
         <>
@@ -122,6 +125,7 @@ export default function GotoField({ locked }: { locked: boolean }) {
           before={checkConfiguration}
           isRunning={isRunning}
           runningText='Stop'
+          runningColor='error'
         >
           Run
         </CommandButton>

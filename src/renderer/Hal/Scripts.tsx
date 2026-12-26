@@ -9,7 +9,7 @@ import { LinearProgress, MenuItem, TextField, Typography } from '@mui/material';
 import React from 'react';
 import { sendCommand, watchReplies } from 'renderer/api';
 import { CommandButton } from 'renderer/components';
-import { useKeyword, useKeywordListener } from 'renderer/hooks';
+import { useIsCurrent, useKeyword, useKeywordListener } from 'renderer/hooks';
 import { getStrings } from 'renderer/keywords';
 import { scriptCommands } from './commands';
 import { ScriptSteps } from './ScriptSteps';
@@ -25,8 +25,9 @@ export default function Scripts({ locked }: { locked: boolean }) {
   const available = getStrings(useKeyword('hal.available_scripts'))
     .filter(Boolean)
     .sort();
-  const running = getStrings(useKeyword('hal.running_scripts')).filter(Boolean);
-  const isRunning = running.length > 0;
+  const running = useKeyword('hal.running_scripts');
+  const isRunning = getStrings(running).some(Boolean);
+  const isCurrent = useIsCurrent();
 
   // Empty until HAL reports the scripts.
   const [selected, setSelected] = React.useState('');
@@ -100,6 +101,7 @@ export default function Scripts({ locked }: { locked: boolean }) {
     <Section
       title='Scripts'
       color='success'
+      running={isRunning && isCurrent(running)}
       locked={locked}
       controls={
         <>
@@ -136,6 +138,7 @@ export default function Scripts({ locked }: { locked: boolean }) {
           abortCommand={scriptCommands.cancel(selected)}
           isRunning={isRunning}
           runningText='Stop'
+          runningColor='error'
           disabled={!selected}
         >
           Run

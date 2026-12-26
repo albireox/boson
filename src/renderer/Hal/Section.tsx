@@ -15,8 +15,8 @@ interface SectionProps {
   title: string;
   /** The background if the user wants colours. */
   color?: 'error' | 'info' | 'warning' | 'success';
-  /** It is running and it affects the rest of the window. */
-  highlighted?: boolean;
+  /** Highlights it, in green. */
+  running?: boolean;
   /** The controls cannot be used while the auto-pilot is running. */
   locked?: boolean;
   /** Between the title and the actions. */
@@ -29,9 +29,13 @@ interface SectionProps {
 
 /** A part of the window, with its title, controls, and buttons in a single row. */
 export default function Section(props: SectionProps) {
-  const { title, color, highlighted, locked = false } = props;
+  const { title, color, running, locked = false } = props;
   const [useColours] = useStore<boolean>('hal.useColours');
-  const tint = highlighted ? 'success' : useColours ? color : undefined;
+  const ownColor = useColours ? color : undefined;
+  // With a different colour for each macro it stays while it is running, only with another
+  // border, and the auto-pilot, which does not have one, is as intense as the others.
+  const tint = ownColor ?? (running && 'success');
+  const opacity = useColours ? 0.1 : 0.05;
   const dimmed = { opacity: locked ? 0.5 : 1 };
 
   return (
@@ -43,9 +47,11 @@ export default function Section(props: SectionProps) {
         flexShrink: 0,
         px: 2,
         py: 1.25,
-        borderColor: highlighted ? 'success.main' : 'divider',
+        borderColor: running
+          ? (theme) => alpha(theme.palette.success.main, 0.5)
+          : 'divider',
         bgcolor: tint
-          ? (theme) => alpha(theme.palette[tint].main, 0.1)
+          ? (theme) => alpha(theme.palette[tint].main, opacity)
           : 'background.paper',
       }}
     >
