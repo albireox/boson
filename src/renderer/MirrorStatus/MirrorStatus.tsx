@@ -25,6 +25,7 @@ import {
   WindowTitle,
 } from 'renderer/components';
 import { useIsCurrent, useKeywords } from 'renderer/hooks';
+import FocusPanel from './FocusPanel';
 import {
   formatValues,
   getMirrorState,
@@ -181,6 +182,7 @@ function MirrorStatusView() {
               </TableBody>
             </Table>
           </Panel>
+          <FocusPanel />
           <Panel title='Orientation' flush>
             <ValueTable
               headers={ORIENTATION_HEADERS}

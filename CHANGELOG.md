@@ -42,6 +42,7 @@
 - _Configuration_, a window with the configuration loaded in `jaeger`: its design and field, the number of fibres of each type, the cartons, and the target of each fibre, in a diagram or a table. It needs `jaeger` 2.1.0 or later, and is not in the menu with other versions.
 - The log windows can have several tabs, each one with its own actors, reply codes, and search. They can be renamed, are marked if there are new errors while they are hidden, and are restored when the window opens again.
 - Buttons in the _MCP_ window to steal the semaphore of the axes, after asking for confirmation, and to give it back to the TCC.
+- The focus of the secondary mirror can be changed in the _Mirror status_ window, as in the secondary focus window of STUI: set a new value, or increase or decrease it by 10, 25, 50, or 100 μm.
 - _Guide monitor_, a window with plots of the guide RMS during the night, with the median in each configuration, the offsets measured and applied, the scale, and the fit RMS of each camera. The limits of the RMS can also be shown.
 - _Keywords_, a window with the last values of all the keywords received from the actors, which can be sorted, searched, and copied. It is based on the keyword viewer of the first versions.
 - If the connection with a tunnel fails, `boson` tries the tunnel to the other observatory, which usually has the same port, and uses it if it works. It can be disabled in the _Connection_ preferences.
