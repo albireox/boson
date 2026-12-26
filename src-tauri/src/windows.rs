@@ -166,6 +166,21 @@ fn is_user_height(saved: &WindowParams, defaults: &WindowParams) -> bool {
     saved.y.is_some() && saved.height.is_some_and(|height| height >= min_height)
 }
 
+/// The height and position of a new window so that it is not taller than the screen, since
+/// then its bottom could not be reached to make it shorter.
+fn fit_in_screen(
+    height: f64,
+    position: Option<(f64, f64)>,
+    top: f64,
+    bottom: f64,
+) -> (f64, Option<(f64, f64)>) {
+    let available = bottom - top;
+    if available <= 0.0 || height <= available {
+        return (height, position);
+    }
+    (available, position.map(|(x, _)| (x, top)))
+}
+
 fn min_option(a: Option<f64>, b: Option<f64>) -> Option<f64> {
     match (a, b) {
         (Some(a), Some(b)) => Some(a.min(b)),
@@ -301,6 +316,21 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
         .unwrap_or(600.0)
         .min(defaults.max_height.unwrap_or(f64::MAX));
 
+    // Ignore the position if the display where the window was is not there any more.
+    let saved_position = saved.x.zip(saved.y);
+    let saved_monitor = saved_position.and_then(|(x, y)| monitor_at(app, x, y));
+    let position = saved_position.filter(|_| saved_monitor.is_some());
+    let monitor = saved_monitor.or_else(|| app.primary_monitor().ok().flatten());
+    let (height, position) = match monitor {
+        Some(monitor) => {
+            let scale = monitor.scale_factor();
+            let top = f64::from(monitor.work_area().position.y) / scale;
+            let bottom = work_area_bottom(&monitor) / scale;
+            fit_in_screen(height, position, top, bottom)
+        }
+        None => (height, position),
+    };
+
     let builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::default())
         .title(title(app, &label))
         // Shown once the page loads, to avoid a flash.
@@ -328,10 +358,9 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
         builder
     };
 
-    // Ignore the position if the display where the window was is not there any more.
-    let builder = match (saved.x, saved.y) {
-        (Some(x), Some(y)) if is_on_screen(app, x, y) => builder.position(x, y),
-        _ => builder.center(),
+    let builder = match position {
+        Some((x, y)) => builder.position(x, y),
+        None => builder.center(),
     };
 
     app.state::<Fits>().lock().insert(
@@ -641,14 +670,14 @@ fn next_log_label(app: &AppHandle) -> Result<String> {
     bail!("too many log windows")
 }
 
-/// Whether there is a display that includes a point near the top of the window.
-fn is_on_screen(app: &AppHandle, x: f64, y: f64) -> bool {
+/// The display that includes a point near the top of the window, if there is one.
+fn monitor_at(app: &AppHandle, x: f64, y: f64) -> Option<Monitor> {
     const MARGIN: f64 = 50.0;
 
     app.available_monitors()
         .unwrap_or_default()
-        .iter()
-        .any(|monitor| {
+        .into_iter()
+        .find(|monitor| {
             let scale = monitor.scale_factor();
             let origin: LogicalPosition<f64> = monitor.position().to_logical(scale);
             let size: LogicalSize<f64> = monitor.size().to_logical(scale);
@@ -791,6 +820,25 @@ mod tests {
         assert_eq!(
             constraints.max_height,
             Some(LogicalUnit::new(711.0).into())
+        );
+    }
+
+    #[test]
+    fn new_windows_are_not_taller_than_the_screen() {
+        let position = Some((375.0, 49.0));
+        assert_eq!(
+            fit_in_screen(1120.0, position, 33.0, 982.0),
+            (949.0, Some((375.0, 33.0)))
+        );
+        assert_eq!(
+            fit_in_screen(1120.0, None, 33.0, 982.0),
+            (949.0, None)
+        );
+        // It does not move if it is only partly out of the screen.
+        let position = Some((375.0, 600.0));
+        assert_eq!(
+            fit_in_screen(700.0, position, 33.0, 982.0),
+            (700.0, position)
         );
     }
 
