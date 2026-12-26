@@ -107,9 +107,10 @@ See AGENTS.md for how to choose the size of a window and the area to move it.
 - Use `Field` for a label at the left and its value at the right, and `Value` for the value.
 - `Value` has the `severity` (`normal`, `warning`, or `error`), and `current`, from `useIsCurrent`, which makes it grey if it was received before the last connection and the server has not confirmed it since then. For elements that are not a `Value`, such as a table cell, use `getValueColor`.
 - A value that is not current cannot start an animation, highlight a panel, colour a badge, or disable a button that would otherwise be available, since it may not be true any more. The exception is a button to stop something, which stays available.
-- Do not leave a missing value empty, or use other texts such as `N/A`:
+- Do not leave a missing value empty, or use other texts:
   - `?` for a number or name that is not known, because it has not been received or the actor does not know it. Also if boson cannot tell whether there is a value.
   - `-` if it is known that there is no value: it does not apply, or it does not exist until something happens (for example, the result of a test that has not been run).
+  - `N/A`, instead of `-`, only for the design and the field of a configuration that does not have them, such as a random one (`formatLoadedId`).
   - _Unknown_ for a state, such as that of a shutter.
   - Do not write the units after `?` or `-`, unless they are in their own column.
 - Write the units after the value (`12.3 °C`, `123 s`, `45.0°`), or in the header of the column. The symbols are `°`, `′`, `″`, and `μm`, with the Greek letter (U+03BC) and not the micro sign (U+00B5) or straight quotes, instead of _deg_ or _arcsec_. Use always the same number of decimals for a value, so that it does not move when it changes.

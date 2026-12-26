@@ -10,21 +10,24 @@ import { ListPlus } from 'lucide-react';
 import React from 'react';
 import { StatusBadge } from 'renderer/components';
 import {
+  formatLoadedId,
+  getConfigurationId,
+  NOT_APPLICABLE,
+} from 'renderer/fpsStatus';
+import {
   useFeedback,
   useIsCurrent,
   useIsExposing,
   useKeyword,
 } from 'renderer/hooks';
-import { getString } from 'renderer/keywords';
 import { getLoadDesignCommand } from './commands';
 import PreloadedDesign from './PreloadedDesign';
 import Section from './Section';
 
 export default function DesignPanel() {
   const configuration = useKeyword('jaeger.configuration_loaded');
-  const configurationId = getString(configuration, 0);
-  const designId = getString(configuration, 1);
-  const fieldId = getString(configuration, 2);
+  const design = formatLoadedId(configuration, 'design');
+  const designId = /^\d+$/.test(design) ? design : '';
   const cloned = Boolean(configuration?.values[9]);
   const current = useIsCurrent()(configuration);
 
@@ -34,7 +37,7 @@ export default function DesignPanel() {
     text: string;
   } | null>(null);
   const editing = draft !== null && draft.id === configuration?.id;
-  const value = editing ? draft.text : (designId ?? '');
+  const value = editing ? draft.text : designId;
   const loadsNext = value.trim() === '';
 
   const [running, setRunning] = React.useState<'load' | 'preload' | null>(null);
@@ -70,7 +73,7 @@ export default function DesignPanel() {
     ? 'error.main'
     : configuration && !current && !editing
       ? 'text.disabled'
-      : configurationId === undefined || Number(configurationId) < 0
+      : getConfigurationId(configuration) === undefined
         ? 'warning.main'
         : 'text.primary';
 
@@ -91,6 +94,10 @@ export default function DesignPanel() {
           >
             <TextField
               value={value}
+              // Not a value, so that the button loads the next design.
+              placeholder={
+                design === NOT_APPLICABLE ? NOT_APPLICABLE : undefined
+              }
               onChange={(event) =>
                 setDraft({ id: configuration?.id, text: event.target.value })
               }
@@ -123,7 +130,8 @@ export default function DesignPanel() {
             variant='caption'
             sx={{ color: current ? 'text.secondary' : 'text.disabled' }}
           >
-            Config. {configurationId ?? '?'} · Field {fieldId ?? '?'}
+            Config. {formatLoadedId(configuration, 'configuration')} · Field{' '}
+            {formatLoadedId(configuration, 'field')}
           </Typography>
           {cloned && (
             <StatusBadge

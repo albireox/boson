@@ -25,6 +25,7 @@ import {
   StatusBadge,
   Value,
 } from 'renderer/components';
+import { formatLoadedId, NOT_APPLICABLE } from 'renderer/fpsStatus';
 import { useAngleFormat } from 'renderer/hooks';
 import { getFlag, getNumber } from 'renderer/keywords';
 import { formatCoordinate } from 'renderer/tcc';
@@ -61,6 +62,9 @@ export function Summary({ id, data, loaded, current }: SummaryProps) {
     const value = getNumber(values, index);
     return value !== undefined && value > -998 ? value : undefined;
   };
+  // The file always has them, unless the configuration does not have a design.
+  const getMissingId = (name: 'design' | 'field') =>
+    !values && header ? NOT_APPLICABLE : formatLoadedId(values, name);
   const coordinate = (value: number | undefined, axis: string) =>
     value === undefined ? '?' : formatCoordinate(value, axis, format).text;
   const degrees = (value: number | undefined) =>
@@ -68,8 +72,8 @@ export function Summary({ id, data, loaded, current }: SummaryProps) {
 
   const isCloned = header?.clonedFrom !== undefined || getFlag(values, 9);
   const fields: [string, string | number][] = [
-    ['Design', header?.design ?? getLoaded(1) ?? '?'],
-    ['Field', header?.field ?? getLoaded(2) ?? '?'],
+    ['Design', header?.design ?? getMissingId('design')],
+    ['Field', header?.field ?? getMissingId('field')],
     ['RA', coordinate(header?.ra ?? getLoaded(3), 'RA')],
     ['Dec', coordinate(header?.dec ?? getLoaded(4), 'Dec')],
     ['Position angle', degrees(header?.positionAngle ?? getLoaded(5))],

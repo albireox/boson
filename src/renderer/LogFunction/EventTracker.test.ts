@@ -72,10 +72,12 @@ describe('EventTracker', () => {
         ['configuration_loaded', loaded],
         ['configuration_loaded', [-999]],
         ['configuration_loaded', [1235, 5679]],
+        ['configuration_loaded', [1236, -999, -999]],
       ])
     ).toEqual([
       ['Configuration 1234', 'design 5678, field 999, cloned', 'normal'],
       ['Configuration 1235', 'design 5679', 'normal'],
+      ['Configuration 1236', 'design N/A, field N/A', 'normal'],
     ]);
   });
 

@@ -7,7 +7,12 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from './api';
-import { getConfigurationId, getFpsCold, getFpsState } from './fpsStatus';
+import {
+  formatLoadedId,
+  getConfigurationId,
+  getFpsCold,
+  getFpsState,
+} from './fpsStatus';
 
 function keyword(values: unknown[]): Keyword {
   return { id: 1, date: 1, name: 'x.y', values, commander: null, code: 'i' };
@@ -38,5 +43,22 @@ describe('FPS', () => {
       expect(getConfigurationId(keyword([value, 6789]))).toBeUndefined();
     }
     expect(getConfigurationId(undefined)).toBeUndefined();
+  });
+
+  it('shows the IDs of the configuration', () => {
+    const loaded = keyword([12345, 6789, 101]);
+    expect(formatLoadedId(loaded, 'configuration')).toBe('12345');
+    expect(formatLoadedId(loaded, 'design')).toBe('6789');
+    expect(formatLoadedId(loaded, 'field')).toBe('101');
+  });
+
+  it('tells apart the IDs that do not exist and those not known', () => {
+    const random = keyword([12345, -999, null]);
+    expect(formatLoadedId(random, 'configuration')).toBe('12345');
+    expect(formatLoadedId(random, 'design')).toBe('N/A');
+    expect(formatLoadedId(random, 'field')).toBe('N/A');
+    expect(formatLoadedId(keyword(['None']), 'configuration')).toBe('N/A');
+    expect(formatLoadedId(keyword([12345]), 'design')).toBe('?');
+    expect(formatLoadedId(undefined, 'design')).toBe('?');
   });
 });
