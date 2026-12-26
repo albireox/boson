@@ -59,6 +59,7 @@ const KEYWORDS = [
   'jaeger.move_time',
   'jaeger.n_positioners',
   'jaeger.permanently_disabled',
+  'jaeger.trajectory_dump_file',
   ...IEB_KEYWORDS,
   ...FVC_KEYWORDS,
 ];

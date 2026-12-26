@@ -5,7 +5,14 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, Button, Stack, Tooltip, Typography } from '@mui/material';
+import {
+  Box,
+  Button,
+  LinearProgress,
+  Stack,
+  Tooltip,
+  Typography,
+} from '@mui/material';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import React from 'react';
 import {
@@ -20,6 +27,7 @@ import {
   getFpsState,
   isFpsMoving,
 } from 'renderer/fpsStatus';
+import { useNow } from 'renderer/hooks';
 import { getBoolean, getNumber } from 'renderer/keywords';
 import Details, { type FpsData } from './Details';
 import { formatTime } from './format';
@@ -41,6 +49,7 @@ import {
   type PositionerState,
 } from './positioners';
 import PowerButtons from './PowerButtons';
+import { getProgress } from './progress';
 import ToneSwatch, { getTextColor } from 'renderer/components/ToneSwatch';
 
 const FPS_STATES: Record<FpsState, { text: string; color?: StatusColor }> = {
@@ -115,6 +124,16 @@ function Overview({ keywords, currentKeywords }: KeywordsProps) {
     keywords['jaeger.configuration_loaded']
   );
   const hasId = state === 'configured' && configurationId !== undefined;
+  const status = currentKeywords['jaeger.fps_status'];
+  const now = useNow(isFpsMoving(status) ? 500 : null);
+  const progress = getProgress(
+    {
+      status,
+      move: keywords['jaeger.move_time'],
+      file: keywords['jaeger.trajectory_dump_file'],
+    },
+    now
+  );
   const cold = getFpsCold(keywords['jaeger.fps_status']);
   const isStateCurrent = [
     'jaeger.fps_status',
@@ -130,12 +149,22 @@ function Overview({ keywords, currentKeywords }: KeywordsProps) {
     <Stack
       direction='row'
       role='status'
-      sx={{ flexWrap: 'wrap', gap: 0.75, pb: 2, breakInside: 'avoid' }}
+      sx={{
+        position: 'relative',
+        flexWrap: 'wrap',
+        gap: 0.75,
+        pb: 2,
+        breakInside: 'avoid',
+      }}
     >
       <Stack
         direction='row'
-        // With the ID they use the whole row, so that it is at the right.
-        sx={{ gap: 0.75, width: hasId ? '100%' : undefined }}
+        // With the ID or the time left they use the whole row, so that it is at the right.
+        sx={{
+          flexWrap: 'wrap',
+          gap: 0.75,
+          width: hasId || progress ? '100%' : undefined,
+        }}
       >
         {state ? (
           <StatusBadge
@@ -150,6 +179,16 @@ function Overview({ keywords, currentKeywords }: KeywordsProps) {
             text={cold}
             color={isStateCurrent ? 'warning' : undefined}
           />
+        )}
+        {progress && (
+          <Typography
+            variant='caption'
+            // It would be announced each second.
+            aria-live='off'
+            sx={{ ml: 'auto', alignSelf: 'center', whiteSpace: 'nowrap' }}
+          >
+            {progress.left} s left
+          </Typography>
         )}
         {hasId && (
           <Tooltip title='Configuration ID'>
@@ -180,6 +219,15 @@ function Overview({ keywords, currentKeywords }: KeywordsProps) {
           color={currentAlerts.includes(alert) ? alert.tone : undefined}
         />
       ))}
+      {progress && (
+        <LinearProgress
+          variant='determinate'
+          aria-label='Progress of the trajectory'
+          value={progress.percent}
+          // In the space below, so that the height does not change with each movement.
+          sx={{ position: 'absolute', left: 0, right: 0, bottom: 7, height: 4 }}
+        />
+      )}
     </Stack>
   );
 }
