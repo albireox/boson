@@ -64,7 +64,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `components/`, `hooks/` — Shared components and hooks.
 - `packages/boson-script/` — The interface for the external scripts, and examples of the commands that they can send. See its `README.md`. The scripts, and everything to write them, are in [boson-scripts](https://github.com/sdss/boson-scripts).
 - `packages/fits-viewer/` — Library to read and show FITS images. See its `README.md`.
-- `resources/` — The sources of the icons (`icon.svg`, and `icon-small.svg` for 16 and 32 pixels) and of the background of the DMG. The images created from them are in `src-tauri/icons/`, `public/icon.png`, and `DMGBackground.png`. The previous icons are in `legacy/`.
+- `resources/` — The sources of the icons (`icon.jpg` is the drawing, and `icon.svg` cuts it and adds the border and the shadow) and of the background of the DMG. The images created from them are in `src-tauri/icons/`, `public/icon.png`, and `DMGBackground.png`. The previous icons are in `legacy/`.
 - `scripts/create-fps-layouts.mjs` — Creates the layouts of the FPS window from a copy of [fps_calibrations](https://github.com/sdss/fps_calibrations). Run it when robots are replaced, since their IDs change.
 - `scripts/create-interlocks.mjs` — Creates the logic of the interlocks from a copy of [STUI](https://github.com/sdss/STUI). Run it when the program of the PLC changes there.
 - `CHANGELOG.md` — Changes in each version.
