@@ -38,7 +38,15 @@ export function useActors() {
   return React.useSyncExternalStore(replies.subscribe, () => replies.actors);
 }
 
-/** The tabs that have received errors since the last time that they were selected. */
+/** The identifier of the last reply received, or 0 if there are none. */
+export function getLastReplyId() {
+  return getReplyStore().replies.at(-1)?.id ?? 0;
+}
+
+/**
+ * The tabs that have received errors since the last time that they were selected, and a
+ * function to forget them.
+ */
 export function useTabsWithErrors({ tabs, selected }: LogTabs) {
   const [showInternal] = useStore<boolean>('log.showInternal');
   const [marked, setMarked] = React.useState<ReadonlySet<number>>(new Set());
@@ -74,14 +82,17 @@ export function useTabsWithErrors({ tabs, selected }: LogTabs) {
     });
   }, [tabs, selected, showInternal, openedAt]);
 
-  return marked;
+  const clearErrors = () => setMarked(new Set());
+
+  return { withErrors: marked, clearErrors };
 }
 
 /**
  * The replies that match the configuration of the log. They are not updated while the tab
- * is not active, so that only one has to follow the new replies.
+ * is not active, so that only one has to follow the new replies. Those up to `clearedId`
+ * are not included.
  */
-export function useFilteredReplies(isActive: boolean) {
+export function useFilteredReplies(isActive: boolean, clearedId: number) {
   const { config } = useLogConfig();
   const [showInternal] = useStore<boolean>('log.showInternal');
   const [filtered, setFiltered] = React.useState<Reply[]>([]);
@@ -104,7 +115,7 @@ export function useFilteredReplies(isActive: boolean) {
 
     const update = (added: Reply[] | null) => {
       if (added === null) {
-        setFiltered(replies.replies.filter(filter));
+        setFiltered(replies.getAfter(clearedId).filter(filter));
         return;
       }
       const newFiltered = added.filter(filter);
@@ -115,7 +126,7 @@ export function useFilteredReplies(isActive: boolean) {
 
     update(null);
     return replies.subscribe(update);
-  }, [filter, isActive]);
+  }, [filter, isActive, clearedId]);
 
   return filtered;
 }

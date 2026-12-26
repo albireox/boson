@@ -61,11 +61,13 @@ interface MessageViewportProps {
   ref?: React.Ref<MessageViewportHandle>;
   /** Whether its tab is selected. */
   isActive: boolean;
+  /** The last reply that has been cleared. */
+  clearedId: number;
 }
 
 export default function MessageViewport(props: MessageViewportProps) {
-  const { ref, isActive } = props;
-  const replies = useFilteredReplies(isActive);
+  const { ref, isActive, clearedId } = props;
+  const replies = useFilteredReplies(isActive, clearedId);
   const theme = useTheme();
   const { config } = useLogConfig();
   const { wrap, searchText, searchUseRegEx, highlightCommands } = config;

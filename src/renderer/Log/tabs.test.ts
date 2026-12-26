@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { Reply, ReplyCode } from 'renderer/api';
 import {
   addTab,
+  clearTabs,
   closeTab,
   createTabs,
   getTabLabel,
@@ -41,6 +42,18 @@ describe('tabs of the log', () => {
     expect(tabs).toHaveLength(1);
     expect([...tabs[0].config.actors]).toEqual(['hal']);
     expect([...tabs[0].config.codes]).toEqual(['e']);
+  });
+
+  it('clears one tab or all of them', () => {
+    const getCleared = ({ tabs }: LogTabs) => tabs.map((tab) => tab.clearedId);
+    let state = create(3);
+    expect(getCleared(state)).toEqual([0, 0, 0]);
+    state = clearTabs(state, state.tabs[1].id, 10);
+    expect(getCleared(state)).toEqual([0, 10, 0]);
+    expect(toStoredLog(state)).toEqual(toStoredLog(create(3)));
+    // A new tab shows everything.
+    expect(getCleared(addTab(state, {}))).toEqual([0, 10, 0, 0]);
+    expect(getCleared(clearTabs(state, null, 20))).toEqual([20, 20, 20]);
   });
 
   it('saves the tabs', () => {
