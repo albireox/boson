@@ -131,7 +131,7 @@ export default function AutoPilot({ macro }: { macro: string }) {
   return (
     <Section
       title='Auto pilot'
-      highlighted={isRunning && current}
+      running={isRunning && current}
       controls={
         <>
           {/* Another user may have started it with a different value. */}

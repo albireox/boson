@@ -13,6 +13,7 @@ import {
   useFeedback,
   useIsCurrent,
   useIsMacroRunning,
+  useKeyword,
   useKeywordListener,
   useKeywords,
   useObservatory,
@@ -61,6 +62,7 @@ export default function Expose({ locked }: { locked: boolean }) {
   const pausedKeyword = keywords['hal.expose_is_paused'];
   const paused = Boolean(pausedKeyword?.values[0]);
   const isCurrent = useIsCurrent();
+  const runningMacros = useKeyword('hal.running_macros');
 
   const { stages } = selection;
   const options = { stages, bossTime, apogeeReads, count, pairs };
@@ -117,6 +119,7 @@ export default function Expose({ locked }: { locked: boolean }) {
     <Section
       title='Expose'
       color='info'
+      running={isRunning && isCurrent(runningMacros)}
       locked={locked}
       controls={
         <>
@@ -168,6 +171,7 @@ export default function Expose({ locked }: { locked: boolean }) {
             abortCommand='hal expose --stop'
             isRunning={isRunning}
             runningText='Stop'
+            runningColor='error'
           >
             Run
           </CommandButton>
