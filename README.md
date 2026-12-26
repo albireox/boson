@@ -61,7 +61,7 @@ In both cases:
 
 `boson` plays a sound when a command fails, there is a new alert, or a slew or an exposure starts or finishes. There is also one for the chat messages of other users, unless the chat is visible in the window that has the focus or its notifications are turned off. Use the _Notifications_ preferences to choose which ones, change their volume, or add your own files. To silence all of them select _Mute sounds_ in the _boson_ menu. In Linux the sounds use ALSA.
 
-`boson` looks for new versions when it starts and once per hour, or with _Check for updates_ in the _boson_ menu. If there is one, it can be installed from the main window. It is never downloaded or installed without asking. In Linux the DEB and RPM packages ask for the password of an administrator to do it.
+`boson` looks for new versions when it starts and once per hour, or with _Check for updates_ in the _boson_ menu. If there is one, it can be installed from the main window. It is never downloaded or installed without asking. By default it only offers stable versions. To also get the beta versions select the _Beta_ channel in the _Advanced_ preferences. After changing back to _Stable_ the beta version stays installed until there is a newer stable one. In Linux the DEB and RPM packages ask for the password of an administrator to do it.
 
 If the connection is lost `boson` reconnects by itself, but it does not receive the replies sent in the meantime. The commands that were running are considered failed.
 
@@ -109,6 +109,8 @@ The updates are the packages in the GitHub releases, and `latest.json`, which is
 
 The versions up to 0.7.0, which are only for macOS, get the updates in a different way, from `boson-darwin-universal-<version>.zip`. It is the same application, but signed in the way that they expect (see `.github/scripts/create-electron-update.sh`). To not update them delete that file from the draft release before publishing it.
 
+The stable channel uses the `latest.json` of the last release that is not a pre-release. The beta channel gets the list of releases from the API of GitHub, without a user, and uses that of the newest version between the stable ones and those with `-beta.X`.
+
 ### Tests
 
 For the front-end run
@@ -142,7 +144,7 @@ To make a release:
 
 1. In `CHANGELOG.md`, replace the `Next release` header with the version and date.
 2. Change the version in `package.json` and `src-tauri/Cargo.toml`, and run `cargo check` in `src-tauri` to update `Cargo.lock`.
-3. Push a tag with the same version, for example `v0.8.0`. Versions with a suffix, such as `v0.8.0-alpha.1`, are marked as pre-releases.
+3. Push a tag with the same version, for example `v0.8.0`. Versions with a suffix, such as `v0.8.0-beta.1`, are marked as pre-releases. Those with `-beta.X` are only offered in the beta channel, and those with any other suffix are never offered.
 4. When the workflow finishes, review the draft release and publish it. Its notes are the section for that version in `CHANGELOG.md`.
 
 The macOS application and its DMG are signed and notarised using the repository secrets `CSC_LINK` and `CSC_KEY_PASSWORD` (the certificate, as a base64-encoded `.p12` file, and its password), `APPLE_IDENTITY`, `APPLE_ID`, `APPLE_ID_PASSWORD` (an app-specific password), and `APPLE_TEAM_ID`.

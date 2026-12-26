@@ -54,18 +54,22 @@ fn file_url(server: &FileServer, path: &str) -> Result<Url> {
     Ok(url)
 }
 
-/// Downloads a file.
-pub async fn fetch(url: Url) -> Result<Vec<u8>> {
+/// Creates an HTTP client.
+pub fn client(timeout: Duration) -> Result<reqwest::Client> {
     // The plugin for the updates enables TLS in `reqwest`, which then needs to know the
     // implementation, even for HTTP. Use the same one as the plugin, to not
     // include two. It fails if there is one already.
     #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let client = reqwest::Client::builder()
+    Ok(reqwest::Client::builder()
         .connect_timeout(CONNECT_TIMEOUT)
-        .timeout(TIMEOUT)
-        .build()?;
-    let response = client
+        .timeout(timeout)
+        .build()?)
+}
+
+/// Downloads a file.
+pub async fn fetch(url: Url) -> Result<Vec<u8>> {
+    let response = client(TIMEOUT)?
         .get(url.clone())
         .send()
         .await

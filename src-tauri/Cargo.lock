@@ -487,6 +487,7 @@ dependencies = [
  "rfd",
  "rodio",
  "rustls",
+ "semver",
  "serde",
  "serde_json",
  "sha1",
