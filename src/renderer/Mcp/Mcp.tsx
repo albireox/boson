@@ -150,47 +150,53 @@ function Status({ keywords, interlocks }: AxesProps) {
   const hasGoodFiducials = getFlag(get('goodFiducialVersions'));
 
   return (
-    <Panel title='Status'>
-      <Field label='MCP'>
-        <Value severity={alive.severity}>{alive.text}</Value>
-      </Field>
-      <Field label='Axes controlled by'>
-        <Value current={isCurrent(get('semaphoreOwner'))}>
-          {getString(get('semaphoreOwner')) || '?'}
-        </Value>
-      </Field>
-      <Field label='Gang connector'>
-        <Value severity={gang.severity} current={isCurrent(get('apogeeGang'))}>
-          {gang.text}
-        </Value>
-      </Field>
-      <Field label='Instrument'>
-        <Value
-          severity={instrument.severity}
-          current={isCurrent(get('instrumentNum'))}
-        >
-          {instrument.text}
-        </Value>
-      </Field>
-      <Field label='Windscreen, azimuth'>
-        <Value severity={azimuth.severity}>{azimuth.text}</Value>
-      </Field>
-      <Field label='Windscreen, altitude'>
-        <Value severity={altitude.severity}>{altitude.text}</Value>
-      </Field>
-      <Field label='Versions'>
-        <Value current={isCurrent(get('mcpVersion'))}>
-          MCP {getString(get('mcpVersion')) ?? '?'}
-        </Value>
-        <Value current={isCurrent(get('plcVersion'))}>
-          PLC {getString(get('plcVersion')) ?? '?'}
-        </Value>
-      </Field>
-      {hasGoodFiducials === false && (
-        <Field label='Fiducials'>
-          <Value severity='warning'>Different versions</Value>
+    <Panel title='Status' fill>
+      {/* As tall as the panels at its side. */}
+      <Stack sx={{ height: '100%', justifyContent: 'space-between' }}>
+        <Field label='MCP'>
+          <Value severity={alive.severity}>{alive.text}</Value>
         </Field>
-      )}
+        <Field label='Axes controlled by'>
+          <Value current={isCurrent(get('semaphoreOwner'))}>
+            {getString(get('semaphoreOwner')) || '?'}
+          </Value>
+        </Field>
+        <Field label='Gang connector'>
+          <Value
+            severity={gang.severity}
+            current={isCurrent(get('apogeeGang'))}
+          >
+            {gang.text}
+          </Value>
+        </Field>
+        <Field label='Instrument'>
+          <Value
+            severity={instrument.severity}
+            current={isCurrent(get('instrumentNum'))}
+          >
+            {instrument.text}
+          </Value>
+        </Field>
+        <Field label='Windscreen, azimuth'>
+          <Value severity={azimuth.severity}>{azimuth.text}</Value>
+        </Field>
+        <Field label='Windscreen, altitude'>
+          <Value severity={altitude.severity}>{altitude.text}</Value>
+        </Field>
+        <Field label='Versions'>
+          <Value current={isCurrent(get('mcpVersion'))}>
+            MCP {getString(get('mcpVersion')) ?? '?'}
+          </Value>
+          <Value current={isCurrent(get('plcVersion'))}>
+            PLC {getString(get('plcVersion')) ?? '?'}
+          </Value>
+        </Field>
+        {hasGoodFiducials === false && (
+          <Field label='Fiducials'>
+            <Value severity='warning'>Different versions</Value>
+          </Field>
+        )}
+      </Stack>
     </Panel>
   );
 }
@@ -237,37 +243,41 @@ function McpView() {
             acknowledged.
           </Alert>
         )}
+        {/* Two rows, so that the panels of both columns are aligned. */}
         <Box
           sx={{
             display: 'grid',
             gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
             gap: 1.5,
-            alignItems: 'start',
           }}
         >
+          <Box sx={{ position: 'relative', alignSelf: 'center' }}>
+            <Diagram petals={petals} lamps={lamps} />
+            {petals.every((petal) => petal === 'unknown') && (
+              // Between the lamps, so that the height of the window does not change.
+              <Typography
+                variant='body2'
+                color='textSecondary'
+                sx={{
+                  position: 'absolute',
+                  bottom: 0,
+                  left: '18%',
+                  right: '18%',
+                  textAlign: 'center',
+                }}
+              >
+                The state is not known. Use the button at the top to update it.
+              </Typography>
+            )}
+          </Box>
+          <FlatField
+            petals={petals}
+            isCommandedOpen={getFlag(current['mcp.ffsCommandedOpen'])}
+            lamps={lamps}
+            interlocks={interlocks}
+          />
+          <Status keywords={keywords} interlocks={interlocks} />
           <Stack spacing={1.5}>
-            <Box>
-              <Diagram petals={petals} lamps={lamps} />
-              {petals.every((petal) => petal === 'unknown') && (
-                <Typography
-                  variant='body2'
-                  color='textSecondary'
-                  sx={{ textAlign: 'center' }}
-                >
-                  The state is not known. Use the button at the top to update
-                  it.
-                </Typography>
-              )}
-            </Box>
-            <Status keywords={keywords} interlocks={interlocks} />
-          </Stack>
-          <Stack spacing={1.5}>
-            <FlatField
-              petals={petals}
-              isCommandedOpen={getFlag(current['mcp.ffsCommandedOpen'])}
-              lamps={lamps}
-              interlocks={interlocks}
-            />
             <Axes keywords={keywords} interlocks={interlocks} />
             <Counterweights counterweights={getCounterweights(current)} />
           </Stack>

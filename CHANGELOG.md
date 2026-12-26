@@ -107,6 +107,7 @@
 - In the _HAL_ window, the button to load a design loads the next one in the queue of the scheduler if there is no design number. The field is empty, instead of `?`, if the design is not known.
 - The _Mirror status_ window has the same style as the others, with the state of each mirror in a badge, in red if it failed or is not homed, and its progress in a table. The mirrors are M1 and M2, as in the _Collimate_ window, the units of the actuators are microsteps, and the numbers have thousands separators.
 - The button to open the petals in the _MCP_ window is disabled if the interlocks do not allow it, and its tooltip says why, instead of a message below.
+- The _MCP_ window has a fixed size, and the panels of its two columns are aligned. It is only taller while it shows that the MCP has restarted.
 
 ### 🔧 Fixed
 

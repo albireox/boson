@@ -167,11 +167,11 @@
       "maxWidth": 520
     },
     "mcp": {
-      "width": 860,
+      "width": 800,
       "height": 720,
-      "minWidth": 760,
-      "minHeight": 480,
-      "maxWidth": 1040
+      "minWidth": 800,
+      "minHeight": 720,
+      "maxWidth": 800
     },
     "keywords": {
       "width": 900,

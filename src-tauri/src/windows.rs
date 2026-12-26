@@ -159,6 +159,13 @@ fn initial_width(saved: &WindowParams, defaults: &WindowParams) -> f64 {
         .min(defaults.max_width.unwrap_or(f64::MAX))
 }
 
+/// Whether the user may have selected the saved height. The defaults do not have a position,
+/// and a height under the minimum is that of the contents, or from a previous version.
+fn is_user_height(saved: &WindowParams, defaults: &WindowParams) -> bool {
+    let min_height = defaults.min_height.unwrap_or(MIN_SIZE);
+    saved.y.is_some() && saved.height.is_some_and(|height| height >= min_height)
+}
+
 fn min_option(a: Option<f64>, b: Option<f64>) -> Option<f64> {
     match (a, b) {
         (Some(a), Some(b)) => Some(a.min(b)),
@@ -330,8 +337,7 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
     app.state::<Fits>().lock().insert(
         label.clone(),
         WindowFit {
-            // The defaults do not have a position.
-            fit: Fit::new(height, saved.y.is_some()),
+            fit: Fit::new(height, is_user_height(&saved, &defaults)),
             changes: 0,
             can_move: false,
         },
@@ -750,6 +756,42 @@ mod tests {
         assert_eq!(space.new_top(980.0), Some(50.0));
         // It never hides the title.
         assert_eq!(space.new_top(1500.0), Some(50.0));
+    }
+
+    #[test]
+    fn heights_under_the_minimum_are_not_from_the_user() {
+        let defaults = WindowParams {
+            min_height: Some(720.0),
+            ..Default::default()
+        };
+        for (height, y, expected) in [
+            (Some(800.0), Some(10.0), true),
+            (Some(720.0), Some(10.0), true),
+            (Some(600.0), Some(10.0), false),
+            (Some(800.0), None, false),
+            (None, Some(10.0), false),
+        ] {
+            let saved = WindowParams {
+                height,
+                y,
+                ..Default::default()
+            };
+            assert_eq!(is_user_height(&saved, &defaults), expected);
+        }
+    }
+
+    #[test]
+    fn the_height_of_a_window_with_a_fixed_size_is_that_of_its_contents() {
+        let params = WindowParams {
+            min_height: Some(720.0),
+            ..Default::default()
+        };
+        let constraints = params.constraints(Some(711.0));
+        assert_eq!(constraints.min_height, constraints.max_height);
+        assert_eq!(
+            constraints.max_height,
+            Some(LogicalUnit::new(711.0).into())
+        );
     }
 
     #[test]
