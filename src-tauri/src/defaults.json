@@ -84,7 +84,7 @@
     "HAL": {
       "width": 780,
       "height": 700,
-      "minWidth": 740,
+      "minWidth": 780,
       "minHeight": 400,
       "maxWidth": 860
     },

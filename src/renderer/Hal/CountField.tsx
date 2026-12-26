@@ -7,8 +7,8 @@
 
 import { Box, Button } from '@mui/material';
 import React from 'react';
+import ChangeNotice from './ChangeNotice';
 import { parseCount } from './commands';
-import CountNotice from './CountNotice';
 import { Field } from './Fields';
 
 interface CountFieldProps {
@@ -81,7 +81,10 @@ export default function CountField(props: CountFieldProps) {
           Set
         </Button>
       )}
-      <CountNotice count={sent} onClose={() => setSent(null)} />
+      <ChangeNotice
+        text={sent && `Expose count is now ${sent}`}
+        onClose={() => setSent(null)}
+      />
     </Box>
   );
 }

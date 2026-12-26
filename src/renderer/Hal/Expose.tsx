@@ -5,10 +5,22 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Stack, Typography } from '@mui/material';
+import {
+  Box,
+  Button,
+  IconButton,
+  Stack,
+  Tooltip,
+  Typography,
+} from '@mui/material';
+import { X } from 'lucide-react';
 import React from 'react';
 import { type Keyword } from 'renderer/api';
-import { CommandButton } from 'renderer/components';
+import {
+  CommandButton,
+  SegmentedControl,
+  type SegmentedControlProps,
+} from 'renderer/components';
 import {
   useFeedback,
   useIsCurrent,
@@ -17,19 +29,24 @@ import {
   useKeywordListener,
   useKeywords,
   useObservatory,
+  useStageStatus,
   useStore,
 } from 'renderer/hooks';
 import { getStrings } from 'renderer/keywords';
-import { getExposeCommand } from './commands';
-import CountField from './CountField';
+import ChangeNotice from './ChangeNotice';
+import {
+  type ExposeOptions,
+  getExposeCommand,
+  getExposeErrors,
+  getInstruments,
+} from './commands';
 import { estimateExposure, getExposureState } from './exposure';
 import ExposureProgress from './ExposureProgress';
 import { Field, Option } from './Fields';
-import { EXPOSE_DEFAULTS } from './macros';
 import PauseResumeButton from './PauseResumeButton';
 import Section from './Section';
 import StageButtons from './StageButtons';
-import StageMode from './StageMode';
+import { getExposeStages, getRunningStages } from './stages';
 import useStageSelection from './useStageSelection';
 
 /** The stages of the expose macro that HAL is running. Empty if not known. */
@@ -42,18 +59,64 @@ function useActorStages() {
   return stages;
 }
 
+const INSTRUMENTS = {
+  both: 'Both',
+  expose_boss: 'BOSS',
+  expose_apogee: 'APOGEE',
+};
+const TIMES = { auto: 'Auto', manual: 'Manual' };
+
+interface ChoiceProps extends SegmentedControlProps {
+  tooltip: string;
+  disabled: boolean;
+}
+
+function Choice({ tooltip, disabled, ...props }: ChoiceProps) {
+  return (
+    <Tooltip title={tooltip} placement='top'>
+      <span>
+        <Box inert={disabled} sx={{ opacity: disabled ? 0.5 : 1 }}>
+          <SegmentedControl {...props} />
+        </Box>
+      </span>
+    </Tooltip>
+  );
+}
+
+/** What the user writes. `null` for the default values in the preferences. */
+interface Form {
+  autoTimes: boolean;
+  bossTime: string | null;
+  /** If only APOGEE exposes. */
+  apogeeReads: string | null;
+  /** With both instruments. Empty to match the BOSS time. */
+  matchedReads: string;
+  count: string;
+  pairs: boolean;
+}
+
+const DEFAULT_FORM: Form = {
+  autoTimes: true,
+  bossTime: null,
+  apogeeReads: null,
+  matchedReads: '',
+  count: '1',
+  pairs: true,
+};
+
 export default function Expose({ locked }: { locked: boolean }) {
   const [defaultReads] = useStore<number>('hal.apogeeReads');
   const [defaultTime] = useStore<number>('hal.bossExposureTime');
-  // What the user typed, instead of the values in the preferences.
-  const [typedReads, setTypedReads] = React.useState<string | null>(null);
-  const [typedTime, setTypedTime] = React.useState<string | null>(null);
-  const [count, setCount] = React.useState(EXPOSE_DEFAULTS.count);
-  const [pairs, setPairs] = React.useState(EXPOSE_DEFAULTS.pairs);
+  const [form, setForm] = React.useState(DEFAULT_FORM);
+  // The changes while the macro is running, which are not sent until the user asks for it.
+  const [draft, setDraft] = React.useState<Form | null>(null);
+  const [isSending, setIsSending] = React.useState(false);
+  const [notice, setNotice] = React.useState<string | null>(null);
 
   const isRunning = useIsMacroRunning('expose');
   const observatory = useObservatory();
-  const selection = useStageSelection('expose', isRunning, true);
+  const selection = useStageSelection('expose', isRunning);
+  const runningStages = getRunningStages('expose', useStageStatus('expose'));
   const actorStages = useActorStages();
   const { confirm, send } = useFeedback();
   const keywords = useKeywords([
@@ -66,36 +129,66 @@ export default function Expose({ locked }: { locked: boolean }) {
   const isCurrent = useIsCurrent();
   const runningMacros = useKeyword('hal.running_macros');
 
-  const { stages } = selection;
-  const options = {
-    stages,
-    // Also if the fields are empty.
-    bossTime: typedTime?.trim() || `${defaultTime}`,
-    apogeeReads: typedReads?.trim() || `${defaultReads}`,
-    count,
-    pairs,
-  };
-  const estimate = estimateExposure(options, observatory);
+  if (!isRunning && draft !== null) setDraft(null);
+  const values = draft ?? form;
+  const change = (newValues: Partial<Form>) =>
+    (isRunning ? setDraft : setForm)({ ...values, ...newValues });
 
-  const modifyCount = async (newCount: string) => {
-    // HAL would also change the exposure time to the one for the synced stages.
-    const running = { ...options, stages: selection.beforeSync };
-    const command = getExposeCommand(running, newCount);
+  // While it runs, the instruments that HAL reports, which cannot be changed.
+  const isKnown = isRunning && runningStages.length > 0;
+  const stages = getExposeStages(isKnown ? runningStages : selection.stages);
+  const isApogeeOnly = stages.length === 1 && stages[0] === 'expose_apogee';
+  const options: ExposeOptions = {
+    stages,
+    autoTimes: values.autoTimes,
+    // Also if the fields are empty.
+    bossTime: values.bossTime?.trim() || `${defaultTime}`,
+    apogeeReads: isApogeeOnly
+      ? values.apogeeReads?.trim() || `${defaultReads}`
+      : values.matchedReads,
+    count: values.count,
+    pairs: values.pairs,
+  };
+  const { hasBoss, hasApogee, isManual } = getInstruments(options);
+  const errors = getExposeErrors(options);
+  const estimate = estimateExposure(options, observatory);
+  const command = getExposeCommand(options);
+
+  const getPlaceholder = (exposes: boolean, manual: string) =>
+    exposes ? (isManual ? manual : 'Auto') : '–';
+
+  const modify = async () => {
+    const newCommand = getExposeCommand(options, true);
+    if (!draft || !newCommand || isSending) return;
     const accepted = await confirm({
-      title: 'Change the number of exposures?',
+      title: 'Change the exposures?',
       message: (
         <>
-          HAL does not remember the other options of the exposures, so they are
-          sent again with the values in this window. Check that they are the
-          same if somebody else started them.
+          The exposures that have already started do not change. HAL does not
+          remember the other options, so they are sent again with the values in
+          this window. Check that they are the same if somebody else started the
+          macro.
           <Typography variant='caption' component='div' sx={{ pt: 1 }}>
-            {command}
+            {newCommand}
           </Typography>
         </>
       ),
       accept: 'Change',
     });
-    return accepted && (await send(command, { showFailure: true }));
+    if (!accepted) return;
+    setIsSending(true);
+    const succeeded = await send(newCommand, { showFailure: true });
+    setIsSending(false);
+    if (succeeded) {
+      setForm(draft);
+      setDraft(null);
+      setNotice('The exposures have been changed');
+    }
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Enter') void modify();
+    if (event.key === 'Escape') setDraft(null);
   };
 
   const progress = (
@@ -121,9 +214,6 @@ export default function Expose({ locked }: { locked: boolean }) {
     );
   };
 
-  const hasBoss = stages.length === 0 || stages.includes('expose_boss');
-  const hasApogee = stages.includes('expose_apogee');
-
   return (
     <Section
       title='Expose'
@@ -132,51 +222,127 @@ export default function Expose({ locked }: { locked: boolean }) {
       locked={locked}
       controls={
         <>
-          <StageMode
-            selected={stages}
-            onChange={selection.select}
-            autoMode
+          <Choice
+            label='Instruments'
+            tooltip={
+              isRunning
+                ? 'The instruments cannot be changed while the macro is running'
+                : 'The instruments that expose'
+            }
+            options={INSTRUMENTS}
+            value={stages[0] ?? 'both'}
+            onChange={(value) =>
+              selection.select([value === 'both' ? 'all' : value])
+            }
             disabled={isRunning}
           />
-          {hasBoss && (
-            <Field
-              label='BOSS exposure time'
-              unit='s'
-              value={typedTime ?? `${defaultTime}`}
-              onChange={setTypedTime}
-              disabled={isRunning}
-              width={186}
-            />
-          )}
-          {!hasBoss && hasApogee && (
-            <Field
-              label='Reads'
-              type='number'
-              value={typedReads ?? `${defaultReads}`}
-              onChange={setTypedReads}
-              disabled={isRunning}
-              width={114}
-            />
-          )}
-          <CountField
-            value={count}
-            onChange={setCount}
-            isRunning={isRunning}
-            onModify={modifyCount}
+          <Choice
+            label='Exposure times'
+            tooltip={
+              hasBoss
+                ? 'With Auto, HAL sets the exposure times for the design'
+                : 'HAL only sets the exposure times if BOSS exposes'
+            }
+            options={TIMES}
+            value={isManual ? 'manual' : 'auto'}
+            onChange={(value) => change({ autoTimes: value === 'auto' })}
+            disabled={!hasBoss || isSending}
+          />
+        </>
+      }
+      moreControls={
+        <>
+          {/* Always visible, so that the others do not move. */}
+          <Field
+            label='BOSS time'
+            unit={isManual && hasBoss ? 's' : undefined}
+            value={
+              isManual && hasBoss ? (values.bossTime ?? `${defaultTime}`) : ''
+            }
+            placeholder={getPlaceholder(hasBoss, `${defaultTime}`)}
+            onChange={(bossTime) => change({ bossTime })}
+            onKeyDown={handleKeyDown}
+            error={errors.bossTime}
+            disabled={!isManual || !hasBoss || isSending}
+            width={132}
+          />
+          <Field
+            label='APOGEE reads'
+            value={
+              !isManual || !hasApogee
+                ? ''
+                : isApogeeOnly
+                  ? (values.apogeeReads ?? `${defaultReads}`)
+                  : values.matchedReads
+            }
+            placeholder={getPlaceholder(
+              hasApogee,
+              isApogeeOnly ? `${defaultReads}` : 'Match'
+            )}
+            title={
+              isApogeeOnly
+                ? 'For each dither'
+                : 'For each dither. If it is empty they match the BOSS time'
+            }
+            onChange={(reads) =>
+              change(
+                isApogeeOnly ? { apogeeReads: reads } : { matchedReads: reads }
+              )
+            }
+            onKeyDown={handleKeyDown}
+            error={errors.apogeeReads}
+            disabled={!isManual || !hasApogee || isSending}
+            width={158}
+          />
+          <Field
+            label='Count'
+            type='number'
+            value={values.count}
+            onChange={(count) => change({ count })}
+            onKeyDown={handleKeyDown}
+            error={errors.count}
+            disabled={isSending}
+            width={104}
           />
           <Option
             label='Pairs'
-            checked={pairs}
-            onChange={setPairs}
+            checked={values.pairs}
+            onChange={(pairs) => change({ pairs })}
             disabled={isRunning}
           />
+          {draft && (
+            <>
+              <Button
+                variant='contained'
+                disabled={command === null}
+                loading={isSending}
+                onClick={() => void modify()}
+              >
+                Set
+              </Button>
+              <Tooltip title='Discard the changes'>
+                <span>
+                  <IconButton
+                    aria-label='Discard the changes'
+                    disabled={isSending}
+                    onClick={() => setDraft(null)}
+                  >
+                    <X size={16} />
+                  </IconButton>
+                </span>
+              </Tooltip>
+            </>
+          )}
+          <ChangeNotice text={notice} onClose={() => setNotice(null)} />
         </>
       }
       actions={
         <>
           {isRunning && <PauseResumeButton macro='expose' />}
           <CommandButton
-            command={getExposeCommand(options)}
+            command={command ?? ''}
+            tooltip={command ?? 'Some of the values are not valid'}
+            disabled={!isRunning && command === null}
             abortCommand='hal expose --stop'
             isRunning={isRunning}
             runningText='Stop'
@@ -190,8 +356,7 @@ export default function Expose({ locked }: { locked: boolean }) {
       <Stack direction='row' spacing={2} sx={{ alignItems: 'center' }}>
         <StageButtons
           macro='expose'
-          selected={stages}
-          onChange={selection.select}
+          // They are selected with the instruments.
           disabled={isRunning || locked}
         />
         <Stack spacing={0.5} sx={{ width: '50%', flexShrink: 0 }}>
@@ -205,9 +370,9 @@ export default function Expose({ locked }: { locked: boolean }) {
               )}
             </>
           ) : (
-            (stages.includes('auto')
-              ? ['HAL sets the exposure times']
-              : [estimate.boss, estimate.apogee]
+            (isManual
+              ? [estimate.boss, estimate.apogee]
+              : ['HAL sets the exposure times']
             ).map(
               (text) =>
                 text && (

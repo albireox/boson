@@ -5,11 +5,20 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { alpha, Box, Paper, Stack, Typography } from '@mui/material';
+import {
+  alpha,
+  Box,
+  Paper,
+  Stack,
+  type Theme,
+  Typography,
+} from '@mui/material';
 import { useStore } from 'renderer/hooks';
 
 /** So that the controls of all the sections start at the same position. */
 const TITLE_WIDTH = 112;
+/** Between the title, the controls, and the buttons. */
+const SPACING = 1.25;
 
 interface SectionProps {
   title: string;
@@ -21,13 +30,18 @@ interface SectionProps {
   locked?: boolean;
   /** Between the title and the actions. */
   controls?: React.ReactNode;
+  /** More controls, in a second row. */
+  moreControls?: React.ReactNode;
   /** The buttons, at the right. */
   actions?: React.ReactNode;
   /** The stages and progress, below the controls. */
   children?: React.ReactNode;
 }
 
-/** A part of the window, with its title, controls, and buttons in a single row. */
+/**
+ * A part of the window, with its title, controls, and buttons in a single row. What is below
+ * starts at the same position as the controls.
+ */
 export default function Section(props: SectionProps) {
   const { title, color, running, locked = false } = props;
   const [useColours] = useStore<boolean>('hal.useColours');
@@ -37,6 +51,10 @@ export default function Section(props: SectionProps) {
   const tint = ownColor ?? (running && 'success');
   const opacity = useColours ? 0.1 : 0.05;
   const dimmed = { opacity: locked ? 0.5 : 1 };
+  const below = {
+    ml: (theme: Theme) => `calc(${TITLE_WIDTH}px + ${theme.spacing(SPACING)})`,
+    '&:not(:empty)': { mt: SPACING },
+  };
 
   return (
     <Paper
@@ -57,7 +75,7 @@ export default function Section(props: SectionProps) {
     >
       <Stack
         direction='row'
-        spacing={1.25}
+        spacing={SPACING}
         inert={locked}
         sx={{ alignItems: 'center', ...dimmed }}
       >
@@ -72,7 +90,7 @@ export default function Section(props: SectionProps) {
         <Stack
           direction='row'
           useFlexGap
-          spacing={1.25}
+          spacing={SPACING}
           sx={{
             flexGrow: 1,
             flexWrap: 'wrap',
@@ -95,8 +113,19 @@ export default function Section(props: SectionProps) {
           {props.actions}
         </Stack>
       </Stack>
+      {props.moreControls && (
+        <Stack
+          direction='row'
+          useFlexGap
+          spacing={SPACING}
+          inert={locked}
+          sx={{ flexWrap: 'wrap', alignItems: 'center', ...below, ...dimmed }}
+        >
+          {props.moreControls}
+        </Stack>
+      )}
       {/* Not dimmed, since the auto-pilot also runs the stages of the macros. */}
-      <Box inert={locked} sx={{ '&:not(:empty)': { mt: 1.25 } }}>
+      <Box inert={locked} sx={below}>
         {props.children}
       </Box>
     </Paper>

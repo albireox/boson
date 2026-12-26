@@ -20,6 +20,10 @@ interface FieldProps {
   unit?: string;
   disabled?: boolean;
   error?: boolean;
+  /** What is used if it is empty. */
+  placeholder?: string;
+  /** A tooltip. */
+  title?: string;
   onKeyDown?: React.KeyboardEventHandler;
   width: number;
 }

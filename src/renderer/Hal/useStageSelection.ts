@@ -16,7 +16,7 @@ import {
 
 /**
  * The stages selected for a macro. If the stages are synced, those of the running macro
- * replace the ones that the user selected. `beforeSync` are still the latter.
+ * replace the ones that the user selected.
  */
 export default function useStageSelection(
   macro: MacroName,
@@ -28,7 +28,7 @@ export default function useStageSelection(
 
   const initial = () => {
     const stages = createEmptySelection(autoMode);
-    return { stages, beforeSync: stages, autoMode };
+    return { stages, autoMode };
   };
   const [selection, setSelection] = React.useState(initial);
   if (selection.autoMode !== autoMode) setSelection(initial());
@@ -47,12 +47,8 @@ export default function useStageSelection(
 
   const select = (values: string[]) => {
     const stages = getNextSelection(values, autoMode);
-    setSelection({ stages, beforeSync: stages, autoMode });
+    setSelection({ stages, autoMode });
   };
 
-  return {
-    stages: selection.stages,
-    beforeSync: selection.beforeSync,
-    select,
-  };
+  return { stages: selection.stages, select };
 }
