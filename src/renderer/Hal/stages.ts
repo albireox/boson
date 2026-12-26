@@ -38,6 +38,11 @@ export function getRunningStages(
   );
 }
 
+/** Those of the expose macro that the command needs. Empty if both instruments expose. */
+export function getExposeStages(stages: string[]) {
+  return stages.length === 1 ? stages : [];
+}
+
 /**
  * The selection after HAL reports the stages of a running macro. It does not change if
  * they are not known, since an empty selection would run all of them, or if it already

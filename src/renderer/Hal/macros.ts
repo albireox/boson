@@ -59,10 +59,3 @@ export const MACROS: Record<MacroName, Macro> = {
     descriptions: { expose_boss: 'BOSS', expose_apogee: 'APOGEE' },
   },
 };
-
-export const EXPOSE_DEFAULTS = {
-  apogeeReads: '46',
-  bossExptime: '900',
-  pairs: true,
-  count: '1',
-};

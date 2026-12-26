@@ -30,7 +30,10 @@ export { default as Panel } from './Panel';
 export { default as PersistentDrawer } from './PersistentDrawer';
 export { default as ResetZoomButton } from './ResetZoomButton';
 export { default as SearchBox } from './SearchBox';
-export { default as SegmentedControl } from './SegmentedControl';
+export {
+  default as SegmentedControl,
+  type SegmentedControlProps,
+} from './SegmentedControl';
 export { default as StatusBadge, type StatusColor } from './StatusBadge';
 export { default as ToneSwatch } from './ToneSwatch';
 export { default as Value, getValueColor, type Severity } from './Value';

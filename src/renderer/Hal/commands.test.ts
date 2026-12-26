@@ -13,6 +13,7 @@ import {
   getAutoPilotStartCommand,
   getAutoPilotStopCommand,
   getExposeCommand,
+  getExposeErrors,
   getGotoFieldCommand,
   getLoadDesignCommand,
   getPauseCommand,
@@ -29,9 +30,10 @@ const GOTO = {
 };
 
 const EXPOSE = {
-  stages: ['auto'],
+  stages: [],
+  autoTimes: true,
   bossTime: '900',
-  apogeeReads: '46',
+  apogeeReads: '',
   count: '1',
   pairs: true,
 };
@@ -65,41 +67,64 @@ describe('gotoFieldCommand', () => {
 });
 
 describe('exposeCommand', () => {
+  const boss = { ...EXPOSE, stages: ['expose_boss'] };
+  const apogee = { ...EXPOSE, stages: ['expose_apogee'], apogeeReads: '46' };
+
   it('does not send times in auto mode', () => {
     expect(getExposeCommand(EXPOSE)).toBe('hal expose --pairs --count 1');
+    expect(getExposeCommand(boss)).toBe(
+      'hal expose -s expose_boss --pairs --count 1'
+    );
   });
 
-  it('sends the BOSS time if BOSS is exposing', () => {
-    expect(getExposeCommand({ ...EXPOSE, stages: [] })).toBe(
-      'hal expose --pairs -b 900 --count 1'
+  it('sends the times of the instruments that expose', () => {
+    const manual = { ...EXPOSE, autoTimes: false, bossTime: ' 600.5 ' };
+    expect(getExposeCommand(manual)).toBe(
+      'hal expose --pairs -b 600.5 --count 1'
+    );
+    expect(getExposeCommand({ ...manual, apogeeReads: '30' })).toBe(
+      'hal expose --pairs -b 600.5 --reads 30 --count 1'
     );
     expect(
       getExposeCommand({
-        ...EXPOSE,
-        stages: ['expose_apogee', 'expose_boss'],
-        bossTime: '',
-        count: '',
+        ...manual,
+        stages: ['expose_boss'],
+        apogeeReads: '30',
         pairs: false,
       })
-    ).toBe(
-      'hal expose -s expose_apogee,expose_boss --no-pairs -b 900 --count 1'
-    );
+    ).toBe('hal expose -s expose_boss --no-pairs -b 600.5 --count 1');
   });
 
-  it('sends the reads only for APOGEE', () => {
+  it('always sends the reads if only APOGEE exposes', () => {
+    const command = 'hal expose -s expose_apogee --pairs --reads 46 --count 1';
+    expect(getExposeCommand(apogee)).toBe(command);
+    expect(getExposeCommand({ ...apogee, autoTimes: false })).toBe(command);
+    expect(getExposeCommand({ ...apogee, apogeeReads: '' })).toBeNull();
+  });
+
+  it('modifies the macro that is running', () => {
     expect(
-      getExposeCommand({
-        ...EXPOSE,
-        stages: ['expose_apogee'],
-        apogeeReads: '',
-      })
-    ).toBe('hal expose -s expose_apogee --pairs --reads 46 --count 1');
+      getExposeCommand({ ...EXPOSE, autoTimes: false, count: '3' }, true)
+    ).toBe('hal expose --modify --pairs -b 900 --count 3');
   });
 
-  it('modifies the count', () => {
-    expect(getExposeCommand(EXPOSE, '3')).toBe(
-      'hal expose --modify --pairs --count 3'
-    );
+  it('only checks the values that are used', () => {
+    const wrong = { ...EXPOSE, bossTime: 'x', apogeeReads: 'x' };
+    expect(getExposeCommand(wrong)).toBe('hal expose --pairs --count 1');
+    expect(getExposeErrors({ ...wrong, autoTimes: false })).toEqual({
+      bossTime: true,
+      apogeeReads: true,
+      count: false,
+    });
+    expect(getExposeErrors({ ...apogee, bossTime: 'x', count: '0' })).toEqual({
+      bossTime: false,
+      apogeeReads: false,
+      count: true,
+    });
+    for (const bossTime of ['', '0', '-1', '1e3', '900 --stop']) {
+      const options = { ...EXPOSE, autoTimes: false, bossTime };
+      expect(getExposeCommand(options), bossTime).toBeNull();
+    }
   });
 
   it('only changes the count to a positive number', () => {

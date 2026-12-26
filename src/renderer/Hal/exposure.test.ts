@@ -17,8 +17,9 @@ import {
 
 const OPTIONS = {
   stages: [],
+  autoTimes: false,
   bossTime: '900',
-  apogeeReads: '46',
+  apogeeReads: '',
   count: '2',
   pairs: true,
 };
@@ -50,17 +51,27 @@ describe('estimateExposure', () => {
     ).toEqual({ boss: 'BOSS: ~1960 s (2x900)' });
     expect(
       estimateExposure(
-        { ...OPTIONS, stages: ['expose_apogee'], pairs: false },
+        {
+          ...OPTIONS,
+          stages: ['expose_apogee'],
+          apogeeReads: '46',
+          pairs: false,
+        },
         'APO'
       )
-    ).toEqual({ apogee: 'APOGEE: ~975 s (2 A)' });
-    expect(estimateExposure({ ...OPTIONS, stages: ['auto'] }, 'APO')).toEqual(
+    ).toEqual({ apogee: 'APOGEE: ~975 s (2xA)' });
+    expect(estimateExposure({ ...OPTIONS, autoTimes: true }, 'APO')).toEqual(
       {}
     );
     expect(estimateExposure({ ...OPTIONS, bossTime: 'x' }, 'APO').boss).toBe(
       'BOSS: ~? s (2x?)'
     );
   });
+});
+
+it('estimates the APOGEE time from its reads', () => {
+  const { apogee } = estimateExposure({ ...OPTIONS, apogeeReads: '40' }, 'APO');
+  expect(apogee).toBe('APOGEE: ~1696 s (2xAB)');
 });
 
 describe('progress', () => {

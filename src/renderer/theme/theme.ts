@@ -291,6 +291,10 @@ export default function createBosonTheme(mode: Mode) {
             '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
               borderWidth: 1,
             },
+            // By default it stands out more than those that are enabled.
+            '&.Mui-disabled .MuiOutlinedInput-notchedOutline': {
+              borderColor: colors.border,
+            },
           },
           input: { height: 20, padding: '7px 12px' },
           notchedOutline: {

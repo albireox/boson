@@ -7,8 +7,6 @@
 
 // The commands that the window sends.
 
-import { EXPOSE_DEFAULTS } from './macros';
-
 export interface GotoFieldOptions {
   /** The selected stages. Empty means all. */
   stages: string[];
@@ -34,32 +32,63 @@ export function getGotoFieldCommand(options: GotoFieldOptions) {
 }
 
 export interface ExposeOptions {
+  /** `expose_boss` or `expose_apogee`. Empty means both. */
   stages: string[];
+  /** HAL sets the times, from the design. It does not apply if only APOGEE exposes. */
+  autoTimes: boolean;
   bossTime: string;
+  /** For each dither. With both instruments it can be empty, to match the BOSS time. */
   apogeeReads: string;
   count: string;
   pairs: boolean;
 }
 
-/** With `newCount`, the command that changes the count of the running macro. */
-export function getExposeCommand(options: ExposeOptions, newCount?: string) {
+/** Which instruments expose, and whether the user sets the times. */
+export function getInstruments({ stages, autoTimes }: ExposeOptions) {
+  const hasBoss = stages.length === 0 || stages.includes('expose_boss');
+  const hasApogee = stages.length === 0 || stages.includes('expose_apogee');
+  // Without BOSS each dither would have the time for a BOSS exposure.
+  return { hasBoss, hasApogee, isManual: !autoTimes || !hasBoss };
+}
+
+/** Which of the values that are used are not valid. */
+export function getExposeErrors(options: ExposeOptions) {
+  const { hasBoss, hasApogee, isManual } = getInstruments(options);
+  const time = options.bossTime.trim();
+  const reads = options.apogeeReads.trim();
+  const isTime = /^(\d+\.?\d*|\.\d+)$/.test(time) && Number(time) > 0;
+  const canMatch = hasBoss && reads === '';
+  return {
+    bossTime: isManual && hasBoss && !isTime,
+    apogeeReads:
+      isManual && hasApogee && !canMatch && parseCount(reads) === null,
+    count: parseCount(options.count) === null,
+  };
+}
+
+/**
+ * The command of the expose macro, or `null` if a value is not valid. With `modify` it
+ * changes the macro that is running. HAL then does not change the instruments, and does
+ * not remember the previous options. See `expose.py`, in the commands of HAL.
+ */
+export function getExposeCommand(options: ExposeOptions, modify = false) {
+  if (Object.values(getExposeErrors(options)).some(Boolean)) return null;
+
   const { stages, bossTime, apogeeReads, count, pairs } = options;
+  const { hasBoss, hasApogee, isManual } = getInstruments(options);
   const command = ['hal expose'];
 
-  if (newCount !== undefined) command.push('--modify');
-
-  const joined = stages.filter((stage) => stage !== 'auto').join(',');
-  if (joined.length > 0) command.push(`-s ${joined}`);
-
+  if (modify) command.push('--modify');
+  if (!hasBoss || !hasApogee) command.push(`-s ${stages.join(',')}`);
   command.push(pairs ? '--pairs' : '--no-pairs');
 
-  if (stages.length === 0 || stages.includes('expose_boss')) {
-    command.push(`-b ${bossTime || EXPOSE_DEFAULTS.bossExptime}`);
-  } else if (stages.includes('expose_apogee')) {
-    command.push(`--reads ${apogeeReads || EXPOSE_DEFAULTS.apogeeReads}`);
+  if (isManual && hasBoss) command.push(`-b ${bossTime.trim()}`);
+  // Without the reads HAL matches the duration of the BOSS exposures.
+  if (isManual && hasApogee && apogeeReads.trim() !== '') {
+    command.push(`--reads ${parseCount(apogeeReads)}`);
   }
 
-  command.push(`--count ${newCount ?? (count || EXPOSE_DEFAULTS.count)}`);
+  command.push(`--count ${parseCount(count)}`);
   return command.join(' ');
 }
 

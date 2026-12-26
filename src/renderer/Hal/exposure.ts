@@ -8,40 +8,37 @@
 import type { Keyword } from 'renderer/api';
 import isExposing, { type CameraStates } from 'renderer/hooks/isExposing';
 import { getNumber, getString } from 'renderer/keywords';
-import { EXPOSE_DEFAULTS } from './macros';
-import type { ExposeOptions } from './commands';
+import { type ExposeOptions, getInstruments, parseCount } from './commands';
+
+/** Seconds of each APOGEE read. */
+const READ_TIME = 10.6;
 
 /** Approximate duration of the exposures of the expose macro, for each camera. */
 export function estimateExposure(options: ExposeOptions, observatory: string) {
-  const { stages, pairs } = options;
+  const { hasBoss, hasApogee, isManual } = getInstruments(options);
   const result: { boss?: string; apogee?: string } = {};
-
-  // HAL decides the cameras and exposure times.
-  if (stages.includes('auto')) return result;
+  if (!isManual) return result;
 
   const overhead = observatory === 'APO' ? 80 : 40;
   const readout = observatory === 'APO' ? 67 : 35;
-  const type = pairs ? 'AB' : 'A';
-  const count = parseInt(options.count || EXPOSE_DEFAULTS.count, 10);
+  const type = options.pairs ? 'AB' : 'A';
+  const count = parseCount(options.count) ?? '?';
   const format = (value: number) =>
     Number.isFinite(value) ? String(Math.round(value)) : '?';
 
-  if (stages.length === 0 || stages.includes('expose_boss')) {
-    const time = parseFloat(options.bossTime || EXPOSE_DEFAULTS.bossExptime);
-    const total = count * (time + overhead);
-    result.boss = `BOSS: ~${format(total)} s (${format(count)}x${format(time)})`;
-    if (stages.length === 0 || stages.includes('expose_apogee')) {
-      result.apogee = `APOGEE: ~${format(total - readout)} s (${format(count)}x${type})`;
-    }
-  } else {
-    const reads = parseInt(
-      options.apogeeReads || EXPOSE_DEFAULTS.apogeeReads,
-      10
-    );
-    const total = count * 10.6 * reads * (pairs ? 2 : 1);
-    result.apogee = `APOGEE: ~${format(total)} s (${format(count)} ${type})`;
+  const time = parseFloat(options.bossTime);
+  const bossTotal = Number(count) * (time + overhead);
+  if (hasBoss) {
+    result.boss = `BOSS: ~${format(bossTotal)} s (${count}x${format(time)})`;
   }
-
+  if (hasApogee) {
+    const isMatched = hasBoss && options.apogeeReads.trim() === '';
+    const reads = Number(parseCount(options.apogeeReads) ?? NaN);
+    const total = isMatched
+      ? bossTotal - readout
+      : Number(count) * READ_TIME * reads * (options.pairs ? 2 : 1);
+    result.apogee = `APOGEE: ~${format(total)} s (${count}x${type})`;
+  }
   return result;
 }
 
