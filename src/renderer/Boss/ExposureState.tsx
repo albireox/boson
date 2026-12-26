@@ -10,8 +10,8 @@ import { Field, Panel, Value } from 'renderer/components';
 import { useIsCurrent, useKeywords, useNow } from 'renderer/hooks';
 import { getString } from 'renderer/keywords';
 import {
-  ABORT_COMMANDS,
   canAbort,
+  getAbortCommands,
   getExposeCommand,
   getExposeProblem,
 } from './bossIcc';
@@ -20,11 +20,20 @@ import { getExposureProgress } from './status';
 
 /** The state of the exposure at APO, and the form to take one. */
 export default function ExposureState() {
-  const keywords = useKeywords(['boss.exposureState', 'boss.exposureId']);
+  const keywords = useKeywords([
+    'boss.exposureState',
+    'boss.exposureId',
+    'boss.version',
+  ]);
+  const isCurrent = useIsCurrent();
   const keyword = keywords['boss.exposureState'];
-  const current = useIsCurrent()(keyword);
+  const current = isCurrent(keyword);
   const currentKeyword = current ? keyword : undefined;
   const exposureId = getString(keywords['boss.exposureId']);
+  // The actor may have been updated, or gone back to the previous version, since then.
+  const version = isCurrent(keywords['boss.version'])
+    ? getString(keywords['boss.version'])
+    : undefined;
 
   const counting = getExposureProgress(keyword?.values, 0).counting;
   const now = useNow(counting ? 100 : null);
@@ -52,9 +61,9 @@ export default function ExposureState() {
         }}
       />
       <ExposeForm
-        getCommand={getExposeCommand}
-        problem={getExposeProblem(currentKeyword)}
-        abortCommands={ABORT_COMMANDS}
+        getCommand={(exposure) => getExposeCommand(exposure, version)}
+        problem={getExposeProblem(currentKeyword, version)}
+        abortCommands={getAbortCommands(version)}
         canAbort={canAbort(currentKeyword)}
       />
     </Panel>

@@ -47,7 +47,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `Chat/` — The chat. `ChatTab.tsx` is the tab in the main window, and `Chat.tsx` its own window. Only one of them exists at the same time.
   - `Configuration/` — The configuration loaded in `jaeger`. `useConfiguration.ts` gets its file, `files.ts` knows where it is, `fibres.ts` reads it, and `status.ts` decides whether it may still be the one loaded.
   - `ExternalScript/` — The window of an external script. `loadScript.ts` loads its code, and `ScriptRunner.ts` runs it.
-  - `Boss/` — The BOSS spectrograph, which is controlled by `boss` at APO (`ApoBoss.tsx`, with the exposures in `bossIcc.ts`) and by `yao` at LCO (`LcoBoss.tsx`, with the logic in `yao.ts`, and that of the collimator moves in `collimatorMove.ts`). `ExposeForm.tsx` and `expose.ts` do not depend on the observatory.
+  - `Boss/` — The BOSS spectrograph, which is controlled by `boss` at APO (`ApoBoss.tsx`, with the exposures in `bossIcc.ts`, whose syntax depends on the version of the actor) and by `yao` at LCO (`LcoBoss.tsx`, with the logic in `yao.ts`, and that of the collimator moves in `collimatorMove.ts`). `ExposeForm.tsx` and `expose.ts` do not depend on the observatory.
   - `Lamps/` — The calibration lamps at LCO, from `lcolamps` and `lcotcc`.
   - `GuideMonitor/` — The RMS and corrections of the guider over time. `iterations.ts` joins the keywords of each exposure, by their order, and calculates the ranges of the plots.
   - `KeywordViewer/` — The window with all the keywords. It is the only one that asks for the changes periodically, with `getKeywordChanges`, instead of using `useKeywords`. The directory cannot be `Keywords/`, since in macOS it would be the same name as `keywords.ts`.

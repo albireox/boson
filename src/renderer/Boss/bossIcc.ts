@@ -6,10 +6,12 @@
  */
 
 // The exposures of the BOSS spectrograph at APO, which is controlled by the `boss` actor
-// (`Commands/ExposureCmd.py`, in bossICC).
+// (`Commands/ExposureCmd.py`, in bossICC). Version 7 changed the syntax of the commands
+// (`actor/commands/exposure.py`, and `docs/legacy.md` for the differences).
 
 import type { Keyword } from 'renderer/api';
 import { getString } from 'renderer/keywords';
+import { isVersionAtLeast } from 'renderer/version';
 import type { Exposure, Flavour } from './expose';
 
 const FLAVOUR_NAMES: Record<Flavour, string> = {
@@ -19,39 +21,65 @@ const FLAVOUR_NAMES: Record<Flavour, string> = {
   bias: 'bias',
 };
 
+/** The first version with POSIX-style commands and options. Includes its pre-releases. */
+const POSIX_VERSION = '7.0.0';
+
+/**
+ * Whether to use the syntax of version 7. Not if the version is not known, since version 7
+ * still accepts the previous one, but version 6 does not accept the new one.
+ */
+function isPosix(version: string | undefined) {
+  return isVersionAtLeast(version, POSIX_VERSION);
+}
+
 /** The actor only takes one exposure with each command, so it ignores the count. */
-export function getExposeCommand({ flavour, time }: Exposure) {
-  const seconds = time === undefined ? '' : ` itime=${time}`;
+export function getExposeCommand(
+  { flavour, time }: Exposure,
+  version: string | undefined
+) {
+  const option = isPosix(version) ? '--itime ' : 'itime=';
+  const seconds = time === undefined ? '' : ` ${option}${time}`;
   return `boss exposure ${FLAVOUR_NAMES[flavour]}${seconds}`;
+}
+
+function getClearCommand(version: string | undefined) {
+  return isPosix(version) ? 'boss clear-exposure' : 'boss clearExposure';
 }
 
 /**
  * Stops the exposure, as HAL does. After the first one the exposure can still be read, and
  * the actor does not expose again until it is cleared.
  */
-export const ABORT_COMMANDS = [
-  'boss exposure abort',
-  'boss clearExposure',
-] as const;
+export function getAbortCommands(version: string | undefined) {
+  return ['boss exposure abort', getClearCommand(version)];
+}
 
-const PROBLEMS: Record<string, string> = {
-  ABORTED:
-    'The last exposure was aborted, but not cleared. To discard it send boss clearExposure',
-  LEGIBLE: 'The last exposure has not been read',
-};
+/** Why it is not possible to expose after an exposure that was aborted. */
+function getAbortedProblem(version: string | undefined) {
+  const clear = `To discard it send ${getClearCommand(version)}`;
+  // Since version 7 it is also the state after a readout that fails.
+  return isPosix(version)
+    ? `The last exposure was aborted or failed, and its image may be recoverable. ${clear}`
+    : `The last exposure was aborted, but not cleared. ${clear}`;
+}
 
 function getState(keyword: Keyword | undefined) {
   return getString(keyword)?.toUpperCase();
 }
 
 /** Why it is not possible to expose, from the current `boss.exposureState`. */
-export function getExposeProblem(keyword: Keyword | undefined) {
+export function getExposeProblem(
+  keyword: Keyword | undefined,
+  version: string | undefined
+) {
   const state = getState(keyword);
   if (!state) {
     return 'The state of the cameras is not known. Send boss status to update it';
   }
   if (state === 'IDLE') return undefined;
-  return PROBLEMS[state] ?? `The cameras are not idle: ${state.toLowerCase()}`;
+  if (state === 'ABORTED') return getAbortedProblem(version);
+  if (state === 'LEGIBLE') return 'The last exposure has not been read';
+  return `The cameras are not idle: ${state.toLowerCase()}`;
 }
 
 /**

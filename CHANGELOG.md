@@ -103,6 +103,7 @@
 - Keyboard shortcuts for all the windows in the menu, except those in _Scripts_, and for _Main window_, _Check for updates_, _Save window positions_, and _Clear logs_.
 - In Linux only the main window has a menu bar. The keyboard shortcuts work in all the windows, and `Ctrl+Z` changes the one that has the focus. The items that were always disabled are hidden.
 - The RMS in the guider window is green below 0.5″ and red above 1″. Before it was almost always red.
+- The _BOSS_ window uses the new syntax of the commands (`exposure science --itime 900`, `clear-exposure`) with version 7 of `bossICC`, including its pre-releases, and the previous one with older versions.
 
 ### 🔧 Fixed
 
