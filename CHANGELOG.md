@@ -165,6 +165,7 @@
   - The HAL window asks for the status of HAL again after each connection, and not only when it is opened.
 - In the guider and collimate windows the image of a camera that is not in the last exposure looked like a new one. All the images now have the number of their exposure, the guider says which ones are from a previous one, and they are removed when connecting to a different server.
 - The snapshots window could open an old snapshot, from before `boson` connected, instead of the last one.
+- The windows whose height does not depend on their contents, such as the preferences, the logs, and the FPS, always opened with the first height that was saved, ignoring later changes. They also open now completely inside the screen if they were taller than it, and the preferences are shorter by default.
 
 ### ⚙️ Engineering
 

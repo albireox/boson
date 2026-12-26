@@ -59,7 +59,12 @@ impl Fit {
 
     /// The height to restore the next time that the window is opened.
     pub fn height_to_save(&self, height: f64) -> f64 {
-        self.wanted.unwrap_or(height)
+        match self.content {
+            Some(_) => self.wanted.unwrap_or(height),
+            // Without the height of the contents `wanted` is only the initial height, since
+            // `settle` does not update it.
+            None => height,
+        }
     }
 
     /// Must be called when the size of the window or of the contents have changed, and
@@ -158,6 +163,14 @@ mod tests {
         assert_eq!(window.resize(700.0), 700.0);
         assert_eq!(window.fit.max(), None);
         assert_eq!(window.fit.height_to_save(700.0), 700.0);
+    }
+
+    #[test]
+    fn saves_the_changes_of_a_restored_height_if_the_content_is_unknown() {
+        let mut window = Window::new(900.0, true);
+        assert_eq!(window.fit.height_to_save(900.0), 900.0);
+        assert_eq!(window.resize(600.0), 600.0);
+        assert_eq!(window.fit.height_to_save(600.0), 600.0);
     }
 
     #[test]
