@@ -5,7 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Paper } from '@mui/material';
+import { Box } from '@mui/material';
 import { StatusBadge, type StatusColor } from 'renderer/components';
 import type { FpsState } from 'renderer/fpsStatus';
 
@@ -18,12 +18,17 @@ const STATES: Record<FpsState, { text: string; color?: StatusColor }> = {
 
 export default function FpsStatus({ state }: { state: FpsState }) {
   return (
-    <Paper
-      variant='outlined'
+    <Box
       role='status'
-      sx={{ position: 'absolute', right: 16, bottom: 16, p: 0.5, zIndex: 5 }}
+      sx={{
+        position: 'absolute',
+        right: 16,
+        bottom: 16,
+        zIndex: 5,
+        display: 'flex',
+      }}
     >
-      <StatusBadge {...STATES[state]} />
-    </Paper>
+      <StatusBadge {...STATES[state]} isFloating />
+    </Box>
   );
 }

@@ -123,7 +123,7 @@ See AGENTS.md for how to choose the size of a window and the area to move it.
 | Component | Use |
 | --- | --- |
 | `Value` | A value that can be wrong |
-| `StatusBadge` | The state of a whole panel, window, or device. One or two words. Grey, without `color`, if it is neutral or not known |
+| `StatusBadge` | The state of a whole panel, window, or device. One or two words. Grey, without `color`, if it is neutral or not known. With `isFloating` over an image or a drawing, instead of inside a `Paper` |
 | `ToneSwatch` | The state of an item in a list or legend, next to its text |
 | `Badge`, from MUI | The number of new elements in a tab, such as unread messages. With `color='primary'`, next to the text and not over it |
 | `Alert` | A problem or notice that needs a sentence, or an action from the user |

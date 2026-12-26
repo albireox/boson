@@ -13,9 +13,12 @@ interface StatusBadgeProps {
   text: string;
   /** Grey if missing. */
   color?: StatusColor;
+  /** Over an image or a drawing, which must not be visible through it. */
+  isFloating?: boolean;
 }
 
-export default function StatusBadge({ text, color }: StatusBadgeProps) {
+export default function StatusBadge(props: StatusBadgeProps) {
+  const { text, color, isFloating = false } = props;
   return (
     <Box
       component='span'
@@ -23,6 +26,7 @@ export default function StatusBadge({ text, color }: StatusBadgeProps) {
         const main = color
           ? theme.palette[color].main
           : theme.palette.text.secondary;
+        const tint = alpha(main, 0.12);
         return {
           ...theme.typography.overline,
           display: 'inline-flex',
@@ -34,7 +38,15 @@ export default function StatusBadge({ text, color }: StatusBadgeProps) {
           color: main,
           whiteSpace: 'nowrap',
           overflowWrap: 'normal',
-          bgcolor: alpha(main, 0.12),
+          bgcolor: tint,
+          ...(isFloating && {
+            px: 1.25,
+            py: 0.5,
+            border: 1,
+            borderColor: 'divider',
+            bgcolor: 'background.paper',
+            backgroundImage: `linear-gradient(${tint}, ${tint})`,
+          }),
           '&::before': {
             content: '""',
             width: 6,
