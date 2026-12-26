@@ -5,72 +5,53 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import AddCircleRoundedIcon from '@mui/icons-material/AddCircleRounded';
-import SendIcon from '@mui/icons-material/Send';
 import {
+  Alert,
   Box,
   IconButton,
-  IconButtonProps,
-  InputAdornment,
-  ListItemText,
   Menu,
   MenuItem,
-  MenuList,
-  MenuProps,
+  type MenuProps,
   OutlinedInput,
-  styled,
+  Snackbar,
+  Tooltip,
 } from '@mui/material';
+import { CornerDownLeft, History } from 'lucide-react';
 import React from 'react';
-import { ViewportRefType } from '.';
+import { sendCommand as send } from 'renderer/api';
+import type { MessageViewportHandle } from './viewports/MessageViewport';
 
-const AdornmentIconButton = styled((props: IconButtonProps) => (
-  <IconButton
-    disableFocusRipple
-    disableRipple
-    disableTouchRipple
-    size='small'
-    {...props}
-  />
-))(({ theme }) => ({
-  color: theme.palette.text.secondary,
-  '&:hover': { color: theme.palette.text.primary },
-}));
+/** The number of commands in the history menu. */
+const MAX_MENU_COMMANDS = 10;
 
 interface HistoryMenuProps extends MenuProps {
   commands: string[];
-  itemOnClick?: (event: React.MouseEvent<HTMLLIElement, MouseEvent>) => void;
+  onItemClick?: (event: React.MouseEvent<HTMLLIElement, MouseEvent>) => void;
 }
 
 function HistoryMenu(props: HistoryMenuProps) {
-  const { commands, itemOnClick, ...rest } = props;
+  const { commands, onItemClick, ...rest } = props;
   return (
     <Menu {...rest}>
-      <MenuList dense>
-        {commands.length > 1 ? (
-          commands.map((command, index) => {
-            if (command === '') return null;
-            return (
-              <MenuItem
-                data-command={command}
-                key={`history-menu-item-${index}`}
-                onClick={itemOnClick}
-              >
-                <ListItemText>{command}</ListItemText>
-              </MenuItem>
-            );
-          })
-        ) : (
-          <MenuItem disabled key='no-commands'>
-            <ListItemText>No commands</ListItemText>
+      {commands.length > 0 ? (
+        commands.map((command, index) => (
+          <MenuItem
+            data-command={command}
+            key={`history-menu-item-${index}`}
+            onClick={onItemClick}
+          >
+            {command}
           </MenuItem>
-        )}
-      </MenuList>
+        ))
+      ) : (
+        <MenuItem disabled>No commands</MenuItem>
+      )}
     </Menu>
   );
 }
 
 interface CommandInputProps {
-  viewportRef?: React.RefObject<ViewportRefType>;
+  viewportRef?: React.RefObject<MessageViewportHandle | null>;
 }
 
 export default function CommandInput(props: CommandInputProps) {
@@ -78,10 +59,10 @@ export default function CommandInput(props: CommandInputProps) {
 
   const [value, setValue] = React.useState('');
 
+  const [error, setError] = React.useState<string | null>(null);
+
   const [historyIndex, setHistoryIndex] = React.useState(0);
   const [history, setHistory] = React.useState<string[]>(['']);
-
-  const HISTORY_MENU_N = 10;
 
   const textRef = React.useRef<HTMLInputElement>(null);
 
@@ -109,11 +90,24 @@ export default function CommandInput(props: CommandInputProps) {
       if (history[1] !== command) {
         setHistory((current) => [current[0], command, ...current.slice(1)]);
       }
-      window.electron.tron.send(command).catch(() => {});
       setValue('');
+      setError(null);
+      // If the actor fails the command the reason is in the log.
+      send(command)
+        .then((result) => {
+          // It is not known what happened with it, for example because the connection was
+          // lost, so do not write it again in the input.
+          if (result.error) setError(`${command}: ${result.error}`);
+        })
+        .catch((reason: unknown) => {
+          // It was not sent.
+          setError(String(reason));
+          setValue((current) => current || command);
+        });
       setHistoryIndex(0);
+      viewportRef?.current?.gotoBottom();
     },
-    [history]
+    [history, viewportRef]
   );
 
   const handleCommand = React.useCallback(() => {
@@ -160,47 +154,66 @@ export default function CommandInput(props: CommandInputProps) {
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'row' }}>
+    <Box sx={{ flexShrink: 0 }}>
       <OutlinedInput
         onChange={handleChange}
         onKeyDown={handleKeyPress}
-        sx={(theme) => ({
-          height: 40,
-          backgroundColor: theme.palette.action.boxBackground,
-          '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
-        })}
+        sx={{
+          height: 48,
+          px: 1,
+          borderRadius: 1.5,
+          bgcolor: 'background.paper',
+          '& .MuiOutlinedInput-input': {
+            px: 1,
+            fontVariantLigatures: 'none',
+          },
+        }}
         value={value}
         fullWidth
-        margin='none'
         autoFocus
         inputRef={textRef}
-        placeholder='Send command to tron'
-        spellCheck={false}
+        placeholder='Send command (e.g., hal status)'
         startAdornment={
-          <InputAdornment position='start'>
-            <AdornmentIconButton onClick={handleClick}>
-              <AddCircleRoundedIcon />
-            </AdornmentIconButton>
-          </InputAdornment>
+          <Tooltip title='Last commands'>
+            <IconButton onClick={handleClick}>
+              <History size={17} strokeWidth={1.75} />
+            </IconButton>
+          </Tooltip>
         }
         endAdornment={
-          <InputAdornment position='end'>
-            <AdornmentIconButton
+          <Tooltip title='Send'>
+            <IconButton
               onClick={handleCommand}
-              onMouseDown={handleCommand}
+              sx={{
+                p: 1,
+                color: 'primary.contrastText',
+                bgcolor: value.trim() ? 'primary.main' : 'text.disabled',
+                '&:hover': {
+                  color: 'primary.contrastText',
+                  bgcolor: 'primary.main',
+                },
+              }}
             >
-              <SendIcon />
-            </AdornmentIconButton>
-          </InputAdornment>
+              <CornerDownLeft size={16} />
+            </IconButton>
+          </Tooltip>
         }
       />
       <HistoryMenu
         open={open}
         anchorEl={historyMenuAnchor}
         onClose={closeHistoryMenu}
-        itemOnClick={handleMenuClick}
-        commands={history.slice(-(HISTORY_MENU_N + 1)).reverse()}
+        onItemClick={handleMenuClick}
+        commands={history.slice(1, MAX_MENU_COMMANDS + 1).reverse()}
       />
+      <Snackbar
+        open={error !== null}
+        autoHideDuration={5000}
+        onClose={(_, reason) => reason !== 'clickaway' && setError(null)}
+        sx={{ mb: 7 }}
+      >
+        <Alert severity='error'>{error}</Alert>
+      </Snackbar>
     </Box>
   );
 }

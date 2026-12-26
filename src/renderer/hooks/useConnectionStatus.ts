@@ -1,37 +1,18 @@
 /*
  *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
- *  @Date: 2022-11-25
+ *  @Date: 2026-12-23
  *  @Filename: useConnectionStatus.ts
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { ConnectionStatus } from 'main/tron/types';
 import React from 'react';
-import useEventListener from './useEventListener';
+import { type ConnectionStatus, watchConnectionStatus } from 'renderer/api';
 
-export default function useConnectionStatus(): [ConnectionStatus, boolean] {
-  const [connectionStatus, setConnectionStatus] = React.useState(
-    ConnectionStatus.Unknown
-  );
-  const [isReady, setIsReady] = React.useState(false);
+/** The status of the connection, or `null` if it is not known yet. */
+export default function useConnectionStatus() {
+  const [status, setStatus] = React.useState<ConnectionStatus | null>(null);
 
-  const handleConnectionStatus = React.useCallback(
-    (status: ConnectionStatus) => {
-      setConnectionStatus(status);
-      if (status & ConnectionStatus.Ready) setIsReady(true);
-    },
-    []
-  );
+  React.useEffect(() => watchConnectionStatus(setStatus), []);
 
-  useEventListener('tron:connection-status', handleConnectionStatus);
-
-  React.useEffect(() => {
-    // First time, just in case tron doesn't emit the status on time.
-    window.electron.tron
-      .getStatus()
-      .then(handleConnectionStatus)
-      .catch(() => {});
-  }, [handleConnectionStatus]);
-
-  return [connectionStatus, isReady];
+  return status;
 }

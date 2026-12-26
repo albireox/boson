@@ -1,0 +1,4 @@
+reorder_imports = true
+group_imports = "StdExternalCrate"
+imports_granularity = "Module"
+fn_call_width = 50

@@ -1,0 +1,21 @@
+{
+  "name": "fits-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Displays FITS images in a web page",
+  "author": {
+    "name": "José Sánchez-Gallego",
+    "email": "gallegoj@uw.edu"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/albireox/boson",
+    "directory": "packages/fits-viewer"
+  },
+  "license": "BSD-3-Clause",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "fflate": "^0.8.3"
+  }
+}

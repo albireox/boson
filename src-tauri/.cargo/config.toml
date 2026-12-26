@@ -1,0 +1,4 @@
+# In macOS Cargo starts the application with this script, which signs it if the variable
+# BOSON_SIGNING_IDENTITY is set. See the README.
+[target.'cfg(target_os = "macos")']
+runner = "scripts/sign-and-run.sh"

@@ -1,55 +1,67 @@
 /*
  *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
- *  @Date: 2022-11-25
+ *  @Date: 2026-12-24
  *  @Filename: useKeywords.ts
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
-import { ConnectionStatus, Keyword } from 'main/tron/types';
 import React from 'react';
-import useConnectionStatus from './useConnectionStatus';
-import useEventListener from './useEventListener';
+import { type Keyword, keywords } from 'renderer/api';
 
-interface ReturnType {
-  [key: string]: Keyword | undefined;
+/**
+ * The last values of some keywords, `<actor>.<keyword>`. The component is rendered again
+ * when any of them changes. Undefined if the keyword is not known yet.
+ */
+export function useKeywords<Name extends string>(
+  names: readonly Name[]
+): Record<Name, Keyword | undefined> {
+  // The array is usually a new one each time, but with the same names.
+  const key = names.join(' ');
+
+  const [subscribe, getSnapshot] = React.useMemo(() => {
+    const fixedNames = key === '' ? [] : (key.split(' ') as Name[]);
+    let last: Record<string, Keyword | undefined> | null = null;
+
+    return [
+      (listener: () => void) => keywords.subscribe(fixedNames, listener),
+      () => {
+        // It must be the same object if nothing has changed.
+        const previous = last;
+        if (
+          !previous ||
+          fixedNames.some((name) => previous[name] !== keywords.get(name))
+        ) {
+          last = Object.fromEntries(
+            fixedNames.map((name) => [name, keywords.get(name)])
+          );
+        }
+        return last as Record<Name, Keyword | undefined>;
+      },
+    ];
+  }, [key]);
+
+  return React.useSyncExternalStore(subscribe, getSnapshot);
 }
-export default function useKeywords(
-  keywords: string[],
-  getLast = true
-): ReturnType {
-  const channel = 'tron-keywords';
 
-  const [connectionStatus] = useConnectionStatus();
+/** The last value of a keyword. See `useKeywords`. */
+export function useKeyword(name: string): Keyword | undefined {
+  return useKeywords([name])[name];
+}
 
-  const [keys, setKeys] = React.useState<ReturnType>(
-    Object.fromEntries(keywords.map((k) => [k, undefined]))
+/**
+ * Calls the handler with the current value of each keyword and then with every new
+ * value. Use it when the previous values also matter, since `useKeywords` can miss some
+ * if several arrive at the same time.
+ */
+export function useKeywordListener(
+  names: readonly string[],
+  handler: (keyword: Keyword) => void
+) {
+  const key = names.join(' ');
+  const onKeyword = React.useEffectEvent(handler);
+
+  React.useEffect(
+    () => keywords.listen(key.split(' '), (keyword) => onKeyword(keyword)),
+    [key]
   );
-
-  const ref = React.useRef({ keywords, getLast });
-
-  const handleEvent = React.useCallback((name: string, keyword: Keyword) => {
-    const update: ReturnType = {};
-    // For convenience, we store the keyword as its name
-    // (without the actor prefix) and as the actor.keyword name.
-    update[keyword.name] = keyword;
-    update[name] = keyword;
-    setKeys((previous) => ({ ...previous, ...update }));
-  }, []);
-
-  useEventListener(channel, handleEvent);
-
-  React.useEffect(() => {
-    if (!(connectionStatus & ConnectionStatus.Ready)) return;
-
-    window.electron.tron.subscribeKeywords(
-      ref.current.keywords,
-      ref.current.getLast
-    );
-  }, [channel, connectionStatus]);
-
-  if (keywords.length === 0) return {};
-
-  return keys;
 }

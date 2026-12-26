@@ -1,0 +1,116 @@
+# Commands that the external scripts can and cannot send, for those who write them. These
+# are only examples: src-tauri/src/scripts/policy.rs decides, and its tests check this file.
+
+[allowed]
+
+# All the actors
+tcc ping
+hal status
+jaeger version
+
+# HAL, both observatories. It knows what is running, so for science exposures it is better
+# than asking the instruments. It does not take arcs, flats, biases, or darks.
+hal status --full
+hal expose --count 1
+hal expose --count 2 --no-boss --reads 46
+hal expose --count 1 --no-apogee --boss-exposure-time 900
+hal expose --pause
+hal expose --resume
+hal expose --stop
+hal abort-exposures
+
+# HAL, only APO
+hal calibrations apogee-dome-flat
+
+# Lamps and flat field petals, only APO
+mcp info
+mcp ff_on
+mcp ff_off
+mcp ne_on
+mcp ne_off
+mcp hgcd_on
+mcp hgcd_off
+mcp uv_on
+mcp uv_off
+mcp wht_on
+mcp wht_off
+mcp ffs_open
+mcp ffs_close
+
+# TCC at APO
+tcc show focus
+tcc axis status
+tcc set focus=100
+tcc set focus=-20/incremental
+
+# TCC at LCO
+lcotcc show status
+lcotcc device status
+lcotcc set focus=100
+lcotcc ff on
+lcotcc ff off
+
+# FPS
+jaeger status
+jaeger stop
+jaeger ieb status
+jaeger fvc status
+jaeger fvc expose
+jaeger fvc expose 2.5
+jaeger snapshot
+
+# Guider. With --no-apply, and only as here, it exposes once and measures the FWHM without
+# correcting anything. It interrupts the guider if it is running.
+cherno status
+cherno stop
+cherno acquire --no-apply
+cherno acquire --no-apply --exposure-time 5
+
+# Without limits: all the commands of these actors are allowed
+boss exposure science itime=900
+boss exposure arc itime=4
+boss exposure bias
+yao expose --object 900
+yao mech open shutter
+yao mech close shutter
+apogee expose nreads=47 object=Object
+apogee dither namedpos=A
+apogee shutter open
+apogee shutter close
+apogeefpi open
+apogeefpi close
+apogeecal shutterOpen
+apogeecal shutterClose
+lcolamps on HeAr
+lcolamps off HeAr
+lcolamps off --all
+
+[not allowed]
+
+# Move the telescope, or can do it
+tcc track 10, 20 icrs
+tcc offset arc 0.01, 0
+tcc axis stop
+lcotcc target 10, 20
+lcotcc offset arc 0.01, 0
+cherno acquire
+cherno acquire --no-apply --apply
+cherno guide
+hal goto-field
+hal auto
+hal script run test
+
+# Move the robots, or affect how they move
+jaeger configuration load 1234
+jaeger home
+jaeger unlock
+jaeger power off
+jaeger fvc loop
+jaeger ieb fbi led1 led2 5
+jaeger led on
+
+# The semaphore of the MCP
+mcp sem_take
+
+# Send commands to other actors
+apogeeql passAlong actor=tcc cmd="axis stop"

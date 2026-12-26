@@ -1,0 +1,3626 @@
+{
+  "version": "2026-02-25 (6da7bfc)",
+  "bits": {
+    "alt_brake_dis": {
+      "keyword": "ab_O12_L0",
+      "bit": 18,
+      "description": "Altitude brake disengage permit"
+    },
+    "alt_brake_dis_stat": {
+      "keyword": "ab_I9_L0",
+      "bit": 22,
+      "description": "Altitude brake disabled status"
+    },
+    "alt_brake_en": {
+      "keyword": "ab_O12_L0",
+      "bit": 19,
+      "description": "Altitude brake engage permit"
+    },
+    "alt_brake_en_stat": {
+      "keyword": "ab_I9_L0",
+      "bit": 21,
+      "description": "Altitude brake enabled status"
+    },
+    "alt_bump_dn": {
+      "keyword": "ab_I1_L10",
+      "bit": 18,
+      "description": "Altitude telescope to windscreen down bump switch"
+    },
+    "alt_bump_up": {
+      "keyword": "ab_I1_L10",
+      "bit": 17,
+      "description": "Altitude telescope to windscreen up bump switch"
+    },
+    "alt_grt_0d3_limit": {
+      "keyword": "ab_I7_L0",
+      "bit": 24,
+      "description": "Altitude greater than 0.3 degree limit status"
+    },
+    "alt_grt_18d6_limit_1": {
+      "keyword": "ab_I7_L0",
+      "bit": 29,
+      "description": "Altitude greater than 18.6 degree limit status"
+    },
+    "alt_grt_18d6_limit_2": {
+      "keyword": "ab_I7_L0",
+      "bit": 5,
+      "description": "Altitude greater than 18.6 degree limit status"
+    },
+    "alt_grt_18d6_limit_3": {
+      "keyword": "ab_I8_L0",
+      "bit": 16,
+      "description": "Altitude greater than 18.6 degree limit status"
+    },
+    "alt_grt_83_limit_1": {
+      "keyword": "ab_I7_L0",
+      "bit": 0,
+      "description": "Altitude greater than 83 degree limit status"
+    },
+    "alt_grt_83_limit_2": {
+      "keyword": "ab_I8_L0",
+      "bit": 19,
+      "description": "Altitude greater than 83 degree limit status"
+    },
+    "alt_les_2d5_limit": {
+      "keyword": "ab_I7_L0",
+      "bit": 23,
+      "description": "Altitude greater than 2.5 degree limit status"
+    },
+    "alt_les_90d5_limit": {
+      "keyword": "ab_I7_L0",
+      "bit": 26,
+      "description": "Altitude less than 90.5 degree limit status"
+    },
+    "alt_locking_pin_in": {
+      "keyword": "ab_I9_L0",
+      "bit": 25,
+      "description": "Altitude Locking Pin In place bit"
+    },
+    "alt_locking_pin_out": {
+      "keyword": "ab_I7_L0",
+      "bit": 25,
+      "description": "Altitude locking pin out status"
+    },
+    "alt_mtr1_perm_in": {
+      "keyword": "ab_I6_L0",
+      "bit": 2,
+      "description": "Altitude motor 1 permit status"
+    },
+    "alt_mtr1_rdy": {
+      "keyword": "ab_I8_L0",
+      "bit": 6,
+      "description": "Altitude motor 1 ready status"
+    },
+    "alt_mtr2_perm_in": {
+      "keyword": "ab_I6_L0",
+      "bit": 3,
+      "description": "Altitude motor 2 permit status"
+    },
+    "alt_mtr2_rdy": {
+      "keyword": "ab_I8_L0",
+      "bit": 7,
+      "description": "Altitude motor 2 ready status"
+    },
+    "alt_mtr_dn_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 17,
+      "description": "Altitude motor down permit"
+    },
+    "alt_mtr_dn_perm_in": {
+      "keyword": "ab_I6_L0",
+      "bit": 1,
+      "description": "Altitude motor down permit status"
+    },
+    "alt_mtr_iv_good": {
+      "keyword": "ab_B3_L0",
+      "bit": 30,
+      "description": "Altitude motor IV good"
+    },
+    "alt_mtr_up_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 16,
+      "description": "Altitude motor up permit"
+    },
+    "alt_mtr_up_perm_in": {
+      "keyword": "ab_I6_L0",
+      "bit": 0,
+      "description": "Altitude motor up permit status"
+    },
+    "alt_plc_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 18,
+      "description": "Altitude motion PLC permit"
+    },
+    "alt_plc_perm_in": {
+      "keyword": "ab_I6_L0",
+      "bit": 5,
+      "description": "Altitude PLC permit status"
+    },
+    "alt_pos_gt_neg_2": {
+      "keyword": "ab_I10_L0",
+      "bit": 30,
+      "description": "alt > -0.2"
+    },
+    "alt_pos_lt_0_2": {
+      "keyword": "ab_I10_L0",
+      "bit": 29,
+      "description": "alt < 0.2"
+    },
+    "alt_position_gt_0_50": {
+      "keyword": "ab_I10_L0",
+      "bit": 22,
+      "description": "alt > 0.50"
+    },
+    "alt_position_gt_0_8": {
+      "keyword": "ab_I10_L0",
+      "bit": 24,
+      "description": "alt > 0.8"
+    },
+    "alt_position_gt_15_0": {
+      "keyword": "ab_I10_L0",
+      "bit": 26,
+      "description": "alt > 15.0"
+    },
+    "alt_position_gt_15_5": {
+      "keyword": "ab_I10_L0",
+      "bit": 27,
+      "description": "alt > 15.5"
+    },
+    "alt_position_gt_19_5": {
+      "keyword": "ab_I10_L0",
+      "bit": 23,
+      "description": "alt > 19.5"
+    },
+    "alt_position_gt_83_5": {
+      "keyword": "ab_I10_L0",
+      "bit": 28,
+      "description": "alt > 83.5"
+    },
+    "alt_position_gt_89_75": {
+      "keyword": "ab_I10_L0",
+      "bit": 17,
+      "description": "alt > 89.75"
+    },
+    "alt_position_gt_89_8": {
+      "keyword": "ab_I10_L0",
+      "bit": 21,
+      "description": "alt > 89.8"
+    },
+    "alt_position_lt_18_5": {
+      "keyword": "ab_I10_L0",
+      "bit": 25,
+      "description": "alt < 18.5"
+    },
+    "alt_position_lt_90_15": {
+      "keyword": "ab_I10_L0",
+      "bit": 16,
+      "description": "alt < 90.15"
+    },
+    "alt_position_lt_90_2": {
+      "keyword": "ab_I10_L0",
+      "bit": 18,
+      "description": "alt < 90.2"
+    },
+    "alt_position_lt_90_29": {
+      "keyword": "ab_I10_L0",
+      "bit": 19,
+      "description": "alt < 90.29"
+    },
+    "alt_position_lt_91_0": {
+      "keyword": "ab_I10_L0",
+      "bit": 20,
+      "description": "alt < 91.0"
+    },
+    "alt_slip": {
+      "keyword": "ab_I7_L0",
+      "bit": 6,
+      "description": "Altitude slip detection status"
+    },
+    "alt_velocity_limit": {
+      "keyword": "ab_I7_L0",
+      "bit": 7,
+      "description": "Altitude velocity limit status"
+    },
+    "altitude_at_inst_chg": {
+      "keyword": "ab_B3_L4",
+      "bit": 16,
+      "description": "Altitude at instrument change position"
+    },
+    "apogee_fgc_1m_sw": {
+      "keyword": "ab_I1_L0",
+      "bit": 10,
+      "description": "Status switch for APOGEE gang connector in 1m port"
+    },
+    "apogee_fgc_dense_sw": {
+      "keyword": "ab_I1_L0",
+      "bit": 12,
+      "description": "Status switch for APOGEE gang connector in dense port"
+    },
+    "apogee_fgc_sparse_sw": {
+      "keyword": "ab_I1_L0",
+      "bit": 11,
+      "description": "Status switch for APOGEE gang connector in sparse port"
+    },
+    "apogee_gc_at_cart_sw": {
+      "keyword": "ab_I1_L0",
+      "bit": 13,
+      "description": "Status switch for APOGEE gang connector plugged into cartridge"
+    },
+    "apogee_gc_at_stow_sw": {
+      "keyword": "ab_I1_L0",
+      "bit": 14,
+      "description": "Status switch for APOGEE gang connector in stow position any port"
+    },
+    "audio_warning_1": {
+      "keyword": "ab_O1_L14",
+      "bit": 15,
+      "description": "Audio warning used for instrument change error"
+    },
+    "audio_warning_2": {
+      "keyword": "ab_O1_L10",
+      "bit": 15,
+      "description": "Audio warning used for instrument change error"
+    },
+    "auto_mode_enable": {
+      "keyword": "ab_B3_L3",
+      "bit": 16,
+      "description": "Instrument change auto mode enabled"
+    },
+    "auto_mode_sw": {
+      "keyword": "ab_I1_L4",
+      "bit": 26,
+      "description": "Latch control box Auto mode switch"
+    },
+    "az_109_131_limit_1": {
+      "keyword": "ab_I7_L0",
+      "bit": 28,
+      "description": "Azimuth between 109 to 131 degrees status"
+    },
+    "az_109_131_limit_2": {
+      "keyword": "ab_I8_L0",
+      "bit": 18,
+      "description": "Azimuth between 109 and 131 degrees limit status"
+    },
+    "az_110_130_limit": {
+      "keyword": "ab_I8_L0",
+      "bit": 1,
+      "description": "Azimuth between 110 and 130 degree limit status"
+    },
+    "az_brake_dis": {
+      "keyword": "ab_O12_L0",
+      "bit": 16,
+      "description": "Azimuth brake disengage permit"
+    },
+    "az_brake_dis_stat": {
+      "keyword": "ab_I9_L0",
+      "bit": 20,
+      "description": "Azimuth brake disabled status"
+    },
+    "az_brake_en": {
+      "keyword": "ab_O12_L0",
+      "bit": 17,
+      "description": "Azimuth brake engage permit"
+    },
+    "az_brake_en_stat": {
+      "keyword": "ab_I9_L0",
+      "bit": 19,
+      "description": "Azimuth brake enabled status"
+    },
+    "az_bump_ccw": {
+      "keyword": "ab_I1_L0",
+      "bit": 30,
+      "description": "Azimuth telescope to windscreen counter-clockwise bump switch"
+    },
+    "az_bump_cw": {
+      "keyword": "ab_I1_L0",
+      "bit": 29,
+      "description": "Azimuth telescope to windscreen clockwise bump switch"
+    },
+    "az_dir_ccw": {
+      "keyword": "ab_I7_L0",
+      "bit": 9,
+      "description": "Azimuth direction CCW status"
+    },
+    "az_dir_cw": {
+      "keyword": "ab_I7_L0",
+      "bit": 8,
+      "description": "Azimuth direction CW status"
+    },
+    "az_mtr1_perm_in": {
+      "keyword": "ab_I6_L0",
+      "bit": 10,
+      "description": "Azimuth motor 1 permit status"
+    },
+    "az_mtr1_rdy": {
+      "keyword": "ab_I8_L0",
+      "bit": 4,
+      "description": "Azimuth motor 1 ready status"
+    },
+    "az_mtr2_perm_in": {
+      "keyword": "ab_I6_L0",
+      "bit": 11,
+      "description": "Azimuth motor 2 permit status"
+    },
+    "az_mtr2_rdy": {
+      "keyword": "ab_I8_L0",
+      "bit": 5,
+      "description": "Azimuth motor 2 ready status"
+    },
+    "az_mtr_ccw_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 21,
+      "description": "Azimuth motor CCW permit"
+    },
+    "az_mtr_ccw_perm_in": {
+      "keyword": "ab_I6_L0",
+      "bit": 9,
+      "description": "Azimuth motor CCW permit status"
+    },
+    "az_mtr_cw_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 20,
+      "description": "Azimuth motor CW permit"
+    },
+    "az_mtr_cw_perm_in": {
+      "keyword": "ab_I6_L0",
+      "bit": 8,
+      "description": "Azimuth motor CW permit status"
+    },
+    "az_mtr_iv_good": {
+      "keyword": "ab_B3_L0",
+      "bit": 29,
+      "description": "Azimuth motor IV good"
+    },
+    "az_near_dimm": {
+      "keyword": "ab_I8_L0",
+      "bit": 14,
+      "description": "Switch defines azimuth range near DIMM"
+    },
+    "az_neg_196_cw": {
+      "keyword": "ab_I8_L0",
+      "bit": 2,
+      "description": "Azimuth greater than -196 degree limit status"
+    },
+    "az_neg_201a_cw": {
+      "keyword": "ab_I7_L0",
+      "bit": 10,
+      "description": "Azimuth greater than -201 degrees status"
+    },
+    "az_neg_201b_cw": {
+      "keyword": "ab_I7_L0",
+      "bit": 12,
+      "description": "Azimuth greater than -201 degrees status"
+    },
+    "az_plc_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 22,
+      "description": "Azimuth motion PLC permit"
+    },
+    "az_plc_perm_in": {
+      "keyword": "ab_I6_L0",
+      "bit": 13,
+      "description": "Azimuth PLC permit status"
+    },
+    "az_pos_440_ccw": {
+      "keyword": "ab_I8_L0",
+      "bit": 3,
+      "description": "Azimuth less than +440 degree limit status"
+    },
+    "az_pos_445a_ccw": {
+      "keyword": "ab_I7_L0",
+      "bit": 11,
+      "description": "Azimuth less than +445 degree limit status"
+    },
+    "az_pos_445b_ccw": {
+      "keyword": "ab_I7_L0",
+      "bit": 13,
+      "description": "Azimuth less than +445 degree limit status"
+    },
+    "az_slip": {
+      "keyword": "ab_I8_L0",
+      "bit": 22,
+      "description": "Azimuth slip detection status"
+    },
+    "az_stow_1a": {
+      "keyword": "ab_I7_L0",
+      "bit": 30,
+      "description": "Azimuth stow position status"
+    },
+    "az_stow_1b": {
+      "keyword": "ab_I7_L0",
+      "bit": 31,
+      "description": "Azimuth stow position status"
+    },
+    "az_stow_2a": {
+      "keyword": "ab_I7_L0",
+      "bit": 2,
+      "description": "Azimuth stow position status"
+    },
+    "az_stow_2b": {
+      "keyword": "ab_I7_L0",
+      "bit": 3,
+      "description": "Azimuth stow position status"
+    },
+    "az_stow_3a": {
+      "keyword": "ab_I6_L0",
+      "bit": 7,
+      "description": "Azimuth stow position switch status"
+    },
+    "az_stow_3b": {
+      "keyword": "ab_I6_L0",
+      "bit": 15,
+      "description": "Azimuth stow position switch status"
+    },
+    "az_stow_center_light": {
+      "keyword": "ab_O1_L1",
+      "bit": 27,
+      "description": "Turns on the azimuth stow position center light"
+    },
+    "az_stow_cntr_sw": {
+      "keyword": "ab_I8_L0",
+      "bit": 0,
+      "description": "Azimuth stow center switch status"
+    },
+    "az_stow_light": {
+      "keyword": "ab_O1_L1",
+      "bit": 29,
+      "description": "Azimuth stow indicator light output bit"
+    },
+    "az_velocity_limit": {
+      "keyword": "ab_I8_L0",
+      "bit": 23,
+      "description": "Azimuth velocity limit status"
+    },
+    "bldg_clear_alt": {
+      "keyword": "ab_I7_L0",
+      "bit": 1,
+      "description": "Building clear status for altitude logic"
+    },
+    "bldg_clear_az": {
+      "keyword": "ab_I8_L0",
+      "bit": 20,
+      "description": "Building clear status for Azimuth logic"
+    },
+    "bldg_on_alt": {
+      "keyword": "ab_I7_L0",
+      "bit": 27,
+      "description": "Building on status for altitude logic"
+    },
+    "bldg_on_az": {
+      "keyword": "ab_I8_L0",
+      "bit": 17,
+      "description": "Building on status for Azimuth logic"
+    },
+    "bldg_perm_in": {
+      "keyword": "ab_I7_L0",
+      "bit": 20,
+      "description": "Building motion permit status"
+    },
+    "cam_crt_in_house_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 27,
+      "description": "Camera cart in dog house LED"
+    },
+    "cam_in_place_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 21,
+      "description": "Camera in place LED"
+    },
+    "cam_on_lift_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 17,
+      "description": "Camera on Lift LED"
+    },
+    "cam_on_lift_w_j_hok": {
+      "keyword": "ab_B3_L3",
+      "bit": 19,
+      "description": "Camera on lift with umbilical on j hook"
+    },
+    "cam_on_lift_wo_j_hok": {
+      "keyword": "ab_B3_L3",
+      "bit": 18,
+      "description": "Camera on lift without umbilical on j hook"
+    },
+    "cart_in_place_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 28,
+      "description": "Cart in place LED"
+    },
+    "cartg_in_place": {
+      "keyword": "ab_B3_L2",
+      "bit": 8,
+      "description": "Cartridge in place on the telescope"
+    },
+    "cartg_in_place_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 22,
+      "description": "Cartridge in place LED"
+    },
+    "cartg_on_lift": {
+      "keyword": "ab_B3_L3",
+      "bit": 20,
+      "description": "Cartridge on lift"
+    },
+    "cartg_on_lift_comp": {
+      "keyword": "ab_B3_L3",
+      "bit": 21,
+      "description": "Cartridge on lift and compressed to telescope"
+    },
+    "cartg_on_lift_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 18,
+      "description": "Cartridge on Lift LED"
+    },
+    "cartg_up_in_place": {
+      "keyword": "ab_B3_L3",
+      "bit": 1,
+      "description": "Cartridge up in place on the telescope"
+    },
+    "cartridge_1": {
+      "keyword": "ab_B3_L1",
+      "bit": 18,
+      "description": "Cartridge 1 on the telescope"
+    },
+    "cartridge_2": {
+      "keyword": "ab_B3_L1",
+      "bit": 19,
+      "description": "Cartridge 2 on the telescope"
+    },
+    "cartridge_3": {
+      "keyword": "ab_B3_L1",
+      "bit": 20,
+      "description": "Cartridge 3 on the telescope"
+    },
+    "cartridge_4": {
+      "keyword": "ab_B3_L1",
+      "bit": 21,
+      "description": "Cartridge 4 on the telescope"
+    },
+    "cartridge_5": {
+      "keyword": "ab_B3_L1",
+      "bit": 22,
+      "description": "Cartridge 5 on the telescope"
+    },
+    "cartridge_6": {
+      "keyword": "ab_B3_L1",
+      "bit": 23,
+      "description": "Cartridge 6 on the telescope"
+    },
+    "cartridge_7": {
+      "keyword": "ab_B3_L1",
+      "bit": 24,
+      "description": "Cartridge 7 on the telescope"
+    },
+    "cartridge_8": {
+      "keyword": "ab_B3_L1",
+      "bit": 25,
+      "description": "Cartridge 8 on the telescope"
+    },
+    "cartridge_9": {
+      "keyword": "ab_B3_L1",
+      "bit": 26,
+      "description": "Cartridge 9 on the telescope"
+    },
+    "clamp_dis": {
+      "keyword": "ab_O11_L0",
+      "bit": 14,
+      "description": "Clamp disengage permit"
+    },
+    "clamp_dis_stat": {
+      "keyword": "ab_I9_L0",
+      "bit": 18,
+      "description": "Clamp disengaged status"
+    },
+    "clamp_en": {
+      "keyword": "ab_O11_L0",
+      "bit": 15,
+      "description": "Clamp engage permit"
+    },
+    "clamp_en_stat": {
+      "keyword": "ab_I9_L0",
+      "bit": 17,
+      "description": "Clamp engaged status"
+    },
+    "close_slit_doors": {
+      "keyword": "ab_I1_L4",
+      "bit": 30,
+      "description": "Latch control box Slithead door Close switch"
+    },
+    "cor_in_place": {
+      "keyword": "ab_B3_L2",
+      "bit": 6,
+      "description": "Corrector lens in place"
+    },
+    "cor_in_place_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 20,
+      "description": "Corrector in place LED"
+    },
+    "cor_not_in_place": {
+      "keyword": "ab_B3_L2",
+      "bit": 7,
+      "description": "Corrector lens not in place"
+    },
+    "cor_on_lift": {
+      "keyword": "ab_B3_L3",
+      "bit": 17,
+      "description": "Corrector lens on lift"
+    },
+    "cor_on_lift_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 16,
+      "description": "Corrector on Lift LED"
+    },
+    "cor_up_in_place": {
+      "keyword": "ab_B3_L3",
+      "bit": 2,
+      "description": "Corrector lens up in place on the telescope"
+    },
+    "cr_stop": {
+      "keyword": "ab_I6_L0",
+      "bit": 17,
+      "description": "Control Room e-stop switch"
+    },
+    "deg_15_stop_ext": {
+      "keyword": "ab_I7_L0",
+      "bit": 4,
+      "description": "15 degree stop extended status"
+    },
+    "deg_15_stop_ext_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 6,
+      "description": "15 degree stop extended permit"
+    },
+    "deg_15_stop_ret": {
+      "keyword": "ab_I8_L0",
+      "bit": 11,
+      "description": "15 degree stop retracted (will not stop telescope altitude motion)"
+    },
+    "deg_15_stop_ret_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 7,
+      "description": "15 degree stop retracted permit"
+    },
+    "dog_door_open_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 26,
+      "description": "Dog house door not closed LED"
+    },
+    "dog_house_ccw_pad": {
+      "keyword": "ab_I1_L0",
+      "bit": 1,
+      "description": "Dog house ccw bump switch.  Stops telescope and windscreen motion if dog house hits obj"
+    },
+    "dog_house_cw_pad": {
+      "keyword": "ab_I1_L0",
+      "bit": 0,
+      "description": "Dog house cw bump switch.  Stops telescope and windscreen motion if dog house hits obj"
+    },
+    "dog_house_door_cls": {
+      "keyword": "ab_I1_L0",
+      "bit": 3,
+      "description": "Dog house door closed status bit"
+    },
+    "dog_house_door_opn": {
+      "keyword": "ab_I1_L0",
+      "bit": 2,
+      "description": "Dog house door open status bit"
+    },
+    "e_ll_led": {
+      "keyword": "ab_O11_L0",
+      "bit": 0,
+      "description": "East Lower Level e-stop LED"
+    },
+    "e_lower_stop": {
+      "keyword": "ab_I6_L0",
+      "bit": 27,
+      "description": "East lower level e-stop"
+    },
+    "e_stop_byp_sw": {
+      "keyword": "ab_I8_L0",
+      "bit": 10,
+      "description": "E-stop bypass strobe enable key switch status"
+    },
+    "empty_plate_on_lift": {
+      "keyword": "ab_B3_L3",
+      "bit": 4,
+      "description": "Empty plate on lift"
+    },
+    "eng_cam_in_place": {
+      "keyword": "ab_B3_L1",
+      "bit": 27,
+      "description": "Engineering Camera on the telescope"
+    },
+    "eng_cam_on_lift": {
+      "keyword": "ab_B3_L3",
+      "bit": 22,
+      "description": "Engineering camera on lift"
+    },
+    "eng_cam_on_lift_comp": {
+      "keyword": "ab_B3_L3",
+      "bit": 23,
+      "description": "Engineering camera on lift and compressed to telescope"
+    },
+    "eng_cam_up_in_place": {
+      "keyword": "ab_B3_L3",
+      "bit": 3,
+      "description": "Engineering camera up in place on the telescope"
+    },
+    "eng_in_place_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 23,
+      "description": "Eng Camera in place LED"
+    },
+    "eng_on_lift_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 19,
+      "description": "Eng Camera on Lift LED"
+    },
+    "ff_1_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 0,
+      "description": "Flatfield lamp 1 status bit"
+    },
+    "ff_2_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 1,
+      "description": "Flatfield lamp 2 status bit"
+    },
+    "ff_3_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 2,
+      "description": "Flatfield lamp 3 status bit"
+    },
+    "ff_4_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 3,
+      "description": "Flatfield lamp 4 status bit"
+    },
+    "ff_lamps_on_pmt": {
+      "keyword": "ab_O1_L14",
+      "bit": 2,
+      "description": "Flatfield lamps on permit"
+    },
+    "ff_man_cont_enable": {
+      "keyword": "ab_I1_L14",
+      "bit": 21,
+      "description": "Manual flatfield control module connected to telescope.  Alt and Az motion disabled"
+    },
+    "ff_screen2_enable_pm": {
+      "keyword": "ab_O1_L14",
+      "bit": 6,
+      "description": "Spare PLC output bit"
+    },
+    "ff_screen2_open_pmt": {
+      "keyword": "ab_O1_L14",
+      "bit": 5,
+      "description": "Spare PLC output bit"
+    },
+    "ff_screen_enable_pmt": {
+      "keyword": "ab_O1_L14",
+      "bit": 1,
+      "description": "Flatfield screen enable permit"
+    },
+    "ff_screen_open_pmt": {
+      "keyword": "ab_O1_L14",
+      "bit": 0,
+      "description": "Flatfield screen open permit"
+    },
+    "fiber_cart_pos1": {
+      "keyword": "ab_I1_L0",
+      "bit": 25,
+      "description": "Fiber cartridge cart in position 1 status bit"
+    },
+    "fiber_cart_pos2": {
+      "keyword": "ab_I1_L0",
+      "bit": 26,
+      "description": "Fiber cartridge cart in position 2 status bit"
+    },
+    "fiber_signal_loss": {
+      "keyword": "ab_I6_L0",
+      "bit": 19,
+      "description": "Control room e-stop fiber link signal loss indicator. Currently not implemented"
+    },
+    "flex_io_fault": {
+      "keyword": "ab_B3_L3",
+      "bit": 5,
+      "description": "Flex I/O read/write fault"
+    },
+    "hatch_cls": {
+      "keyword": "ab_I7_L0",
+      "bit": 22,
+      "description": "Hatch closed status switch"
+    },
+    "hgcd_1_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 8,
+      "description": "Mercury-cadmium lamp 1 status bit"
+    },
+    "hgcd_2_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 9,
+      "description": "Mercury-cadmium lamp 2 status bit"
+    },
+    "hgcd_3_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 10,
+      "description": "Mercury-cadmium lamp 3 status bit"
+    },
+    "hgcd_4_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 11,
+      "description": "Mercury-cadmium lamp 4 status bit"
+    },
+    "hgcd_lamps_on_pmt": {
+      "keyword": "ab_O1_L14",
+      "bit": 4,
+      "description": "Mercury cadmium lamps on permit"
+    },
+    "iclb_leds_on_cmd": {
+      "keyword": "ab_I1_L4",
+      "bit": 24,
+      "description": "Latch control box LEDs on switch"
+    },
+    "ilcb_led_on": {
+      "keyword": "ab_B3_L0",
+      "bit": 25,
+      "description": "Turns on the instrument latch control box lights when at the zenith"
+    },
+    "ilcb_pres_good": {
+      "keyword": "ab_I1_L4",
+      "bit": 20,
+      "description": "Instrument latch control box air pressure status switch"
+    },
+    "ilcb_pres_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 4,
+      "description": "ILCB air pressure good LED"
+    },
+    "im_ff_uv_on_pmt": {
+      "keyword": "ab_O1_L14",
+      "bit": 8,
+      "description": "Imager flat field uv lamp on permit"
+    },
+    "im_ff_wht_on_pmt": {
+      "keyword": "ab_O1_L14",
+      "bit": 7,
+      "description": "Imager flat field white lamp on permit"
+    },
+    "img_cam_in_place": {
+      "keyword": "ab_B3_L1",
+      "bit": 31,
+      "description": "Imaging Camera on the telescope"
+    },
+    "img_cam_up_in_place": {
+      "keyword": "ab_B3_L3",
+      "bit": 0,
+      "description": "Imaging camera up in place on the telescope"
+    },
+    "inst_chg_install_sw": {
+      "keyword": "ab_I1_L4",
+      "bit": 28,
+      "description": "Latch control box Instrument change Install switch"
+    },
+    "inst_chg_pos_light": {
+      "keyword": "ab_O12_L0",
+      "bit": 23,
+      "description": "Instrument change position indicator light on permit"
+    },
+    "inst_chg_remove_sw": {
+      "keyword": "ab_I1_L4",
+      "bit": 29,
+      "description": "Latch control box Instrument change Remove switch"
+    },
+    "inst_id1_1": {
+      "keyword": "ab_I1_L8",
+      "bit": 16,
+      "description": "Instrument ID block 1 switch 1 status"
+    },
+    "inst_id1_2": {
+      "keyword": "ab_I1_L8",
+      "bit": 17,
+      "description": "Instrument ID block 1 switch 2 status"
+    },
+    "inst_id1_3": {
+      "keyword": "ab_I1_L8",
+      "bit": 18,
+      "description": "Instrument ID block 1 switch 3 status"
+    },
+    "inst_id1_4": {
+      "keyword": "ab_I1_L8",
+      "bit": 19,
+      "description": "Instrument ID block 1 switch 4 status"
+    },
+    "inst_id2_1": {
+      "keyword": "ab_I1_L8",
+      "bit": 20,
+      "description": "Instrument ID block 2 switch 1 status"
+    },
+    "inst_id2_2": {
+      "keyword": "ab_I1_L8",
+      "bit": 21,
+      "description": "Instrument ID block 2 switch 2 status"
+    },
+    "inst_id2_3": {
+      "keyword": "ab_I1_L8",
+      "bit": 22,
+      "description": "Instrument ID block 2 switch 3 status"
+    },
+    "inst_id2_4": {
+      "keyword": "ab_I1_L8",
+      "bit": 23,
+      "description": "Instrument ID block 2 switch 4 status"
+    },
+    "inst_id3_1": {
+      "keyword": "ab_I1_L8",
+      "bit": 24,
+      "description": "Instrument ID block 3 switch 1 status"
+    },
+    "inst_id3_2": {
+      "keyword": "ab_I1_L8",
+      "bit": 25,
+      "description": "Instrument ID block 3 switch 2 status"
+    },
+    "inst_id3_3": {
+      "keyword": "ab_I1_L8",
+      "bit": 26,
+      "description": "Instrument ID block 3 switch 3 status"
+    },
+    "inst_id3_4": {
+      "keyword": "ab_I1_L8",
+      "bit": 27,
+      "description": "Instrument ID block 3 switch 4 status"
+    },
+    "inst_latch1_cls_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 5,
+      "description": "ILCB Instrument latch 1 closed LED"
+    },
+    "inst_latch1_opn_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 4,
+      "description": "ILCB Instrument latch 1 open LED"
+    },
+    "inst_latch2_cls_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 7,
+      "description": "ILCB Instrument latch 2 closed LED"
+    },
+    "inst_latch2_opn_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 6,
+      "description": "ILCB Instrument latch 2 open LED"
+    },
+    "inst_latch3_cls_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 9,
+      "description": "ILCB Instrument latch 3 closed LED"
+    },
+    "inst_latch3_opn_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 8,
+      "description": "ILCB Instrument latch 3 open LED"
+    },
+    "inst_latch_air_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 5,
+      "description": "Instrument latch air on status LED"
+    },
+    "inst_latch_perm": {
+      "keyword": "ab_O1_L5",
+      "bit": 11,
+      "description": "Instrument latch latch permit"
+    },
+    "inst_lift_auto": {
+      "keyword": "ab_I1_L12",
+      "bit": 1,
+      "description": "Instrument lift in automatic position"
+    },
+    "inst_lift_dn": {
+      "keyword": "ab_I1_L0",
+      "bit": 21,
+      "description": "Instrument lift plate in the down position status bit"
+    },
+    "inst_lift_dn_1": {
+      "keyword": "ab_O1_L1",
+      "bit": 21,
+      "description": "Instrument lift down speed bit 1"
+    },
+    "inst_lift_dn_2": {
+      "keyword": "ab_O1_L1",
+      "bit": 22,
+      "description": "Instrument lift down speed bit 2"
+    },
+    "inst_lift_dn_3": {
+      "keyword": "ab_O1_L1",
+      "bit": 23,
+      "description": "Instrument lift down speed bit 3"
+    },
+    "inst_lift_dn_4": {
+      "keyword": "ab_O1_L1",
+      "bit": 24,
+      "description": "Instrument lift down speed bit 4"
+    },
+    "inst_lift_high_force": {
+      "keyword": "ab_I1_L0",
+      "bit": 23,
+      "description": "Instrument lift in high force status bit"
+    },
+    "inst_lift_high_psi": {
+      "keyword": "ab_O1_L1",
+      "bit": 16,
+      "description": "Instrument lift high pressure enable bit"
+    },
+    "inst_lift_low_force": {
+      "keyword": "ab_I1_L0",
+      "bit": 24,
+      "description": "Instrument lift in low force status bit"
+    },
+    "inst_lift_man": {
+      "keyword": "ab_I1_L0",
+      "bit": 22,
+      "description": "Instrument lift in the manual mode status bit"
+    },
+    "inst_lift_pump_on": {
+      "keyword": "ab_I1_L0",
+      "bit": 16,
+      "description": "Instrument lift pump on status bit"
+    },
+    "inst_lift_sw1": {
+      "keyword": "ab_I1_L0",
+      "bit": 17,
+      "description": "Instrument lift plate switch 1 status bit"
+    },
+    "inst_lift_sw2": {
+      "keyword": "ab_I1_L0",
+      "bit": 18,
+      "description": "Instrument lift plate switch 2 status bit"
+    },
+    "inst_lift_sw3": {
+      "keyword": "ab_I1_L0",
+      "bit": 19,
+      "description": "Instrument lift plate switch 3 status bit"
+    },
+    "inst_lift_sw4": {
+      "keyword": "ab_I1_L0",
+      "bit": 20,
+      "description": "Instrument lift plate switch 4 status bit"
+    },
+    "inst_lift_up_1": {
+      "keyword": "ab_O1_L1",
+      "bit": 20,
+      "description": "Instrument lift up speed bit 1"
+    },
+    "inst_lift_up_2": {
+      "keyword": "ab_O1_L1",
+      "bit": 19,
+      "description": "Instrument lift up speed bit 2"
+    },
+    "inst_lift_up_3": {
+      "keyword": "ab_O1_L1",
+      "bit": 18,
+      "description": "Instrument lift up speed bit 3"
+    },
+    "inst_lift_up_4": {
+      "keyword": "ab_O1_L1",
+      "bit": 17,
+      "description": "Instrument lift up speed bit 4"
+    },
+    "inst_man_valve_cls": {
+      "keyword": "ab_I1_L4",
+      "bit": 21,
+      "description": "Imager latch manual valve closed status switch"
+    },
+    "inst_unlatch_perm": {
+      "keyword": "ab_O1_L5",
+      "bit": 10,
+      "description": "Instrument latch unlatch permit"
+    },
+    "jhook_in_place_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 25,
+      "description": "J Hook in place LED"
+    },
+    "lamp_on_enable": {
+      "keyword": "ab_O1_L1",
+      "bit": 25,
+      "description": "NE and HGCD lamp enable relay"
+    },
+    "leaf_1_closed_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 17,
+      "description": "Leaf Screen 1 closed status bit"
+    },
+    "leaf_1_open_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 16,
+      "description": "Leaf Screen 1 open status bit"
+    },
+    "leaf_2_closed_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 19,
+      "description": "Leaf Screen 2 closed status bit"
+    },
+    "leaf_2_open_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 18,
+      "description": "Leaf Screen 2 open status bit"
+    },
+    "leaf_3_closed_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 21,
+      "description": "Leaf Screen 3 closed status bit"
+    },
+    "leaf_3_open_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 20,
+      "description": "Leaf Screen 3 open status bit"
+    },
+    "leaf_4_closed_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 23,
+      "description": "Leaf Screen 4 closed status bit"
+    },
+    "leaf_4_open_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 22,
+      "description": "Leaf Screen 4 open status bit"
+    },
+    "leaf_5_closed_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 25,
+      "description": "Leaf Screen 5 closed status bit"
+    },
+    "leaf_5_open_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 24,
+      "description": "Leaf Screen 5 open status bit"
+    },
+    "leaf_6_closed_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 27,
+      "description": "Leaf Screen 6 closed status bit"
+    },
+    "leaf_6_open_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 26,
+      "description": "Leaf Screen 6 open status bit"
+    },
+    "leaf_7_closed_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 29,
+      "description": "Leaf Screen 7 closed status bit"
+    },
+    "leaf_7_open_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 28,
+      "description": "Leaf Screen 7 open status bit"
+    },
+    "leaf_8_closed_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 31,
+      "description": "Leaf Screen 8 closed status bit"
+    },
+    "leaf_8_open_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 30,
+      "description": "Leaf Screen 8 open status bit"
+    },
+    "lf_grt_1400": {
+      "keyword": "ab_B3_L6",
+      "bit": 28,
+      "description": "Lift force greater than 1400 lbs"
+    },
+    "lf_grt_750": {
+      "keyword": "ab_B3_L6",
+      "bit": 2,
+      "description": "Lift force greater than 750 lbs"
+    },
+    "lf_grt_950": {
+      "keyword": "ab_B3_L6",
+      "bit": 30,
+      "description": "Lift force greater than 950 lbs"
+    },
+    "lf_grt_950_1": {
+      "keyword": "ab_B3_L6",
+      "bit": 0,
+      "description": "Lift force greater than 950 lbs"
+    },
+    "lh_grt_17d5": {
+      "keyword": "ab_B3_L4",
+      "bit": 31,
+      "description": "Lift height greater than 17.5 inches"
+    },
+    "lh_grt_23d1": {
+      "keyword": "ab_B3_L4",
+      "bit": 0,
+      "description": "Lift height greater than 23.1 inches"
+    },
+    "lh_les_18d5_2": {
+      "keyword": "ab_B3_L4",
+      "bit": 3,
+      "description": "Lift height less than 18.5 inches"
+    },
+    "lh_les_2d0": {
+      "keyword": "ab_B3_L4",
+      "bit": 29,
+      "description": "Lift height less than 2.0 inches"
+    },
+    "lh_les_6d0": {
+      "keyword": "ab_B3_L6",
+      "bit": 3,
+      "description": "Lift height less than 6.0"
+    },
+    "lh_les_6d0_1": {
+      "keyword": "ab_B3_L6",
+      "bit": 4,
+      "description": "Lift height less than 6.0"
+    },
+    "lh_les_6d0_2": {
+      "keyword": "ab_B3_L6",
+      "bit": 5,
+      "description": "Lift height less than 6.0"
+    },
+    "lh_les_6d0_3": {
+      "keyword": "ab_B3_L6",
+      "bit": 6,
+      "description": "Lift height less than 6.0"
+    },
+    "lh_les_6d0_4": {
+      "keyword": "ab_B3_L6",
+      "bit": 7,
+      "description": "Lift height less than 6.0"
+    },
+    "lh_les_6d0_5": {
+      "keyword": "ab_B3_L6",
+      "bit": 8,
+      "description": "Lift height less than 6.0"
+    },
+    "lh_lim_18d0_22d3": {
+      "keyword": "ab_B3_L4",
+      "bit": 2,
+      "description": "Lift height between 18.0 and 22.3 inches"
+    },
+    "lh_lim_1d95_18d0": {
+      "keyword": "ab_B3_L4",
+      "bit": 30,
+      "description": "Lift height between 1.95 and 18.0 inches"
+    },
+    "lh_lim_21d8_22d15": {
+      "keyword": "ab_B3_L6",
+      "bit": 27,
+      "description": "Lift height between 21.8 and 22.15 inches"
+    },
+    "lh_lim_22d3_23d1": {
+      "keyword": "ab_B3_L4",
+      "bit": 1,
+      "description": "Lift height between 22.3 and 23.1 inches"
+    },
+    "lh_lim_22d85_23d05": {
+      "keyword": "ab_B3_L6",
+      "bit": 29,
+      "description": "Lift height between 22.85 and 23.05 inches"
+    },
+    "lh_lim_22d89_23d09": {
+      "keyword": "ab_B3_L6",
+      "bit": 31,
+      "description": "Lift height between 22.89 and 23.09 inches"
+    },
+    "lh_lim_23d04_23d24": {
+      "keyword": "ab_B3_L6",
+      "bit": 1,
+      "description": "Lift height between 23.04 and 23.24 inches"
+    },
+    "lift_down_enable": {
+      "keyword": "ab_B3_L3",
+      "bit": 27,
+      "description": "Instrument lift down enable"
+    },
+    "lift_down_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 29,
+      "description": "Lift plate down LED"
+    },
+    "lift_enable": {
+      "keyword": "ab_O12_L0",
+      "bit": 27,
+      "description": "Old MCP Lift Enable bit"
+    },
+    "lift_force_gt_f_cartridge_mount": {
+      "keyword": "ab_I10_L0",
+      "bit": 0,
+      "description": "Instrument lift force is > 1400lb"
+    },
+    "lift_height_gt_h_cartridge_mount": {
+      "keyword": "ab_I10_L0",
+      "bit": 1,
+      "description": "Instrument lift distance is >= 21.95"
+    },
+    "lift_pump_on": {
+      "keyword": "ab_O11_L0",
+      "bit": 10,
+      "description": "Instrument lift pump on permit"
+    },
+    "lift_solenoid_en": {
+      "keyword": "ab_O11_L0",
+      "bit": 5,
+      "description": "Instrument lift solenoid enable"
+    },
+    "lift_up_enable": {
+      "keyword": "ab_B3_L3",
+      "bit": 26,
+      "description": "Instrument lift up enable"
+    },
+    "low_lvl_light_1": {
+      "keyword": "ab_O1_L1",
+      "bit": 30,
+      "description": "Low level lighting enable bit 1"
+    },
+    "low_lvl_light_2": {
+      "keyword": "ab_O1_L1",
+      "bit": 31,
+      "description": "Low level lighting enable bit 2"
+    },
+    "low_lvl_light_req": {
+      "keyword": "ab_I1_L0",
+      "bit": 15,
+      "description": "Low lever lighting request to change state of low level lighting from off to on or on to off"
+    },
+    "low_lvl_lighting_req": {
+      "keyword": "ab_I9_L0",
+      "bit": 23,
+      "description": "Low lever lighting state change request bit"
+    },
+    "man_ff_lamp_on_cmd": {
+      "keyword": "ab_I1_L14",
+      "bit": 18,
+      "description": "Manual flatfield lamps on command"
+    },
+    "man_ff_scrn_en_cmd": {
+      "keyword": "ab_I1_L14",
+      "bit": 17,
+      "description": "Manual flatfield screen enable command"
+    },
+    "man_ff_scrn_opn_cmd": {
+      "keyword": "ab_I1_L14",
+      "bit": 16,
+      "description": "Manual flatfield screen open command"
+    },
+    "man_hgcd_lamp_on_cmd": {
+      "keyword": "ab_I1_L14",
+      "bit": 20,
+      "description": "Manual mercury cadmium lamps on command"
+    },
+    "man_im_ff_uv_req": {
+      "keyword": "ab_I1_L14",
+      "bit": 23,
+      "description": "Manual input to turn on the imager ff UV lamps"
+    },
+    "man_im_ff_wht_req": {
+      "keyword": "ab_I1_L14",
+      "bit": 22,
+      "description": "Manual input to turn on the imager ff white lamps"
+    },
+    "man_lift_dn_1": {
+      "keyword": "ab_I1_L12",
+      "bit": 6,
+      "description": "Manual control lift down 1 switch"
+    },
+    "man_lift_dn_2": {
+      "keyword": "ab_I1_L12",
+      "bit": 7,
+      "description": "Manual control lift down 2 switch"
+    },
+    "man_lift_dn_3": {
+      "keyword": "ab_I1_L12",
+      "bit": 8,
+      "description": "Manual control lift down 3 switch"
+    },
+    "man_lift_dn_4": {
+      "keyword": "ab_I1_L12",
+      "bit": 9,
+      "description": "Manual control lift down 4 switch"
+    },
+    "man_lift_up_1": {
+      "keyword": "ab_I1_L12",
+      "bit": 2,
+      "description": "Manual control lift up 1 switch"
+    },
+    "man_lift_up_2": {
+      "keyword": "ab_I1_L12",
+      "bit": 3,
+      "description": "Manual control lift up 2 switch"
+    },
+    "man_lift_up_3": {
+      "keyword": "ab_I1_L12",
+      "bit": 4,
+      "description": "Manual control lift up 3 switch"
+    },
+    "man_lift_up_4": {
+      "keyword": "ab_I1_L12",
+      "bit": 5,
+      "description": "Manual control lift up 4 switch"
+    },
+    "man_mode_switch": {
+      "keyword": "ab_I1_L4",
+      "bit": 27,
+      "description": "Latch control box Manual mode switch"
+    },
+    "man_ne_lamp_on_cmd": {
+      "keyword": "ab_I1_L14",
+      "bit": 19,
+      "description": "Manual Neon lamps on command"
+    },
+    "manual_mode_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 8,
+      "description": "Manual mode status LED"
+    },
+    "mcp_watchdog_timer": {
+      "keyword": "ab_I6_L0",
+      "bit": 31,
+      "description": "MCP Watchdog Timer. Removes drive amplifier reference if MCP Fault"
+    },
+    "n_fork_led": {
+      "keyword": "ab_O11_L0",
+      "bit": 3,
+      "description": "North Telescope fork e-stop LED"
+    },
+    "n_fork_stop": {
+      "keyword": "ab_I6_L0",
+      "bit": 21,
+      "description": "North fork e-stop"
+    },
+    "n_ll_led": {
+      "keyword": "ab_O11_L0",
+      "bit": 30,
+      "description": "North Lower Level e-stop LED"
+    },
+    "n_lower_stop": {
+      "keyword": "ab_I6_L0",
+      "bit": 25,
+      "description": "North lower level e-stop"
+    },
+    "n_rail_led": {
+      "keyword": "ab_O11_L0",
+      "bit": 27,
+      "description": "North Rail e-stop LED"
+    },
+    "n_rail_stop": {
+      "keyword": "ab_I6_L0",
+      "bit": 22,
+      "description": "North railing e-stop"
+    },
+    "n_wind_led": {
+      "keyword": "ab_O11_L0",
+      "bit": 2,
+      "description": "North Windscreen e-stop LED"
+    },
+    "n_wind_stop": {
+      "keyword": "ab_I6_L0",
+      "bit": 20,
+      "description": "North wind screen e-stop"
+    },
+    "ne_1_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 4,
+      "description": "Neon lamp 1 status bit"
+    },
+    "ne_2_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 5,
+      "description": "Neon lamp 2 status bit"
+    },
+    "ne_3_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 6,
+      "description": "Neon lamp 3 status bit"
+    },
+    "ne_4_stat": {
+      "keyword": "ab_I1_L13",
+      "bit": 7,
+      "description": "Neon lamp 4 status bit"
+    },
+    "ne_lamps_on_pmt": {
+      "keyword": "ab_O1_L14",
+      "bit": 3,
+      "description": "Neon lamps on permit"
+    },
+    "no_inst_in_place": {
+      "keyword": "ab_B3_L1",
+      "bit": 17,
+      "description": "No Instrument on the telescope"
+    },
+    "nw_fork_led": {
+      "keyword": "ab_O12_L0",
+      "bit": 22,
+      "description": "North West Fork e-stop led"
+    },
+    "nw_fork_stop": {
+      "keyword": "ab_I6_L0",
+      "bit": 30,
+      "description": "North West Fork E-Stop"
+    },
+    "off_mode_sw": {
+      "keyword": "ab_I1_L4",
+      "bit": 25,
+      "description": "Latch control box Off mode switch"
+    },
+    "open_slit_doors": {
+      "keyword": "ab_I1_L4",
+      "bit": 31,
+      "description": "Latch control box Slithead door Open switch"
+    },
+    "ops_cart_in_house": {
+      "keyword": "ab_I1_L0",
+      "bit": 4,
+      "description": "Imager operations cart in dog house status bit"
+    },
+    "ops_cart_in_pos": {
+      "keyword": "ab_I1_L0",
+      "bit": 27,
+      "description": "Imager cart in position status bit"
+    },
+    "optical_bench_cls": {
+      "keyword": "ab_I1_L0",
+      "bit": 6,
+      "description": "T Bar latches closed or on t bars. CCD's unsafe to move camera"
+    },
+    "optical_bench_opn": {
+      "keyword": "ab_I1_L0",
+      "bit": 5,
+      "description": "T Bar latches open or off t bars. CCD's safe to move camera"
+    },
+    "pri_latch1_cls": {
+      "keyword": "ab_I1_L8",
+      "bit": 1,
+      "description": "Primary latch 1 closed status"
+    },
+    "pri_latch1_opn": {
+      "keyword": "ab_I1_L8",
+      "bit": 0,
+      "description": "Primary latch 1 open status"
+    },
+    "pri_latch2_cls": {
+      "keyword": "ab_I1_L8",
+      "bit": 3,
+      "description": "Primary latch 2 closed status"
+    },
+    "pri_latch2_opn": {
+      "keyword": "ab_I1_L8",
+      "bit": 2,
+      "description": "Primary latch 2 open status"
+    },
+    "pri_latch3_cls": {
+      "keyword": "ab_I1_L8",
+      "bit": 5,
+      "description": "Primary latch 3 closed status"
+    },
+    "pri_latch3_opn": {
+      "keyword": "ab_I1_L8",
+      "bit": 4,
+      "description": "Primary latch 3 open status"
+    },
+    "pri_latch_cls": {
+      "keyword": "ab_B3_L2",
+      "bit": 10,
+      "description": "Primary latches closed"
+    },
+    "pri_latch_opn": {
+      "keyword": "ab_B3_L2",
+      "bit": 9,
+      "description": "Primary latches open"
+    },
+    "purge_air_pressur_sw": {
+      "keyword": "ab_I1_L10",
+      "bit": 16,
+      "description": "Purge air pressure switch"
+    },
+    "purge_valve_permit": {
+      "keyword": "ab_O1_L10",
+      "bit": 0,
+      "description": "Purge valve permit"
+    },
+    "rot_dir_ccw": {
+      "keyword": "ab_I8_L0",
+      "bit": 25,
+      "description": "Rotator direction CCW status"
+    },
+    "rot_dir_cw": {
+      "keyword": "ab_I8_L0",
+      "bit": 24,
+      "description": "Rotator direction CW status"
+    },
+    "rot_inst_chg_a": {
+      "keyword": "ab_I1_L4",
+      "bit": 16,
+      "description": "Rotator at the instrument change position, first switch"
+    },
+    "rot_inst_chg_b": {
+      "keyword": "ab_I1_L4",
+      "bit": 17,
+      "description": "Rotator at the instrument change position, second switch"
+    },
+    "rot_mtr_ccw_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 25,
+      "description": "Rotator motor CCW permit"
+    },
+    "rot_mtr_ccw_perm_in": {
+      "keyword": "ab_I7_L0",
+      "bit": 17,
+      "description": "Rotator motor CCW permit status"
+    },
+    "rot_mtr_cw_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 24,
+      "description": "Rotator motor CW permit"
+    },
+    "rot_mtr_cw_perm_in": {
+      "keyword": "ab_I7_L0",
+      "bit": 16,
+      "description": "Rotator motor CW permit status"
+    },
+    "rot_mtr_iv_good": {
+      "keyword": "ab_B3_L0",
+      "bit": 31,
+      "description": "Rotator motor IV good"
+    },
+    "rot_mtr_perm_in": {
+      "keyword": "ab_I7_L0",
+      "bit": 18,
+      "description": "Rotator motor permit status"
+    },
+    "rot_mtr_rdy": {
+      "keyword": "ab_I8_L0",
+      "bit": 8,
+      "description": "Rotator motor ready status"
+    },
+    "rot_neg_190_cw": {
+      "keyword": "ab_I1_L4",
+      "bit": 18,
+      "description": "First cw inhibit switch for the rotator.  Causes a directional inhibit"
+    },
+    "rot_neg_200a_cw": {
+      "keyword": "ab_I8_L0",
+      "bit": 26,
+      "description": "Rotator greater than -200 degrees status"
+    },
+    "rot_neg_200b_cw": {
+      "keyword": "ab_I8_L0",
+      "bit": 28,
+      "description": "Rotator greater than -200 degrees status"
+    },
+    "rot_plc_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 26,
+      "description": "Rotator motion PLC permit"
+    },
+    "rot_plc_perm_in": {
+      "keyword": "ab_I7_L0",
+      "bit": 21,
+      "description": "Rotator PLC permit status"
+    },
+    "rot_pos_370_ccw": {
+      "keyword": "ab_I1_L4",
+      "bit": 19,
+      "description": "First ccw inhibit switch for the rotator.  Causes a directional inhibit"
+    },
+    "rot_pos_380a_ccw": {
+      "keyword": "ab_I8_L0",
+      "bit": 27,
+      "description": "Rotator less than +300 degree limit status"
+    },
+    "rot_pos_380b_ccw": {
+      "keyword": "ab_I8_L0",
+      "bit": 29,
+      "description": "Rotator less than +300 degree limit status"
+    },
+    "rot_slip": {
+      "keyword": "ab_I8_L0",
+      "bit": 30,
+      "description": "Rotator slip detection status"
+    },
+    "rot_velocity_limit": {
+      "keyword": "ab_I8_L0",
+      "bit": 31,
+      "description": "Rotator velocity limit status"
+    },
+    "s1_c0_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 0,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s1_c1_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 1,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s1_c2_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 2,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s1_c3_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 3,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s1_c4_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 4,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s1_c5_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 5,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s1_c6_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 6,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s1_c7_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 7,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s2_c0_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 8,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s2_c1_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 9,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s2_c2_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 10,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s2_c3_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 11,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s2_c4_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 12,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s2_c5_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 13,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s2_c6_bypass_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 14,
+      "description": "E-Stop bypass monitor status"
+    },
+    "s2_c7_mcp_wtchdg_byp": {
+      "keyword": "ab_I9_L0",
+      "bit": 15,
+      "description": "MCP watchdog bypass monitor status"
+    },
+    "s_ll_led": {
+      "keyword": "ab_O11_L0",
+      "bit": 31,
+      "description": "South Lower Level e-stop LED"
+    },
+    "s_lower_stop": {
+      "keyword": "ab_I6_L0",
+      "bit": 26,
+      "description": "South lower level e-stop"
+    },
+    "s_rail_led": {
+      "keyword": "ab_O11_L0",
+      "bit": 28,
+      "description": "South Rail e-stop LED"
+    },
+    "s_rail_stop": {
+      "keyword": "ab_I6_L0",
+      "bit": 23,
+      "description": "South railing e-stop"
+    },
+    "s_wind_led": {
+      "keyword": "ab_O11_L0",
+      "bit": 4,
+      "description": "South Windscreen e-stop LED"
+    },
+    "s_wind_stop": {
+      "keyword": "ab_I6_L0",
+      "bit": 29,
+      "description": "South wind screen e-stop"
+    },
+    "sad_in_place_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 24,
+      "description": "Saddle in place LED"
+    },
+    "sad_latch1_cls": {
+      "keyword": "ab_I1_L9",
+      "bit": 17,
+      "description": "Saddle latch 1 closed status"
+    },
+    "sad_latch1_cls_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 21,
+      "description": "ILCB Saddle latch 1 closed status LED"
+    },
+    "sad_latch1_opn": {
+      "keyword": "ab_I1_L9",
+      "bit": 16,
+      "description": "Saddle latch 1 open status"
+    },
+    "sad_latch1_opn_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 20,
+      "description": "ILCB Saddle latch 1 open status LED"
+    },
+    "sad_latch2_cls": {
+      "keyword": "ab_I1_L9",
+      "bit": 19,
+      "description": "Saddle latch 2 closed status"
+    },
+    "sad_latch2_cls_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 23,
+      "description": "ILCB Saddle latch 2 closed status LED"
+    },
+    "sad_latch2_opn": {
+      "keyword": "ab_I1_L9",
+      "bit": 18,
+      "description": "Saddle latch 2 open status"
+    },
+    "sad_latch2_opn_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 22,
+      "description": "ILCB Saddle latch 2 open status LED"
+    },
+    "sad_latch_air_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 7,
+      "description": "Saddle latch air on status LED"
+    },
+    "sad_latch_cls": {
+      "keyword": "ab_B3_L2",
+      "bit": 14,
+      "description": "Saddle latches closed"
+    },
+    "sad_latch_opn": {
+      "keyword": "ab_B3_L2",
+      "bit": 13,
+      "description": "Saddle latches open"
+    },
+    "sad_latch_perm": {
+      "keyword": "ab_O1_L6",
+      "bit": 25,
+      "description": "Saddle latch latch permit"
+    },
+    "sad_man_valve_cls": {
+      "keyword": "ab_I1_L4",
+      "bit": 23,
+      "description": "Saddle latch manual valve closed status switch"
+    },
+    "sad_mount1": {
+      "keyword": "ab_I1_L9",
+      "bit": 20,
+      "description": "Saddle mount position 1 switch"
+    },
+    "sad_mount2": {
+      "keyword": "ab_I1_L9",
+      "bit": 21,
+      "description": "Saddle mount position 2 switch"
+    },
+    "sad_not_in_place": {
+      "keyword": "ab_B3_L2",
+      "bit": 31,
+      "description": "Saddle not in place on the telescope"
+    },
+    "sad_unlatch_perm": {
+      "keyword": "ab_O1_L6",
+      "bit": 24,
+      "description": "Saddle latch unlatch permit"
+    },
+    "saf_latch1_cls_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 10,
+      "description": "ILCB Protection bolt 1 closed LED"
+    },
+    "saf_latch1_opn_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 9,
+      "description": "ILCB Protection bolt 1 open LED"
+    },
+    "saf_latch2_cls_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 12,
+      "description": "ILCB Protection bolt 2 closed LED"
+    },
+    "saf_latch2_opn_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 11,
+      "description": "ILCB Protection bolt 2 open LED"
+    },
+    "safety_latch1_cls": {
+      "keyword": "ab_I1_L8",
+      "bit": 13,
+      "description": "Protection bolt 1 closed status"
+    },
+    "safety_latch1_opn": {
+      "keyword": "ab_I1_L8",
+      "bit": 12,
+      "description": "Protection bolt 1 open status"
+    },
+    "safety_latch2_cls": {
+      "keyword": "ab_I1_L8",
+      "bit": 15,
+      "description": "Protection bolt 2 closed status"
+    },
+    "safety_latch2_opn": {
+      "keyword": "ab_I1_L8",
+      "bit": 14,
+      "description": "Protection bolt 2 open status"
+    },
+    "sec_latch1_cls": {
+      "keyword": "ab_I1_L8",
+      "bit": 7,
+      "description": "Secondary latch 1 closed status"
+    },
+    "sec_latch1_cls_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 13,
+      "description": "ILCB Secondary latch 1 closed LED"
+    },
+    "sec_latch1_opn": {
+      "keyword": "ab_I1_L8",
+      "bit": 6,
+      "description": "Secondary latch 1 open status"
+    },
+    "sec_latch1_opn_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 12,
+      "description": "ILCB Secondary latch 1 open LED"
+    },
+    "sec_latch2_cls": {
+      "keyword": "ab_I1_L8",
+      "bit": 9,
+      "description": "Secondary latch 2 closed status"
+    },
+    "sec_latch2_cls_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 15,
+      "description": "ILCB Secondary latch 2 closed LED"
+    },
+    "sec_latch2_opn": {
+      "keyword": "ab_I1_L8",
+      "bit": 8,
+      "description": "Secondary latch 2 open status"
+    },
+    "sec_latch2_opn_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 14,
+      "description": "ILCB Secondary latch 2 open LED"
+    },
+    "sec_latch3_cls": {
+      "keyword": "ab_I1_L8",
+      "bit": 11,
+      "description": "Secondary latch 3 closed status"
+    },
+    "sec_latch3_cls_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 17,
+      "description": "ILCB Secondary latch 3 closed LED"
+    },
+    "sec_latch3_opn": {
+      "keyword": "ab_I1_L8",
+      "bit": 10,
+      "description": "Secondary latch 3 open status"
+    },
+    "sec_latch3_opn_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 16,
+      "description": "ILCB Secondary latch 3 open LED"
+    },
+    "sec_latch_air_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 6,
+      "description": "Secondary latch air on status LED"
+    },
+    "sec_latch_cls": {
+      "keyword": "ab_B3_L2",
+      "bit": 12,
+      "description": "Secondary latches closed"
+    },
+    "sec_latch_opn": {
+      "keyword": "ab_B3_L2",
+      "bit": 11,
+      "description": "Secondary latches open"
+    },
+    "sec_latch_perm": {
+      "keyword": "ab_O1_L6",
+      "bit": 19,
+      "description": "Secondary latch latch permit"
+    },
+    "sec_man_valve_cls": {
+      "keyword": "ab_I1_L4",
+      "bit": 22,
+      "description": "Secondary latch manual valve closed status switch"
+    },
+    "sec_mir_force_limits": {
+      "keyword": "ab_I1_L10",
+      "bit": 19,
+      "description": "Secondary Mirror Force Limit bit"
+    },
+    "sec_unlatch_perm": {
+      "keyword": "ab_O1_L6",
+      "bit": 18,
+      "description": "Secondary latch unlatch permit"
+    },
+    "slit1_latched_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 31,
+      "description": "Slit head 1 latched LED"
+    },
+    "slit1_unlatched_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 30,
+      "description": "Slit head 1 unltched LED"
+    },
+    "slit2_latched_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 1,
+      "description": "Slit head 2 latched LED"
+    },
+    "slit2_unlatched_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 0,
+      "description": "Slit head 2 unltched LED"
+    },
+    "slit_dr1_cls_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 0,
+      "description": "Slit head door 1 closed status LED"
+    },
+    "slit_dr1_cls_perm": {
+      "keyword": "ab_O1_L9",
+      "bit": 0,
+      "description": "Slithead door 1 close permit"
+    },
+    "slit_dr1_opn_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 1,
+      "description": "Slit head door 1 open status LED"
+    },
+    "slit_dr1_opn_perm": {
+      "keyword": "ab_O1_L9",
+      "bit": 1,
+      "description": "Slithead door 1 open permit"
+    },
+    "slit_dr2_cls_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 2,
+      "description": "Slit head door 2 closed status LED"
+    },
+    "slit_dr2_cls_perm": {
+      "keyword": "ab_O1_L9",
+      "bit": 3,
+      "description": "Slithead door 2 close permit"
+    },
+    "slit_dr2_opn_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 3,
+      "description": "Slit head door 2 open status LED"
+    },
+    "slit_dr2_opn_perm": {
+      "keyword": "ab_O1_L9",
+      "bit": 4,
+      "description": "Slithead door 2 open permit"
+    },
+    "slit_dr_cls_perm_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 30,
+      "description": "Slit head door close permit LED"
+    },
+    "slit_dr_opn_perm_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 31,
+      "description": "Slit head door open permit LED"
+    },
+    "slit_head_1_in_place": {
+      "keyword": "ab_I1_L9",
+      "bit": 25,
+      "description": "Cartridge 1 in place status"
+    },
+    "slit_head_2_in_place": {
+      "keyword": "ab_I1_L9",
+      "bit": 29,
+      "description": "Cartridge 2 in place status"
+    },
+    "slit_head_door1_cls": {
+      "keyword": "ab_I1_L9",
+      "bit": 23,
+      "description": "Slit head door 1 closed status"
+    },
+    "slit_head_door1_opn": {
+      "keyword": "ab_I1_L9",
+      "bit": 22,
+      "description": "Slit head door 1 open status"
+    },
+    "slit_head_door2_cls": {
+      "keyword": "ab_I1_L9",
+      "bit": 27,
+      "description": "Slit head door 2 closed status"
+    },
+    "slit_head_door2_opn": {
+      "keyword": "ab_I1_L9",
+      "bit": 26,
+      "description": "Slit head door 2 open status"
+    },
+    "slit_head_latch1_ext": {
+      "keyword": "ab_I1_L9",
+      "bit": 24,
+      "description": "Cartridge latch 1 extended status"
+    },
+    "slit_head_latch2_ext": {
+      "keyword": "ab_I1_L9",
+      "bit": 28,
+      "description": "Cartridge latch 2 extended status"
+    },
+    "slit_latch1_ext_perm": {
+      "keyword": "ab_O1_L9",
+      "bit": 2,
+      "description": "Slithead latch 1 extended permit"
+    },
+    "slit_latch2_ext_perm": {
+      "keyword": "ab_O1_L9",
+      "bit": 5,
+      "description": "Slithead latch 2 extended permit"
+    },
+    "slit_latch_lth_cmd": {
+      "keyword": "ab_I1_L4",
+      "bit": 1,
+      "description": "Slit head latch command input"
+    },
+    "slit_latch_prm_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 3,
+      "description": "Slit head latch permit LED"
+    },
+    "slit_latch_unlth_cmd": {
+      "keyword": "ab_I1_L4",
+      "bit": 0,
+      "description": "Slit head unlatch command input"
+    },
+    "slit_unlatch_prm_led": {
+      "keyword": "ab_O1_L5",
+      "bit": 2,
+      "description": "Slit head unlatch permit LED"
+    },
+    "solenoid_engage_sw": {
+      "keyword": "ab_I9_L0",
+      "bit": 24,
+      "description": "Solenoid engage (dead mans switch)"
+    },
+    "spec_autofill_on": {
+      "keyword": "ab_I1_L8",
+      "bit": 30,
+      "description": "Spectrograph autofill system connected.  Altitude and Rotator motion disabled"
+    },
+    "spec_lens1": {
+      "keyword": "ab_I1_L8",
+      "bit": 28,
+      "description": "Spectrographic corrector lens mount position 1 switch"
+    },
+    "spec_lens2": {
+      "keyword": "ab_I1_L8",
+      "bit": 29,
+      "description": "Spectrographic corrector lens mount position 2 switch"
+    },
+    "stop_bypass_strobe": {
+      "keyword": "ab_O1_L1",
+      "bit": 28,
+      "description": "E-Stop bypass warning strobe enable bit"
+    },
+    "stow_pos_light": {
+      "keyword": "ab_O12_L0",
+      "bit": 24,
+      "description": "Stow position indicator light on permit"
+    },
+    "t_bar_tel_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 12,
+      "description": "Camera T-Bar latch latch permit"
+    },
+    "t_bar_tel_stat": {
+      "keyword": "ab_I9_L0",
+      "bit": 16,
+      "description": "Camera T-Bar latch unlatched status"
+    },
+    "t_bar_xport_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 13,
+      "description": "Camera T-Bar latch unlatch permit"
+    },
+    "t_bar_xport_stat": {
+      "keyword": "ab_I8_L0",
+      "bit": 15,
+      "description": "Camera T-Bar latch latched status"
+    },
+    "tbar_latch_tel_cmd": {
+      "keyword": "ab_I1_L4",
+      "bit": 3,
+      "description": "Tbar latch telescope command input"
+    },
+    "tbar_latch_xport_cmd": {
+      "keyword": "ab_I1_L4",
+      "bit": 2,
+      "description": "Tbar latch transport command input"
+    },
+    "tbar_tel_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 27,
+      "description": "T Bar latch telescope status LED"
+    },
+    "tbar_tel_perm_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 29,
+      "description": "T Bar latch telescope permit LED"
+    },
+    "tbar_xport_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 26,
+      "description": "T Bar latch transport status LED"
+    },
+    "tbar_xport_perm_led": {
+      "keyword": "ab_O1_L6",
+      "bit": 28,
+      "description": "T Bar latch transport permit LED"
+    },
+    "tcc_stop": {
+      "keyword": "ab_I6_L0",
+      "bit": 16,
+      "description": "TCC inhibit input hook.  Currently not implemented"
+    },
+    "umbilical_dn": {
+      "keyword": "ab_I10_L0",
+      "bit": 31,
+      "description": "Umbilical is below 480"
+    },
+    "umbilical_fast": {
+      "keyword": "ab_O12_L0",
+      "bit": 28,
+      "description": "If set the umbilical speed is set to fast"
+    },
+    "umbilical_on_off": {
+      "keyword": "ab_O12_L0",
+      "bit": 20,
+      "description": "Umbilical cord lift on / off command"
+    },
+    "umbilical_strain_sw": {
+      "keyword": "ab_I8_L0",
+      "bit": 9,
+      "description": "Camera umbilical strain switch status"
+    },
+    "umbilical_up_dn": {
+      "keyword": "ab_O12_L0",
+      "bit": 21,
+      "description": "Umbilical cord lift up / down command"
+    },
+    "velocity_select_bit": {
+      "keyword": "ab_O12_L0",
+      "bit": 25,
+      "description": "This bit is used to select between the 1.0 degree per sec and 3.5 degree per sec velocity limits"
+    },
+    "velocity_trp_rst_out": {
+      "keyword": "ab_O12_L0",
+      "bit": 26,
+      "description": "Output bit to reset a velocity trip in the slip detection module"
+    },
+    "viktory_guardpin": {
+      "keyword": "ab_O1_L1",
+      "bit": 26,
+      "description": "Extend pin to protect gang connector in cartridge from Lindy cart"
+    },
+    "w_ll_led": {
+      "keyword": "ab_O11_L0",
+      "bit": 1,
+      "description": "West Lower Level e-stop LED"
+    },
+    "w_lower_stop": {
+      "keyword": "ab_I6_L0",
+      "bit": 28,
+      "description": "West lower level e-stop"
+    },
+    "w_rail_led": {
+      "keyword": "ab_O11_L0",
+      "bit": 29,
+      "description": "West Rail e-stop LED"
+    },
+    "w_rail_stop": {
+      "keyword": "ab_I6_L0",
+      "bit": 24,
+      "description": "West railing e-stop"
+    },
+    "wind_alt1_fault": {
+      "keyword": "ab_I2_L0",
+      "bit": 3,
+      "description": "Windscreen altitude amplifier fault bit"
+    },
+    "wind_alt_mtr_perm_in": {
+      "keyword": "ab_I6_L0",
+      "bit": 4,
+      "description": "Wind screen altitude motor permit in"
+    },
+    "wind_alt_perm": {
+      "keyword": "ab_I2_L0",
+      "bit": 5,
+      "description": "Windscreen altitude motion permit bit"
+    },
+    "wind_alt_plc_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 19,
+      "description": "Windscreen altitude motion PLC permit"
+    },
+    "wind_alt_plc_perm_in": {
+      "keyword": "ab_I6_L0",
+      "bit": 6,
+      "description": "Wind screen PLC permit status"
+    },
+    "wind_az1_fault": {
+      "keyword": "ab_I2_L0",
+      "bit": 0,
+      "description": "Windscreen azimuth amplifier 1 fault bit"
+    },
+    "wind_az2_fault": {
+      "keyword": "ab_I2_L0",
+      "bit": 1,
+      "description": "Windscreen azimuth amplifier 2 fault bit"
+    },
+    "wind_az3_fault": {
+      "keyword": "ab_I2_L0",
+      "bit": 2,
+      "description": "Windscreen azimuth amplifier 3 fault bit"
+    },
+    "wind_az_mtr_perm_in": {
+      "keyword": "ab_I6_L0",
+      "bit": 12,
+      "description": "Wind screen azimuth motor permit status"
+    },
+    "wind_az_perm": {
+      "keyword": "ab_I2_L0",
+      "bit": 4,
+      "description": "Windscreen azimuth motion permit bit"
+    },
+    "wind_az_plc_perm": {
+      "keyword": "ab_O11_L0",
+      "bit": 23,
+      "description": "Windscreen azimuth motion PLC permit"
+    },
+    "wind_az_plc_perm_in": {
+      "keyword": "ab_I6_L0",
+      "bit": 14,
+      "description": "Wind screen PLC permit status"
+    },
+    "wind_mtr_ccw_perm": {
+      "keyword": "ab_O2_L0",
+      "bit": 1,
+      "description": "Windscreen motor CCW permit"
+    },
+    "wind_mtr_cw_perm": {
+      "keyword": "ab_O2_L0",
+      "bit": 0,
+      "description": "Windscreen motor CW permit"
+    },
+    "wind_mtr_dn_perm": {
+      "keyword": "ab_O2_L0",
+      "bit": 3,
+      "description": "Windscreen motor down permit"
+    },
+    "wind_mtr_up_perm": {
+      "keyword": "ab_O2_L0",
+      "bit": 2,
+      "description": "Windscreen motor up permit"
+    }
+  },
+  "results": {
+    "alt_mtr1_perm": {
+      "description": "Altitude motor 1 permit",
+      "logic": ["and", "alt_slip", "alt_plc_perm", "bldg_ok_alt"]
+    },
+    "alt_mtr2_perm": {
+      "description": "Altitude motor 2 permit",
+      "logic": ["and", "alt_slip", "alt_plc_perm", "bldg_ok_alt"]
+    },
+    "alt_mtr_dn_perm": {
+      "description": "",
+      "logic": [
+        "and",
+        "alt_brake_dis_stat",
+        "alt_mtr1_rdy",
+        "alt_mtr2_rdy",
+        [
+          "or",
+          ["and", "bldg_clear_alt", ["not", "bldg_on_alt"]],
+          "flat_field_scr_clsd"
+        ],
+        [
+          "or",
+          ["and", "bldg_clear_alt", ["not", "bldg_on_alt"]],
+          "alt_position_gt_83_5",
+          "az_110_130_limit"
+        ],
+        "alt_position_gt_0_50",
+        ["or", "alt_position_gt_19_5", ["and", "az_stow_1a", "az_stow_1b"]],
+        [
+          "or",
+          "alt_position_gt_15_5",
+          [
+            "and",
+            "flat_field_scr_clsd",
+            ["not", "deg_15_stop_ext"],
+            "deg_15_stop_ret"
+          ]
+        ]
+      ]
+    },
+    "alt_mtr_up_perm": {
+      "description": "",
+      "logic": [
+        "and",
+        "alt_brake_dis_stat",
+        "alt_mtr1_rdy",
+        "alt_mtr2_rdy",
+        [
+          "or",
+          "flat_field_scr_clsd",
+          ["and", "bldg_clear_alt", ["not", "bldg_on_alt"]]
+        ],
+        "alt_position_lt_91_0"
+      ]
+    },
+    "alt_plc_perm": {
+      "description": "",
+      "logic": [
+        "and",
+        "alt_mtr_iv_good",
+        ["not", "ff_man_cont_enable"],
+        ["not", "spec_autofill_on"]
+      ]
+    },
+    "altitude": {
+      "description": "The altitude axis can move",
+      "logic": [
+        "and",
+        "stop_buttons_out",
+        "glenteks",
+        "alt_mtr_up_perm",
+        "alt_mtr_dn_perm",
+        "alt_mtr1_perm",
+        "alt_mtr2_perm",
+        "wind_mtr_up_perm",
+        "wind_mtr_dn_perm",
+        "wind_alt_mtr_perm",
+        "wind_alt_ready"
+      ]
+    },
+    "audio_warning_1": {
+      "description": "",
+      "logic": [
+        "and",
+        "t_bar_tel_stat",
+        ["or", "safety_latch1_opn", "safety_latch2_opn"]
+      ]
+    },
+    "auto_mode_enable": {
+      "description": "",
+      "logic": [
+        "and",
+        "auto_mode_sw",
+        ["not", "flex_io_fault"],
+        ["not", "alt_locking_pin_out"],
+        "alt_locking_pin_in",
+        "inst_lift_auto",
+        "rot_inst_chg_a",
+        "rot_inst_chg_b",
+        "az_stow_1a",
+        "az_stow_1b",
+        "altitude_at_inst_chg"
+      ]
+    },
+    "az_mtr1_perm": {
+      "description": "Azimuth motor 1 permit",
+      "logic": ["and", "az_plc_perm", "az_slip", "bldg_ok_az"]
+    },
+    "az_mtr2_perm": {
+      "description": "Azimuth motor 2 permit",
+      "logic": ["and", "az_plc_perm", "az_slip", "bldg_ok_az"]
+    },
+    "az_mtr_ccw_perm": {
+      "description": "",
+      "logic": [
+        "and",
+        "az_plc_tmp1",
+        [
+          "or",
+          "bldg_clear_az",
+          "az_110_130_limit",
+          "alt_position_gt_83_5",
+          "az_dir_cw"
+        ],
+        [
+          "or",
+          ["and", "az_neg_196_cw", "az_pos_440_ccw"],
+          "az_dir_cw",
+          ["and", "az_dir_ccw", "az_pos_440_ccw"]
+        ]
+      ]
+    },
+    "az_mtr_cw_perm": {
+      "description": "",
+      "logic": [
+        "and",
+        "az_plc_tmp1",
+        [
+          "or",
+          "az_dir_ccw",
+          "bldg_clear_az",
+          "az_110_130_limit",
+          "alt_position_gt_83_5"
+        ],
+        [
+          "or",
+          "az_dir_ccw",
+          ["and", "az_dir_cw", "az_neg_196_cw"],
+          ["and", "az_neg_196_cw", "az_pos_440_ccw"]
+        ]
+      ]
+    },
+    "az_plc_perm": {
+      "description": "",
+      "logic": ["and", ["not", "ff_man_cont_enable"], "az_mtr_iv_good"]
+    },
+    "az_plc_tmp1": {
+      "description": "Brake, clamp, motors, and petals are ready for azimuth",
+      "logic": [
+        "and",
+        "az_brake_dis_stat",
+        "az_mtr1_rdy",
+        "az_mtr2_rdy",
+        "clamp_dis_stat",
+        "alt_position_gt_19_5",
+        ["or", "flat_field_scr_clsd", "bldg_clear_az"]
+      ]
+    },
+    "azimuth": {
+      "description": "The azimuth axis can move",
+      "logic": [
+        "and",
+        "stop_buttons_out",
+        "glenteks",
+        "az_mtr_cw_perm",
+        "az_mtr_ccw_perm",
+        "az_mtr1_perm",
+        "az_mtr2_perm",
+        "wind_mtr_cw_perm",
+        "wind_mtr_ccw_perm",
+        "wind_az_mtr_perm",
+        "wind_az_ready"
+      ]
+    },
+    "bldg_ok_alt": {
+      "description": "The building allows moving in altitude",
+      "logic": [
+        "and",
+        [
+          "or",
+          [
+            "and",
+            [
+              "or",
+              ["and", "az_109_131_limit_1", "alt_grt_18d6_limit_1"],
+              ["and", "az_stow_1a", "az_stow_1b"],
+              "alt_grt_83_limit_1"
+            ],
+            "bldg_on_alt"
+          ],
+          [
+            "and",
+            [
+              "or",
+              ["and", "deg_15_stop_ext", "alt_grt_18d6_limit_2"],
+              ["and", "az_stow_2a", "az_stow_2b"]
+            ],
+            "bldg_clear_alt"
+          ]
+        ],
+        "alt_grt_0d3_limit",
+        "alt_locking_pin_out",
+        "alt_les_90d5_limit",
+        "alt_velocity_limit"
+      ]
+    },
+    "bldg_ok_az": {
+      "description": "The building allows moving in azimuth",
+      "logic": [
+        "and",
+        [
+          "or",
+          ["and", "az_dir_cw", "az_neg_201a_cw"],
+          ["and", "az_dir_ccw", "az_pos_445a_ccw"],
+          ["and", "az_neg_201b_cw", "az_pos_445b_ccw"]
+        ],
+        [
+          "or",
+          [
+            "and",
+            "bldg_on_az",
+            ["or", "az_109_131_limit_2", "alt_grt_83_limit_2"]
+          ],
+          "bldg_clear_az"
+        ],
+        "az_velocity_limit"
+      ]
+    },
+    "cam_on_lift_w_j_hok": {
+      "description": "",
+      "logic": [
+        "and",
+        "inst_lift_sw1",
+        ["not", "inst_lift_sw2"],
+        ["not", "inst_lift_sw3"],
+        "inst_lift_sw4"
+      ]
+    },
+    "cam_on_lift_wo_j_hok": {
+      "description": "",
+      "logic": [
+        "and",
+        ["not", "inst_lift_sw1"],
+        ["not", "inst_lift_sw2"],
+        ["not", "inst_lift_sw3"],
+        "inst_lift_sw4"
+      ]
+    },
+    "cartg_in_place": {
+      "description": "",
+      "logic": [
+        "or",
+        "cartridge_1",
+        "cartridge_2",
+        "cartridge_3",
+        "cartridge_4",
+        "cartridge_5",
+        "cartridge_6",
+        "cartridge_7",
+        "cartridge_8",
+        "cartridge_9"
+      ]
+    },
+    "cartg_on_lift": {
+      "description": "",
+      "logic": [
+        "and",
+        "inst_lift_sw1",
+        ["not", "inst_lift_sw2"],
+        "inst_lift_sw3",
+        "inst_lift_sw4"
+      ]
+    },
+    "cartg_on_lift_comp": {
+      "description": "",
+      "logic": [
+        "and",
+        "inst_lift_sw1",
+        "inst_lift_sw2",
+        "inst_lift_sw3",
+        "inst_lift_sw4"
+      ]
+    },
+    "cartg_up_in_place": {
+      "description": "",
+      "logic": [
+        "and",
+        "cartg_on_lift_comp",
+        "cartg_in_place",
+        "lh_lim_22d85_23d05",
+        "lf_grt_950"
+      ]
+    },
+    "cartridge_1": {
+      "description": "",
+      "logic": [
+        "and",
+        "inst_id1_1",
+        "inst_id1_2",
+        "inst_id1_3",
+        ["not", "inst_id1_4"],
+        "inst_id2_1",
+        "inst_id2_2",
+        "inst_id2_3",
+        ["not", "inst_id2_4"],
+        "inst_id3_1",
+        "inst_id3_2",
+        "inst_id3_3",
+        ["not", "inst_id3_4"]
+      ]
+    },
+    "cartridge_2": {
+      "description": "",
+      "logic": [
+        "and",
+        "inst_id1_1",
+        "inst_id1_2",
+        ["not", "inst_id1_3"],
+        "inst_id1_4",
+        "inst_id2_1",
+        "inst_id2_2",
+        ["not", "inst_id2_3"],
+        "inst_id2_4",
+        "inst_id3_1",
+        "inst_id3_2",
+        ["not", "inst_id3_3"],
+        "inst_id3_4"
+      ]
+    },
+    "cartridge_3": {
+      "description": "",
+      "logic": [
+        "and",
+        "inst_id1_1",
+        "inst_id1_2",
+        ["not", "inst_id1_3"],
+        ["not", "inst_id1_4"],
+        "inst_id2_1",
+        "inst_id2_2",
+        ["not", "inst_id2_3"],
+        ["not", "inst_id2_4"],
+        "inst_id3_1",
+        "inst_id3_2",
+        ["not", "inst_id3_3"],
+        ["not", "inst_id3_4"]
+      ]
+    },
+    "cartridge_4": {
+      "description": "",
+      "logic": [
+        "and",
+        "inst_id1_1",
+        ["not", "inst_id1_2"],
+        "inst_id1_3",
+        "inst_id1_4",
+        "inst_id2_1",
+        ["not", "inst_id2_2"],
+        "inst_id2_3",
+        "inst_id2_4",
+        "inst_id3_1",
+        ["not", "inst_id3_2"],
+        "inst_id3_3",
+        "inst_id3_4"
+      ]
+    },
+    "cartridge_5": {
+      "description": "",
+      "logic": [
+        "and",
+        "inst_id1_1",
+        ["not", "inst_id1_2"],
+        "inst_id1_3",
+        ["not", "inst_id1_4"],
+        "inst_id2_1",
+        ["not", "inst_id2_2"],
+        "inst_id2_3",
+        ["not", "inst_id2_4"],
+        "inst_id3_1",
+        ["not", "inst_id3_2"],
+        "inst_id3_3",
+        ["not", "inst_id3_4"]
+      ]
+    },
+    "cartridge_6": {
+      "description": "",
+      "logic": [
+        "and",
+        "inst_id1_1",
+        ["not", "inst_id1_2"],
+        ["not", "inst_id1_3"],
+        "inst_id1_4",
+        "inst_id2_1",
+        ["not", "inst_id2_2"],
+        ["not", "inst_id2_3"],
+        "inst_id2_4",
+        "inst_id3_1",
+        ["not", "inst_id3_2"],
+        ["not", "inst_id3_3"],
+        "inst_id3_4"
+      ]
+    },
+    "cartridge_7": {
+      "description": "",
+      "logic": [
+        "and",
+        "inst_id1_1",
+        ["not", "inst_id1_2"],
+        ["not", "inst_id1_3"],
+        ["not", "inst_id1_4"],
+        "inst_id2_1",
+        ["not", "inst_id2_2"],
+        ["not", "inst_id2_3"],
+        ["not", "inst_id2_4"],
+        "inst_id3_1",
+        ["not", "inst_id3_2"],
+        ["not", "inst_id3_3"],
+        ["not", "inst_id3_4"]
+      ]
+    },
+    "cartridge_8": {
+      "description": "",
+      "logic": [
+        "and",
+        ["not", "inst_id1_1"],
+        "inst_id1_2",
+        "inst_id1_3",
+        "inst_id1_4",
+        ["not", "inst_id2_1"],
+        "inst_id2_2",
+        "inst_id2_3",
+        "inst_id2_4",
+        ["not", "inst_id3_1"],
+        "inst_id3_2",
+        "inst_id3_3",
+        "inst_id3_4"
+      ]
+    },
+    "cartridge_9": {
+      "description": "",
+      "logic": [
+        "and",
+        ["not", "inst_id1_1"],
+        "inst_id1_2",
+        "inst_id1_3",
+        ["not", "inst_id1_4"],
+        ["not", "inst_id2_1"],
+        "inst_id2_2",
+        "inst_id2_3",
+        ["not", "inst_id2_4"],
+        ["not", "inst_id3_1"],
+        "inst_id3_2",
+        "inst_id3_3",
+        ["not", "inst_id3_4"]
+      ]
+    },
+    "cor_in_place": {
+      "description": "",
+      "logic": ["and", ["not", "spec_lens1"], "spec_lens2"]
+    },
+    "cor_not_in_place": {
+      "description": "",
+      "logic": ["and", "spec_lens1", ["not", "spec_lens2"]]
+    },
+    "cor_on_lift": {
+      "description": "",
+      "logic": [
+        "and",
+        ["not", "inst_lift_sw1"],
+        ["not", "inst_lift_sw2"],
+        "inst_lift_sw3",
+        ["not", "inst_lift_sw4"]
+      ]
+    },
+    "cor_up_in_place": {
+      "description": "",
+      "logic": [
+        "and",
+        "cor_on_lift",
+        "cor_in_place",
+        "lh_lim_23d04_23d24",
+        "lf_grt_750"
+      ]
+    },
+    "empty_plate_on_lift": {
+      "description": "",
+      "logic": [
+        "and",
+        "inst_lift_sw1",
+        ["not", "inst_lift_sw2"],
+        ["not", "inst_lift_sw3"],
+        ["not", "inst_lift_sw4"]
+      ]
+    },
+    "eng_cam_in_place": {
+      "description": "",
+      "logic": [
+        "and",
+        ["not", "inst_id1_1"],
+        "inst_id1_2",
+        ["not", "inst_id1_3"],
+        "inst_id1_4",
+        ["not", "inst_id2_1"],
+        "inst_id2_2",
+        ["not", "inst_id2_3"],
+        "inst_id2_4",
+        ["not", "inst_id3_1"],
+        "inst_id3_2",
+        ["not", "inst_id3_3"],
+        "inst_id3_4"
+      ]
+    },
+    "eng_cam_on_lift": {
+      "description": "",
+      "logic": [
+        "and",
+        "inst_lift_sw1",
+        ["not", "inst_lift_sw2"],
+        "inst_lift_sw3",
+        ["not", "inst_lift_sw4"]
+      ]
+    },
+    "eng_cam_on_lift_comp": {
+      "description": "",
+      "logic": [
+        "and",
+        "inst_lift_sw1",
+        "inst_lift_sw2",
+        "inst_lift_sw3",
+        ["not", "inst_lift_sw4"]
+      ]
+    },
+    "eng_cam_up_in_place": {
+      "description": "",
+      "logic": [
+        "and",
+        "eng_cam_on_lift_comp",
+        "eng_cam_in_place",
+        "lh_lim_22d89_23d09",
+        "lf_grt_950_1"
+      ]
+    },
+    "ff_screen_open_ok": {
+      "description": "The flat field petals can open",
+      "logic": [
+        "or",
+        "man_ff_scrn_opn_cmd",
+        [
+          "and",
+          "alt_position_gt_15_0",
+          ["not", "bldg_on_alt"],
+          "bldg_clear_alt"
+        ]
+      ]
+    },
+    "flat_field_scr_1_clsd": {
+      "description": "Flat field leaf 1 is closed",
+      "logic": ["and", "leaf_1_closed_stat", ["not", "leaf_1_open_stat"]]
+    },
+    "flat_field_scr_2_clsd": {
+      "description": "Flat field leaf 2 is closed",
+      "logic": ["and", "leaf_2_closed_stat", ["not", "leaf_2_open_stat"]]
+    },
+    "flat_field_scr_3_clsd": {
+      "description": "Flat field leaf 3 is closed",
+      "logic": ["and", "leaf_3_closed_stat", ["not", "leaf_3_open_stat"]]
+    },
+    "flat_field_scr_4_clsd": {
+      "description": "Flat field leaf 4 is closed",
+      "logic": ["and", "leaf_4_closed_stat", ["not", "leaf_4_open_stat"]]
+    },
+    "flat_field_scr_5_clsd": {
+      "description": "Flat field leaf 5 is closed",
+      "logic": ["and", "leaf_5_closed_stat", ["not", "leaf_5_open_stat"]]
+    },
+    "flat_field_scr_6_clsd": {
+      "description": "Flat field leaf 6 is closed",
+      "logic": ["and", "leaf_6_closed_stat", ["not", "leaf_6_open_stat"]]
+    },
+    "flat_field_scr_7_clsd": {
+      "description": "Flat field leaf 7 is closed",
+      "logic": ["and", "leaf_7_closed_stat", ["not", "leaf_7_open_stat"]]
+    },
+    "flat_field_scr_8_clsd": {
+      "description": "Flat field leaf 8 is closed",
+      "logic": ["and", "leaf_8_closed_stat", ["not", "leaf_8_open_stat"]]
+    },
+    "flat_field_scr_clsd": {
+      "description": "Flat field petals are all closed",
+      "logic": [
+        "and",
+        "flat_field_scr_1_clsd",
+        "flat_field_scr_2_clsd",
+        "flat_field_scr_3_clsd",
+        "flat_field_scr_4_clsd",
+        "flat_field_scr_5_clsd",
+        "flat_field_scr_6_clsd",
+        "flat_field_scr_7_clsd",
+        "flat_field_scr_8_clsd"
+      ]
+    },
+    "glenteks": {
+      "description": "The MCP is running, or its watchdog is bypassed",
+      "logic": ["or", "mcp_watchdog_timer", "s2_c7_mcp_wtchdg_byp"]
+    },
+    "img_cam_in_place": {
+      "description": "",
+      "logic": [
+        "and",
+        ["not", "inst_id1_1"],
+        ["not", "inst_id1_2"],
+        ["not", "inst_id1_3"],
+        "inst_id1_4",
+        ["not", "inst_id2_1"],
+        ["not", "inst_id2_2"],
+        ["not", "inst_id2_3"],
+        "inst_id2_4",
+        ["not", "inst_id3_1"],
+        ["not", "inst_id3_2"],
+        ["not", "inst_id3_3"],
+        "inst_id3_4"
+      ]
+    },
+    "img_cam_up_in_place": {
+      "description": "",
+      "logic": [
+        "and",
+        "cam_on_lift_w_j_hok",
+        "lh_lim_21d8_22d15",
+        "lf_grt_1400"
+      ]
+    },
+    "inst_latch_perm": {
+      "description": "",
+      "logic": [
+        "and",
+        "ilcb_led_on",
+        ["not", "iclb_leds_on_cmd"],
+        "auto_mode_enable",
+        "inst_chg_install_sw",
+        [
+          "or",
+          "img_cam_up_in_place",
+          "cartg_up_in_place",
+          "eng_cam_up_in_place",
+          [
+            "and",
+            "lh_les_6d0",
+            "no_inst_in_place",
+            "sad_not_in_place",
+            [
+              "or",
+              "cam_on_lift_w_j_hok",
+              "cam_on_lift_wo_j_hok",
+              "cartg_on_lift",
+              "cor_on_lift",
+              "eng_cam_on_lift"
+            ]
+          ]
+        ]
+      ]
+    },
+    "inst_unlatch_perm": {
+      "description": "",
+      "logic": [
+        "and",
+        "ilcb_led_on",
+        ["not", "iclb_leds_on_cmd"],
+        "auto_mode_enable",
+        "inst_chg_remove_sw",
+        [
+          "or",
+          "img_cam_up_in_place",
+          "cartg_up_in_place",
+          "eng_cam_up_in_place",
+          [
+            "and",
+            "lh_les_6d0_1",
+            "no_inst_in_place",
+            "sad_not_in_place",
+            [
+              "or",
+              "cam_on_lift_w_j_hok",
+              "cam_on_lift_wo_j_hok",
+              "cartg_on_lift",
+              "cor_on_lift",
+              "eng_cam_on_lift"
+            ]
+          ]
+        ]
+      ]
+    },
+    "instrument_changes": {
+      "description": "The instrument can be changed",
+      "logic": [
+        "or",
+        "lift_up_enable",
+        "lift_down_enable",
+        "latch_perm",
+        "unlatch_perm"
+      ]
+    },
+    "latch_perm": {
+      "description": "At least one latch permit is granted",
+      "logic": ["or", "inst_latch_perm", "sec_latch_perm", "sad_latch_perm"]
+    },
+    "lift_down_enable": {
+      "description": "The instrument lift is permitted to be lowered",
+      "logic": [
+        "and",
+        "inst_lift_auto",
+        [
+          "or",
+          [
+            "and",
+            "lh_grt_23d1",
+            "cor_on_lift",
+            "pri_latch_opn",
+            ["or", "sec_latch_opn", "sec_latch_cls"]
+          ],
+          [
+            "and",
+            "lh_lim_22d3_23d1",
+            [
+              "or",
+              [
+                "and",
+                "cor_on_lift",
+                "pri_latch_opn",
+                ["or", "sec_latch_opn", "sec_latch_cls"]
+              ],
+              [
+                "and",
+                ["or", "cartg_on_lift", "cartg_on_lift_comp"],
+                [
+                  "or",
+                  [
+                    "and",
+                    "pri_latch_opn",
+                    "slit_head_door1_opn",
+                    "slit_head_door2_opn",
+                    ["not", "slit_head_latch1_ext"],
+                    ["not", "slit_head_latch2_ext"]
+                  ],
+                  [
+                    "and",
+                    "pri_latch_cls",
+                    "slit_head_latch1_ext",
+                    "slit_head_latch2_ext"
+                  ]
+                ]
+              ],
+              [
+                "and",
+                "cartg_in_place",
+                "pri_latch_cls",
+                "slit_head_latch1_ext",
+                "slit_head_latch2_ext"
+              ],
+              [
+                "and",
+                ["or", "eng_cam_on_lift", "eng_cam_on_lift_comp"],
+                ["or", "pri_latch_opn", "pri_latch_cls"]
+              ],
+              ["and", "eng_cam_in_place", "pri_latch_cls"]
+            ]
+          ],
+          [
+            "and",
+            "lh_lim_18d0_22d3",
+            [
+              "or",
+              [
+                "and",
+                "cor_on_lift",
+                "pri_latch_opn",
+                ["or", "sec_latch_opn", "sec_latch_cls"]
+              ],
+              [
+                "and",
+                "cam_on_lift_w_j_hok",
+                [
+                  "or",
+                  ["and", "pri_latch_opn", "sec_latch_opn", "sad_latch_opn"],
+                  ["and", "pri_latch_cls", "sec_latch_cls", "sad_latch_cls"]
+                ]
+              ],
+              [
+                "and",
+                ["or", "cartg_on_lift", "cartg_on_lift_comp"],
+                [
+                  "or",
+                  [
+                    "and",
+                    "pri_latch_opn",
+                    "slit_head_door1_opn",
+                    "slit_head_door2_opn",
+                    ["not", "slit_head_latch1_ext"],
+                    ["not", "slit_head_latch2_ext"]
+                  ],
+                  [
+                    "and",
+                    "pri_latch_cls",
+                    ["not", "slit_head_latch1_ext"],
+                    ["not", "slit_head_latch2_ext"]
+                  ]
+                ]
+              ],
+              [
+                "and",
+                ["or", "eng_cam_on_lift", "eng_cam_on_lift_comp"],
+                ["or", "pri_latch_opn", "pri_latch_cls"]
+              ],
+              [
+                "and",
+                "empty_plate_on_lift",
+                ["or", "pri_latch_opn", "pri_latch_cls"]
+              ]
+            ]
+          ],
+          "lh_les_18d5_2"
+        ]
+      ]
+    },
+    "lift_up_enable": {
+      "description": "The instrument lift is permitted to be raised",
+      "logic": [
+        "and",
+        ["not", "alt_locking_pin_out"],
+        "alt_locking_pin_in",
+        "rot_inst_chg_a",
+        "rot_inst_chg_b",
+        "az_stow_1a",
+        "az_stow_1b",
+        "inst_lift_auto",
+        [
+          "or",
+          [
+            "and",
+            "lh_les_2d0",
+            [
+              "or",
+              "ops_cart_in_pos",
+              "ops_cart_in_house",
+              "cam_on_lift_w_j_hok",
+              "cam_on_lift_wo_j_hok"
+            ]
+          ],
+          [
+            "and",
+            "lh_lim_1d95_18d0",
+            [
+              "or",
+              "empty_plate_on_lift",
+              [
+                "and",
+                "cor_on_lift",
+                "pri_latch_opn",
+                [
+                  "or",
+                  "cor_in_place",
+                  ["and", "cor_not_in_place", "sec_latch_opn"]
+                ]
+              ],
+              [
+                "and",
+                "cam_on_lift_w_j_hok",
+                "img_cam_in_place",
+                "cor_not_in_place"
+              ],
+              [
+                "and",
+                "cam_on_lift_w_j_hok",
+                "no_inst_in_place",
+                "pri_latch_opn",
+                "sec_latch_opn",
+                "sad_latch_opn",
+                "cor_not_in_place"
+              ],
+              [
+                "and",
+                [
+                  "or",
+                  "cartg_on_lift",
+                  "cartg_on_lift_comp",
+                  "empty_plate_on_lift"
+                ],
+                [
+                  "or",
+                  "cartg_in_place",
+                  [
+                    "and",
+                    "no_inst_in_place",
+                    "pri_latch_opn",
+                    "slit_head_door1_opn",
+                    "slit_head_door2_opn",
+                    ["not", "slit_head_latch1_ext"],
+                    ["not", "slit_head_latch2_ext"]
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "or",
+                  "eng_cam_on_lift",
+                  "eng_cam_on_lift_comp",
+                  "empty_plate_on_lift"
+                ],
+                [
+                  "or",
+                  ["and", "eng_cam_in_place", "cor_not_in_place"],
+                  [
+                    "and",
+                    "no_inst_in_place",
+                    "pri_latch_opn",
+                    "sec_latch_opn",
+                    "cor_not_in_place"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "lh_grt_17d5"
+        ]
+      ]
+    },
+    "no_inst_in_place": {
+      "description": "",
+      "logic": [
+        "and",
+        "inst_id1_1",
+        "inst_id1_2",
+        "inst_id1_3",
+        "inst_id1_4",
+        "inst_id2_1",
+        "inst_id2_2",
+        "inst_id2_3",
+        "inst_id2_4",
+        "inst_id3_1",
+        "inst_id3_2",
+        "inst_id3_3",
+        "inst_id3_4"
+      ]
+    },
+    "pri_latch_cls": {
+      "description": "",
+      "logic": ["and", "pri_latch1_cls", "pri_latch2_cls", "pri_latch3_cls"]
+    },
+    "pri_latch_opn": {
+      "description": "",
+      "logic": ["and", "pri_latch1_opn", "pri_latch2_opn", "pri_latch3_opn"]
+    },
+    "rot_mtr_ccw_perm": {
+      "description": "",
+      "logic": [
+        "and",
+        "rot_mtr_rdy",
+        [
+          "or",
+          ["and", "rot_neg_190_cw", "rot_pos_370_ccw"],
+          "rot_dir_cw",
+          ["and", "rot_dir_ccw", "rot_pos_370_ccw"]
+        ]
+      ]
+    },
+    "rot_mtr_cw_perm": {
+      "description": "",
+      "logic": [
+        "and",
+        "rot_mtr_rdy",
+        [
+          "or",
+          "rot_dir_ccw",
+          ["and", "rot_dir_cw", "rot_neg_190_cw"],
+          ["and", "rot_neg_190_cw", "rot_pos_370_ccw"]
+        ]
+      ]
+    },
+    "rot_mtr_perm": {
+      "description": "Rotator motor permit",
+      "logic": [
+        "and",
+        "rot_plc_perm",
+        [
+          "or",
+          ["and", "rot_dir_cw", "rot_neg_200a_cw"],
+          ["and", "rot_dir_ccw", "rot_pos_380a_ccw"],
+          ["and", "rot_neg_200b_cw", "rot_pos_380b_ccw"]
+        ],
+        "rot_slip",
+        "rot_velocity_limit"
+      ]
+    },
+    "rot_plc_perm": {
+      "description": "",
+      "logic": ["and", "rot_mtr_iv_good", ["not", "spec_autofill_on"]]
+    },
+    "rotator": {
+      "description": "The rotator can move",
+      "logic": [
+        "and",
+        "stop_buttons_out",
+        "glenteks",
+        "rot_mtr_cw_perm",
+        "rot_mtr_ccw_perm",
+        "rot_mtr_perm"
+      ]
+    },
+    "sad_latch_cls": {
+      "description": "",
+      "logic": ["and", "sad_latch1_cls", "sad_latch2_cls"]
+    },
+    "sad_latch_opn": {
+      "description": "",
+      "logic": ["and", "sad_latch1_opn", "sad_latch2_opn"]
+    },
+    "sad_latch_perm": {
+      "description": "",
+      "logic": [
+        "and",
+        "ilcb_led_on",
+        ["not", "iclb_leds_on_cmd"],
+        "auto_mode_enable",
+        "inst_chg_install_sw",
+        [
+          "or",
+          "img_cam_up_in_place",
+          [
+            "and",
+            "lh_les_6d0_4",
+            "no_inst_in_place",
+            "sad_not_in_place",
+            ["or", "cam_on_lift_w_j_hok", "cam_on_lift_wo_j_hok"]
+          ]
+        ]
+      ]
+    },
+    "sad_not_in_place": {
+      "description": "",
+      "logic": ["and", "sad_mount1", ["not", "sad_mount2"]]
+    },
+    "sad_unlatch_perm": {
+      "description": "",
+      "logic": [
+        "and",
+        "ilcb_led_on",
+        ["not", "iclb_leds_on_cmd"],
+        "auto_mode_enable",
+        "inst_chg_remove_sw",
+        [
+          "or",
+          "img_cam_up_in_place",
+          [
+            "and",
+            "lh_les_6d0_5",
+            "no_inst_in_place",
+            "sad_not_in_place",
+            ["or", "cam_on_lift_w_j_hok", "cam_on_lift_wo_j_hok"]
+          ]
+        ]
+      ]
+    },
+    "sec_latch_cls": {
+      "description": "",
+      "logic": ["and", "sec_latch1_cls", "sec_latch2_cls", "sec_latch3_cls"]
+    },
+    "sec_latch_opn": {
+      "description": "",
+      "logic": ["and", "sec_latch1_opn", "sec_latch2_opn", "sec_latch3_opn"]
+    },
+    "sec_latch_perm": {
+      "description": "",
+      "logic": [
+        "and",
+        "ilcb_led_on",
+        ["not", "iclb_leds_on_cmd"],
+        "auto_mode_enable",
+        "inst_chg_install_sw",
+        [
+          "or",
+          "img_cam_up_in_place",
+          "cor_up_in_place",
+          [
+            "and",
+            "lh_les_6d0_2",
+            "no_inst_in_place",
+            "sad_not_in_place",
+            "cor_not_in_place",
+            [
+              "or",
+              "cam_on_lift_w_j_hok",
+              "cam_on_lift_wo_j_hok",
+              "cor_on_lift",
+              "eng_cam_on_lift"
+            ]
+          ]
+        ]
+      ]
+    },
+    "sec_unlatch_perm": {
+      "description": "",
+      "logic": [
+        "and",
+        "ilcb_led_on",
+        ["not", "iclb_leds_on_cmd"],
+        "auto_mode_enable",
+        "inst_chg_remove_sw",
+        [
+          "or",
+          "img_cam_up_in_place",
+          "cor_up_in_place",
+          [
+            "and",
+            "lh_les_6d0_3",
+            "no_inst_in_place",
+            "sad_not_in_place",
+            "cor_not_in_place",
+            [
+              "or",
+              "cam_on_lift_w_j_hok",
+              "cam_on_lift_wo_j_hok",
+              "cor_on_lift",
+              "eng_cam_on_lift"
+            ]
+          ]
+        ]
+      ]
+    },
+    "stop_buttons_out": {
+      "description": "All of the stop buttons are out or bypassed",
+      "logic": [
+        "and",
+        ["or", "tcc_stop", ["and", "s1_c0_bypass_sw", "e_stop_byp_sw"]],
+        ["or", "cr_stop", ["and", "s1_c1_bypass_sw", "e_stop_byp_sw"]],
+        ["or", "n_wind_stop", ["and", "s1_c4_bypass_sw", "e_stop_byp_sw"]],
+        ["or", "n_fork_stop", ["and", "s1_c5_bypass_sw", "e_stop_byp_sw"]],
+        ["or", "nw_fork_stop", ["and", "s2_c6_bypass_sw", "e_stop_byp_sw"]],
+        ["or", "n_rail_stop", ["and", "s1_c6_bypass_sw", "e_stop_byp_sw"]],
+        ["or", "s_rail_stop", ["and", "s1_c7_bypass_sw", "e_stop_byp_sw"]],
+        ["or", "w_rail_stop", ["and", "s2_c0_bypass_sw", "e_stop_byp_sw"]],
+        ["or", "n_lower_stop", ["and", "s2_c1_bypass_sw", "e_stop_byp_sw"]],
+        ["or", "s_lower_stop", ["and", "s2_c2_bypass_sw", "e_stop_byp_sw"]],
+        ["or", "e_lower_stop", ["and", "s2_c3_bypass_sw", "e_stop_byp_sw"]],
+        ["or", "w_lower_stop", ["and", "s2_c4_bypass_sw", "e_stop_byp_sw"]],
+        ["or", "s_wind_stop", ["and", "s2_c5_bypass_sw", "e_stop_byp_sw"]]
+      ]
+    },
+    "unlatch_perm": {
+      "description": "At least one unlatch permit is granted",
+      "logic": [
+        "or",
+        "inst_unlatch_perm",
+        "sec_unlatch_perm",
+        "sad_unlatch_perm"
+      ]
+    },
+    "wind_alt_fault": {
+      "description": "Windscreen altitude amplifier fault",
+      "logic": "wind_alt1_fault"
+    },
+    "wind_alt_mtr_perm": {
+      "description": "Windscreen altitude motor permit",
+      "logic": ["and", "wind_alt_plc_perm", "bldg_ok_alt"]
+    },
+    "wind_alt_ready": {
+      "description": "Windscreen altitude amplifier is ready",
+      "logic": ["and", "wind_alt_perm", ["not", "wind_alt_fault"]]
+    },
+    "wind_az_fault": {
+      "description": "Windscreen azimuth amplifier fault",
+      "logic": ["or", "wind_az1_fault", "wind_az2_fault", "wind_az3_fault"]
+    },
+    "wind_az_mtr_perm": {
+      "description": "Windscreen azimuth motor permit",
+      "logic": ["and", "wind_az_plc_perm", "alt_grt_18d6_limit_3", "bldg_ok_az"]
+    },
+    "wind_az_ready": {
+      "description": "Windscreen azimuth amplifiers are ready",
+      "logic": ["and", "wind_az_perm", ["not", "wind_az_fault"]]
+    },
+    "wind_mtr_ccw_perm": { "description": "", "logic": "az_mtr_ccw_perm" },
+    "wind_mtr_cw_perm": { "description": "", "logic": "az_mtr_cw_perm" },
+    "wind_mtr_dn_perm": { "description": "", "logic": "alt_mtr_dn_perm" },
+    "wind_mtr_up_perm": { "description": "", "logic": "alt_mtr_up_perm" }
+  }
+}

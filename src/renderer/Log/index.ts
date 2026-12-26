@@ -5,10 +5,4 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import Log from './Log';
-
-export type ViewportRefType = {
-  gotoBottom: () => void;
-};
-
-export default Log;
+export { default } from './Log';

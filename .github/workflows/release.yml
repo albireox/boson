@@ -1,0 +1,205 @@
+name: Release
+
+# Pushing a tag creates a draft release with the application for macOS and Linux. When
+# started manually it only builds the application, which is attached to the workflow run.
+
+on:
+  push:
+    tags:
+      - '*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  create-release:
+    name: Create draft release
+    if: github.ref_type == 'tag' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    outputs:
+      id: ${{ steps.release.outputs.id }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag matches the version
+        run: |
+          version=$(jq -r .version package.json)
+          if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but the version in package.json is $version."
+            exit 1
+          fi
+
+      # The action would delete a release that already exists, even if it is published, so
+      # running the workflow again must not get to it.
+      - name: Check if the release exists
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          releases=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          if grep -Fxq "$GITHUB_REF_NAME" <<< "$releases"; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Create it here so that the builds, which run at the same time, do not create one
+      # each. The notes are the section for this version in the changelog, and it fails if
+      # there is not one.
+      - name: Create release
+        if: steps.existing.outputs.exists != 'true'
+        uses: taiki-e/create-gh-release-action@v1
+        with:
+          changelog: CHANGELOG.md
+          draft: true
+          token: ${{ github.token }}
+
+      - name: Get the release ID
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh release view "$GITHUB_REF_NAME" --json databaseId --jq .databaseId)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: create-release
+    # Also run if there is no release to create.
+    if: ${{ !cancelled() && needs.create-release.result != 'failure' }}
+    runs-on: ${{ matrix.os }}
+
+    permissions:
+      contents: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin --config src-tauri/tauri.release.conf.json
+          # Use the oldest version available so that it runs in other distributions.
+          - name: Linux
+            os: ubuntu-22.04
+            rust-targets: ''
+            args: --bundles deb,rpm,appimage --config src-tauri/tauri.release.conf.json
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libasound2-dev patchelf xdg-utils
+
+      - uses: voidzero-dev/setup-vp@v1.23.2
+        with:
+          node-version: '26'
+          cache: true
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: vp install
+
+      - name: Build
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # Used by Tauri to sign and notarise the macOS application. Ignored in Linux.
+          APPLE_CERTIFICATE: ${{ secrets.CSC_LINK }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # Used to sign the updates. boson checks them with the key in tauri.conf.json.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tauriScript: npx tauri
+          args: ${{ matrix.args }}
+          releaseId: ${{ needs.create-release.outputs.id }}
+          uploadWorkflowArtifacts: ${{ needs.create-release.outputs.id == '' }}
+          # The file that boson downloads to know if there is a new version, latest.json.
+          uploadUpdaterJson: true
+          uploadUpdaterSignatures: false
+
+      # Tauri only notarises the application inside it. Adding the ticket changes the file, so
+      # replace the one that the previous step has uploaded.
+      - name: Notarise DMG
+        id: dmg
+        if: runner.os == 'macOS'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          version=$(jq -r .version package.json)
+          dmg="src-tauri/target/universal-apple-darwin/release/bundle/dmg/boson_${version}_universal.dmg"
+          xcrun notarytool submit "$dmg" --wait \
+            --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID"
+          # This fails if it was not accepted.
+          xcrun stapler staple "$dmg"
+          spctl --assess --verbose=2 --type open --context context:primary-signature "$dmg"
+          echo "path=$dmg" >> "$GITHUB_OUTPUT"
+
+      - name: Replace DMG in the release
+        if: runner.os == 'macOS' && needs.create-release.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DMG: ${{ steps.dmg.outputs.path }}
+        run: gh release upload "$GITHUB_REF_NAME" "$DMG" --clobber
+
+      - name: Replace DMG in the workflow run
+        if: runner.os == 'macOS' && needs.create-release.outputs.id == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: darwin-universal-dmg
+          path: ${{ steps.dmg.outputs.path }}
+          overwrite: true
+
+      # The versions up to 0.7.0, which use Electron, get the updates from the zip files in
+      # the releases. This one replaces them with the current version. Only the first
+      # release with Tauri needs it, so remove it, and the script, after that.
+      - name: Import certificate
+        if: runner.os == 'macOS'
+        uses: apple-actions/import-codesign-certs@v6
+        with:
+          p12-file-base64: ${{ secrets.CSC_LINK }}
+          p12-password: ${{ secrets.CSC_KEY_PASSWORD }}
+
+      - name: Create update for Electron
+        if: runner.os == 'macOS'
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          version=$(jq -r .version package.json)
+          .github/scripts/create-electron-update.sh \
+            src-tauri/target/universal-apple-darwin/release/bundle/macos/boson.app \
+            "$RUNNER_TEMP/boson-darwin-universal-$version.zip"
+
+      - name: Upload update for Electron
+        if: runner.os == 'macOS' && needs.create-release.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP"/boson-darwin-universal-*.zip --clobber

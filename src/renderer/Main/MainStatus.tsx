@@ -5,226 +5,225 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Card, CardContent, Typography, useTheme } from '@mui/material';
-import Stack from '@mui/material/Stack';
-import { Box } from '@mui/system';
-import { ConnectionStatus } from 'main/tron/types';
+import {
+  Alert,
+  alpha,
+  Box,
+  Button,
+  Card,
+  Stack,
+  Typography,
+} from '@mui/material';
+import { getVersion } from '@tauri-apps/api/app';
 import * as React from 'react';
-import { useEffect, useState } from 'react';
-import { useConnectionStatus, useStore } from 'renderer/hooks';
+import type { ConnectionState, ConnectionStatus } from 'renderer/api';
+import { StatusBadge, type StatusColor } from 'renderer/components';
+import { useProfiles } from 'renderer/hooks';
 import icon from '/icon.png';
+import { formatElapsedTime } from './elapsed';
+import ProfileSelect from './ProfileSelect';
 
-type StatusTextProps = { color?: string | undefined } & React.PropsWithChildren;
+type DetailProps = { label: string } & React.PropsWithChildren;
 
-function StatusText({ color = undefined, children }: StatusTextProps) {
+/** One of the rows with the details of the connection. */
+function Detail({ label, children }: DetailProps) {
   return (
-    <Typography
-      variant='h6'
-      fontFamily='monospace'
-      component='span'
-      fontSize={16}
-      color={color}
-      sx={{ WebkitUserSelect: 'unset' }}
-    >
-      {children}
-    </Typography>
+    <>
+      <Typography
+        component='dt'
+        variant='overline'
+        sx={{ color: 'text.secondary' }}
+      >
+        {label}
+      </Typography>
+      <Typography
+        component='dd'
+        variant='body2'
+        sx={{
+          m: 0,
+          fontFamily: 'fontFamilyMono',
+          fontSize: 13,
+          overflowWrap: 'anywhere',
+          WebkitUserSelect: 'text',
+        }}
+      >
+        {children}
+      </Typography>
+    </>
   );
 }
 
-type ElapsedTimeProps = {
-  isPlaying: boolean;
-  initialTime: number;
-};
-
-function ElapsedTime(props: ElapsedTimeProps) {
-  const { isPlaying, initialTime } = props;
-
-  const [elapsedTime, setElapsedTime] = React.useState(0);
-
-  const formatElapsedTime = React.useCallback((elap_: number) => {
-    let elap = elap_;
-
-    const nDays = Math.trunc(elap / (24 * 3600));
-    if (nDays > 0) elap -= nDays * 24 * 3600;
-
-    const date = new Date(0);
-    date.setSeconds(elap);
-
-    let prefix = '';
-    if (nDays === 1) {
-      prefix = '1 day ';
-    } else if (nDays > 1) {
-      prefix = `${nDays} days `;
-    }
-
-    return prefix + date.toISOString().substring(11, 19);
-  }, []);
+function ElapsedTime({ since }: { since: number }) {
+  const [now, setNow] = React.useState(Date.now);
 
   React.useEffect(() => {
-    setElapsedTime((Date.now() - initialTime) / 1000);
-  }, [initialTime]);
-
-  React.useEffect(() => {
-    const interval = setInterval(
-      () => setElapsedTime((current) => current + 1),
-      1000
-    );
+    const interval = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(interval);
   }, []);
 
-  return <span>{formatElapsedTime(isPlaying ? elapsedTime : 0)}</span>;
+  return formatElapsedTime(now - since);
 }
 
-function MainStatus() {
-  const theme = useTheme();
-  const { mode } = theme.palette;
+/**
+ * The profile of the connection. It can only be changed while boson is not connected, so
+ * that a connection in use is not closed by mistake.
+ */
+function Profile({ canChange }: { canChange: boolean }) {
+  const { current, connectWith } = useProfiles();
+  if (!canChange) return current || '-';
+  return <ProfileSelect onSelect={(name) => void connectWith(name)} />;
+}
 
-  const [connectionStatus] = useConnectionStatus();
+const STATES: Record<ConnectionState, [string, StatusColor]> = {
+  connected: ['Connected', 'success'],
+  connecting: ['Connecting', 'warning'],
+  reconnecting: ['Reconnecting', 'warning'],
+  loginRequired: ['Login required', 'warning'],
+  authenticationFailed: ['Authentication failed', 'error'],
+  disconnected: ['Disconnected', 'error'],
+};
 
-  const [version, setVersion] = useState<string | undefined>(undefined);
-  const [isPackaged, setIsPackaged] = useState<boolean | undefined>(undefined);
+/** Height of the contents with the icon. With less space only the name is shown. */
+const MIN_HEIGHT_ICON = 430;
 
-  const [connectionText, setConnectionText] = useState<React.ReactElement>(
-    <StatusText color={theme.palette.text.disabled}>Unknown</StatusText>
-  );
+interface MainStatusProps {
+  status: ConnectionStatus | null;
+  /** Whether to show the message of the status. */
+  showMessage: boolean;
+  onDismissMessage: () => void;
+  onLogin: () => void;
+  onConnect: () => void;
+  onDisconnect: () => void;
+}
 
-  const [isElapsedRunning, setIsElapsedRunning] = useState(false);
-  const [connectionTime, setConnectionTime] = useState(-1);
+export default function MainStatus(props: MainStatusProps) {
+  const { status, showMessage, onDismissMessage } = props;
+  const { onLogin, onConnect, onDisconnect } = props;
 
-  const [program, setProgram] = useState('N/A');
-  const [host, setHost] = useState('N/A');
-  const [port, setPort] = useState('N/A');
-  const [user, setUser] = useState('N/A');
+  const [version, setVersion] = React.useState('');
 
-  const [needsAuthentication] = useStore<number>(
-    'connection.needsAuthentication'
-  );
+  React.useEffect(() => {
+    getVersion().then(setVersion).catch(console.error);
+  }, []);
 
-  const hostPort = host !== 'N/A' ? `${host}:${port}` : 'N/A';
+  // When disconnected on request there is no information about the connection.
+  const hasDetails = status !== null && status.host !== '';
+  const isActive =
+    status !== null &&
+    ['connected', 'connecting', 'reconnecting'].includes(status.state);
 
-  useEffect(() => {
-    const startTimer = () => {
-      window.electron.tron
-        .getLastConnected()
-        .then((value: Date) => {
-          return setConnectionTime(value.getTime());
-        })
-        .catch(() => {});
-      setIsElapsedRunning(true);
-    };
-
-    const setCredentials = () => {
-      const [, us, pr, ho, po] = window.electron.tron.getCredentials();
-      setUser(us);
-      setProgram(pr);
-      setHost(ho);
-      setPort(po.toString());
-    };
-
-    const resetCredentials = () => {
-      setUser('N/A');
-      setProgram('N/A');
-      setHost('N/A');
-      setPort('N/A');
-    };
-
-    window.electron.app
-      .getVersion()
-      .then((result) => setVersion(result))
-      .catch(() => {});
-
-    window.electron.app
-      .isPackaged()
-      .then((result) => setIsPackaged(result))
-      .catch(() => {});
-
-    if (ConnectionStatus.Authorised & connectionStatus) {
-      setConnectionText(
-        <StatusText color={theme.palette.success[mode]}>Authorised</StatusText>
-      );
-      startTimer();
-      setCredentials();
-    } else {
-      setIsElapsedRunning(false);
-      resetCredentials();
-
-      if (ConnectionStatus.Connected & connectionStatus) {
-        if (needsAuthentication) {
-          setConnectionText(
-            <StatusText color={theme.palette.warning[mode]}>
-              Not authorised
-            </StatusText>
-          );
-        } else {
-          setConnectionText(
-            <StatusText color={theme.palette.success[mode]}>
-              Connected
-            </StatusText>
-          );
-          startTimer();
-          setCredentials();
-        }
-      } else if (ConnectionStatus.Connecting & connectionStatus) {
-        setConnectionText(
-          <StatusText color={theme.palette.warning[mode]}>
-            Connecting
-          </StatusText>
-        );
-      } else if (
-        ConnectionStatus.AuthenticationFailed & connectionStatus &&
-        !(ConnectionStatus.NoPassword & connectionStatus)
-      ) {
-        setConnectionText(
-          <StatusText color={theme.palette.error[mode]}>
-            Authentication failed (check password)
-          </StatusText>
-        );
-      } else if (ConnectionStatus.Disconnected & connectionStatus) {
-        setConnectionText(
-          <StatusText color={theme.palette.error[mode]}>
-            Disconnected
-          </StatusText>
-        );
-      }
-    }
-  }, [mode, theme, needsAuthentication, connectionStatus]);
+  const [stateText, stateColor] = status ? STATES[status.state] : ['Unknown'];
 
   return (
-    <Stack
-      direction='column'
-      spacing={1}
-      width='100%'
-      alignItems='center'
-      height='100%'
-    >
-      <img width='30%' alt='icon' src={icon} />
-      <Typography variant='h3'>
-        boson {isPackaged !== undefined && isPackaged ? version : 'dev'}
-      </Typography>
-      <Box width='100%' paddingTop={2}>
-        <Card variant='outlined'>
-          <CardContent>
-            <StatusText>Status: </StatusText>
-            {connectionText}
-            <br />
-            <StatusText>User: {user}</StatusText>
-            <br />
-            <StatusText>Program: {program.toUpperCase()}</StatusText>
-            <br />
-            <StatusText>Host: {hostPort}</StatusText>
-            <br />
-            <StatusText>
-              Elapsed:{' '}
-              <ElapsedTime
-                isPlaying={isElapsedRunning}
-                initialTime={connectionTime}
-              />
-            </StatusText>
-          </CardContent>
-        </Card>
-      </Box>
+    <Stack spacing={2} sx={{ alignItems: 'center' }}>
+      <Stack sx={{ alignItems: 'center' }}>
+        <Box
+          component='img'
+          width={96}
+          alt=''
+          src={icon}
+          draggable={false}
+          sx={{
+            [`@container (max-height: ${MIN_HEIGHT_ICON}px)`]: {
+              display: 'none',
+            },
+          }}
+        />
+        <Typography variant='h1' sx={{ mt: 1 }}>
+          boson
+        </Typography>
+        <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+          {import.meta.env.PROD ? version : 'dev'}
+        </Typography>
+      </Stack>
+      <Card
+        sx={{
+          width: '100%',
+          maxWidth: 480,
+          flexShrink: 0,
+          borderRadius: 1.5,
+          containerType: 'inline-size',
+        }}
+      >
+        <Box
+          component='dl'
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: 'auto 1fr',
+            alignItems: 'center',
+            columnGap: 3,
+            rowGap: 1.25,
+            m: 0,
+            p: 2.5,
+            // The labels go above the values if there is no space.
+            '@container (max-width: 280px)': {
+              gridTemplateColumns: 'minmax(0, 1fr)',
+              rowGap: 0.5,
+            },
+          }}
+        >
+          <Detail label='Status'>
+            <StatusBadge text={stateText} color={stateColor} />
+          </Detail>
+          <Detail label='Profile'>
+            <Profile
+              canChange={status !== null && status.state !== 'connected'}
+            />
+          </Detail>
+          <Detail label='User'>{hasDetails ? status.user : '-'}</Detail>
+          <Detail label='Observatory'>
+            {hasDetails ? status.observatory : '-'}
+          </Detail>
+          <Detail label='Host'>
+            {hasDetails ? `${status.host}:${status.port}` : '-'}
+          </Detail>
+          <Detail label='Elapsed'>
+            {status?.state === 'connected' && status.connectedAt !== null ? (
+              <ElapsedTime since={status.connectedAt} />
+            ) : (
+              '-'
+            )}
+          </Detail>
+        </Box>
+        {status?.message && showMessage && (
+          <Alert
+            severity='warning'
+            onClose={onDismissMessage}
+            sx={{
+              mx: 2.5,
+              mb: 2.5,
+              // The same tint as the badges.
+              bgcolor: (theme) => alpha(theme.palette.warning.main, 0.12),
+              overflowWrap: 'anywhere',
+              '& .MuiAlert-message': { WebkitUserSelect: 'text' },
+            }}
+          >
+            {status.message}
+          </Alert>
+        )}
+        <Stack
+          direction='row'
+          spacing={1}
+          useFlexGap
+          sx={{
+            flexWrap: 'wrap',
+            justifyContent: 'flex-end',
+            px: 2.5,
+            py: 1.5,
+            borderTop: 1,
+            borderColor: 'divider',
+          }}
+        >
+          {/* A new login replaces the connection, so disconnect first. */}
+          {!isActive && <Button onClick={onLogin}>Login</Button>}
+          <Button
+            variant={isActive ? 'outlined' : 'contained'}
+            onClick={isActive ? onDisconnect : onConnect}
+          >
+            {isActive ? 'Disconnect' : 'Connect'}
+          </Button>
+        </Stack>
+      </Card>
     </Stack>
   );
 }
-
-export default MainStatus;
