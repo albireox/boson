@@ -303,6 +303,12 @@ describe('positioners', () => {
       '3 notReady',
     ]);
     expect(getMoving(new Map())).toEqual(['7 moving', '8 moving']);
+    // The trajectory only has one of them.
+    const some = getMovingPositioners(new Map(), [7, 8], new Set([8]));
+    expect([...some.values()].map(({ state }) => state)).toEqual([
+      'unknown',
+      'moving',
+    ]);
     // Only the list of those that are disabled is known.
     const disabled = [keyword([7])];
     expect(getMoving(getPositioners({ statuses: [], disabled }))).toEqual([

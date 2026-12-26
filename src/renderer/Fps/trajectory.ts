@@ -52,7 +52,7 @@ export interface Movements {
   disabled: ReadonlySet<number>;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -121,11 +121,20 @@ function areMeasured(
   });
 }
 
-/** Reads a file. Returns `null` if it is not valid. */
-export function parseTrajectory(text: string): Trajectory | null {
+/** The contents of a file, or `null` if it is not a trajectory. */
+export function parseFile(text: string) {
   // Python writes NaN, which is not valid in JSON.
   const data: unknown = JSON.parse(text.replaceAll(/\bNaN\b/g, 'null'));
   if (!isRecord(data) || !isRecord(data.trajectory)) return null;
+  return { ...data, trajectory: data.trajectory } as Record<string, unknown> & {
+    trajectory: Record<string, unknown>;
+  };
+}
+
+/** Reads a file. Returns `null` if it is not valid. */
+export function parseTrajectory(text: string): Trajectory | null {
+  const data = parseFile(text);
+  if (!data) return null;
 
   const succeeded = data.success === true;
   const hasStarted = typeof data.trajectory_start_time === 'number';

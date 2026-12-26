@@ -16,8 +16,9 @@ import { getNumber } from 'renderer/keywords';
 const MAX_DELAY = 5;
 
 /**
- * The time left in the current trajectory, in seconds, and how much of it is done. It is `undefined` if the FPS is not
- * moving or the time is not known, since not all the movements are trajectories.
+ * The time left in the current trajectory, in seconds, and how much of it is done. It is
+ * `undefined` if the FPS is not moving or the time is not known, since not all the
+ * movements are trajectories.
  */
 export function getProgress(
   keywords: {

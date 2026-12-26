@@ -27,7 +27,7 @@ import {
   getFpsState,
   isFpsMoving,
 } from 'renderer/fpsStatus';
-import { useNow } from 'renderer/hooks';
+import { useDelayed, useNow } from 'renderer/hooks';
 import { getBoolean, getNumber } from 'renderer/keywords';
 import Details, { type FpsData } from './Details';
 import { formatTime } from './format';
@@ -50,6 +50,7 @@ import {
 } from './positioners';
 import PowerButtons from './PowerButtons';
 import { getProgress } from './progress';
+import { POSITIONS_DELAY } from './useAnimation';
 import ToneSwatch, { getTextColor } from 'renderer/components/ToneSwatch';
 
 const FPS_STATES: Record<FpsState, { text: string; color?: StatusColor }> = {
@@ -232,23 +233,6 @@ function Overview({ keywords, currentKeywords }: KeywordsProps) {
   );
 }
 
-/** Time to receive the positions after a movement, in milliseconds. */
-const POSITIONS_DELAY = 5000;
-
-/** Whether it has been true for some time. */
-function useDelayed(value: boolean, delay: number) {
-  const [isDelayed, setIsDelayed] = React.useState(false);
-  React.useEffect(() => {
-    if (!value) return undefined;
-    const timer = window.setTimeout(() => setIsDelayed(true), delay);
-    return () => {
-      window.clearTimeout(timer);
-      setIsDelayed(false);
-    };
-  }, [value, delay]);
-  return value && isDelayed;
-}
-
 interface PositionersProps {
   data: FpsData;
   onHighlight: (state: PositionerState | null) => void;
@@ -257,7 +241,8 @@ interface PositionersProps {
 }
 
 function Positioners({ data, onHighlight, onSelect }: PositionersProps) {
-  const { layout, positioners, keywords, currentKeywords } = data;
+  const { layout, positioners, animation } = data;
+  const { keywords, currentKeywords } = data;
 
   // Those in the diagram, and any others that jaeger knows.
   const byState = React.useMemo(() => {
@@ -287,7 +272,11 @@ function Positioners({ data, onHighlight, onSelect }: PositionersProps) {
   );
 
   return (
-    <Section title='Positioners' note={formatTime(date)}>
+    <Section
+      title='Positioners'
+      // They are measured when the movement ends.
+      note={animation ? 'Expected positions' : formatTime(date)}
+    >
       {outdated && (
         <Typography variant='body2' sx={{ color: 'warning.main', pb: 0.5 }}>
           They have moved since then. Update the status to see their positions.

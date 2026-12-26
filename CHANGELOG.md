@@ -80,6 +80,7 @@
 - The snapshots can be zoomed with the mouse or the trackpad, together with the slider, and moved by dragging. Without zoom the whole figure is visible, the zoom keeps the centre and is not lost with a new snapshot, and searching for a positioner moves the figure if it is not visible. With a large zoom it also uses much less memory.
 - The main window hides the icon when there is not enough height for it.
 - The FPS window shows the ID of the configuration next to its status when the robots are configured.
+- The FPS window shows the expected positions of the robots while they move, from the paths in the trajectory. It needs a version of `jaeger` with the `trajectory_file` keyword, and with others the robots flash as before.
 - The FPS window shows the time left in the trajectory, and its progress, while the robots move.
 - A button in the FPS window to go back to all the positioners when one is selected.
 - The FPS window shows the state, temperatures, power, and NUC of the FVC.

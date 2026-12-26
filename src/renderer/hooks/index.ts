@@ -15,6 +15,7 @@ export { default as useChatStatus } from './useChatStatus';
 export { default as useCommand, type CommandOptions } from './useCommand';
 export { default as useConnectionStatus } from './useConnectionStatus';
 export { default as useCopy } from './useCopy';
+export { default as useDelayed } from './useDelayed';
 export { default as useFeedback } from './useFeedback';
 export { default as useIsCurrent } from './useIsCurrent';
 export { default as useIsExposing } from './useIsExposing';

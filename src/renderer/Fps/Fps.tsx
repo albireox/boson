@@ -35,11 +35,13 @@ import { type Item, getPositionerName, parsePositionerName } from './items';
 import { getLayout, type Layout, SEXTANTS } from './layout';
 import {
   areReported,
+  getLastDate,
   getMovingPositioners,
   getPositioners,
   type PositionerState,
 } from './positioners';
 import SidePanel from './SidePanel';
+import useAnimation from './useAnimation';
 import useMovements from './useMovements';
 
 const HEADER_HEIGHT = 50;
@@ -60,6 +62,7 @@ const KEYWORDS = [
   'jaeger.n_positioners',
   'jaeger.permanently_disabled',
   'jaeger.trajectory_dump_file',
+  'jaeger.trajectory_file',
   ...IEB_KEYWORDS,
   ...FVC_KEYWORDS,
 ];
@@ -98,15 +101,22 @@ function useFpsData(layout: Layout): FpsData {
       }),
     [statuses, count, locked, lockedBy, manually, permanently, movements]
   );
+  const animation = useAnimation(
+    keywords,
+    currentKeywords,
+    getLastDate(lastPositioners)
+  );
+  const paths = animation?.paths;
   const positioners = React.useMemo(
     () =>
       isMoving
         ? getMovingPositioners(
             lastPositioners,
-            layout.positioners.map(({ id }) => id)
+            layout.positioners.map(({ id }) => id),
+            paths
           )
         : lastPositioners,
-    [isMoving, lastPositioners, layout]
+    [isMoving, lastPositioners, layout, paths]
   );
 
   const gfas = layout.gfas.map(({ id }) =>
@@ -129,7 +139,15 @@ function useFpsData(layout: Layout): FpsData {
     now
   );
 
-  return { layout, positioners, gfas, fvc, keywords, currentKeywords };
+  return {
+    layout,
+    positioners,
+    animation,
+    gfas,
+    fvc,
+    keywords,
+    currentKeywords,
+  };
 }
 
 interface Hover {
@@ -139,7 +157,7 @@ interface Hover {
 
 function FpsView({ layout }: { layout: Layout }) {
   const data = useFpsData(layout);
-  const { positioners, gfas, fvc, currentKeywords } = data;
+  const { positioners, animation, gfas, fvc, currentKeywords } = data;
 
   const [searchText, setSearchText] = React.useState('');
   const [hover, setHover] = React.useState<Hover | null>(null);
@@ -226,6 +244,7 @@ function FpsView({ layout }: { layout: Layout }) {
           <Diagram
             layout={layout}
             positioners={positioners}
+            animation={animation}
             gfas={gfas}
             fvc={fvc}
             robotPower={SEXTANTS.map((sextant) =>
@@ -241,7 +260,7 @@ function FpsView({ layout }: { layout: Layout }) {
             }
             onSelect={select}
           />
-          {!isMoving && !areReported(positioners) && (
+          {!isMoving && !animation && !areReported(positioners) && (
             <Paper
               variant='outlined'
               sx={{

@@ -9,7 +9,7 @@ import { Box } from '@mui/material';
 import { alpha, type CSSObject, type Theme } from '@mui/material/styles';
 import React from 'react';
 import { ResetZoomButton } from 'renderer/components';
-import { usePanZoom } from 'renderer/hooks';
+import { useNow, usePanZoom } from 'renderer/hooks';
 import { FULL_VIEW, showPoint } from 'renderer/panZoom';
 import type { Camera } from './cameras';
 import type { Fvc } from './fvc';
@@ -23,6 +23,7 @@ import {
   type PositionerLayout,
   SEXTANTS,
 } from './layout';
+import { type Animation, getExpectedAngles } from './motion';
 import {
   type Positioner,
   POSITIONER_STATES,
@@ -107,6 +108,45 @@ const Robot = React.memo(function Robot(props: RobotProps) {
     </g>
   );
 });
+
+/** How often the robots are drawn while they move, in milliseconds. */
+const FRAME_INTERVAL = 100;
+
+interface RobotsProps {
+  layout: Layout;
+  positioners: ReadonlyMap<number, Positioner>;
+  /** The current trajectory. Without it the robots that move only flash. */
+  animation: Animation | null;
+  /** If it is not null, the rest of the positioners are dimmed. */
+  highlighted: ReadonlySet<number> | null;
+}
+
+/** All the positioners. While they move only this is rendered in each frame. */
+function Robots(props: RobotsProps) {
+  const { layout, positioners, animation, highlighted } = props;
+  const isRunning = animation !== null && animation.end === undefined;
+  const now = useNow(isRunning ? FRAME_INTERVAL : null);
+
+  return (
+    <g className={animation ? 'robots' : 'robots flashing'}>
+      {layout.positioners.map((item) => {
+        const positioner = positioners.get(item.id);
+        const angles = getExpectedAngles(animation, item.id, now) ?? positioner;
+        const isDimmed = highlighted !== null && !highlighted.has(item.id);
+        return (
+          <g key={item.id} className={isDimmed ? 'dimmed' : undefined}>
+            <Robot
+              layout={item}
+              state={positioner?.state ?? 'unknown'}
+              alpha={angles?.alpha}
+              beta={angles?.beta}
+            />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
 
 /** An arc centred in a sextant. */
 function getArc(sextant: number, radius: number) {
@@ -233,7 +273,7 @@ function getStyles(theme: Theme): CSSObject {
     '& .dimmed': { opacity: 0.2 },
     // In steps, since smoothly it would draw the 500 robots 60 times per second.
     '@keyframes fps-moving': { '50%': { opacity: 0.35 } },
-    '& .robots .tone-info': {
+    '& .flashing .tone-info': {
       animation: 'fps-moving 1.4s steps(4) infinite',
       '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
     },
@@ -268,23 +308,19 @@ function getStyles(theme: Theme): CSSObject {
   };
 }
 
-interface ShapesProps {
-  layout: Layout;
-  positioners: ReadonlyMap<number, Positioner>;
+interface ShapesProps extends RobotsProps {
   gfas: readonly Gfa[];
   fvc: Fvc;
   /** Whether the robots and the CAN modules of each sextant have power. */
   robotPower: readonly Tone[];
   canPower: readonly Tone[];
-  /** If it is not null, the rest of the positioners are dimmed. */
-  highlighted: ReadonlySet<number> | null;
   selected?: number;
 }
 
 /** Everything in the diagram. The coordinates are those of the wok, in mm. */
 function Shapes(props: ShapesProps) {
-  const { layout, positioners, gfas, fvc, robotPower, canPower } = props;
-  const { highlighted, selected } = props;
+  const { layout, positioners, animation, highlighted, selected } = props;
+  const { gfas, fvc, robotPower, canPower } = props;
 
   const selectedLayout = layout.positioners.find(({ id }) => id === selected);
 
@@ -342,22 +378,12 @@ function Shapes(props: ShapesProps) {
         </g>
       ))}
 
-      <g className='robots'>
-        {layout.positioners.map((item) => {
-          const positioner = positioners.get(item.id);
-          const isDimmed = highlighted !== null && !highlighted.has(item.id);
-          return (
-            <g key={item.id} className={isDimmed ? 'dimmed' : undefined}>
-              <Robot
-                layout={item}
-                state={positioner?.state ?? 'unknown'}
-                alpha={positioner?.alpha}
-                beta={positioner?.beta}
-              />
-            </g>
-          );
-        })}
-      </g>
+      <Robots
+        layout={layout}
+        positioners={positioners}
+        animation={animation}
+        highlighted={highlighted}
+      />
 
       {selectedLayout && (
         <circle
@@ -387,8 +413,8 @@ function getElement(event: React.SyntheticEvent) {
 /** The FPS as seen from above. Use the wheel to zoom, and drag to move it. */
 export default function Diagram(props: DiagramProps) {
   const { onHover, onSelect } = props;
-  const { layout, positioners, gfas, fvc, robotPower, canPower } = props;
-  const { highlighted, selected } = props;
+  const { layout, positioners, animation, highlighted, selected } = props;
+  const { gfas, fvc, robotPower, canPower } = props;
 
   const hovered = React.useRef<Element | null>(null);
   const pointer = React.useRef('');
@@ -434,6 +460,7 @@ export default function Diagram(props: DiagramProps) {
       <Shapes
         layout={layout}
         positioners={positioners}
+        animation={animation}
         gfas={gfas}
         fvc={fvc}
         robotPower={robotPower}
@@ -445,6 +472,7 @@ export default function Diagram(props: DiagramProps) {
     [
       layout,
       positioners,
+      animation,
       gfas,
       fvc,
       robotPower,

@@ -10,16 +10,20 @@ import { formatTime } from './format';
 import type { Fvc } from './fvc';
 import type { Gfa } from './gfas';
 import { getPowerTone, type Keywords } from './ieb';
+import { type Animation, getExpectedAngles } from './motion';
 import { getPositionerName, type Item } from './items';
 import type { Layout } from './layout';
 import { type Positioner, POSITIONER_STATES } from './positioners';
 import ToneSwatch, { getTextColor } from 'renderer/components/ToneSwatch';
 import type { Tone } from 'renderer/components/tones';
+import { useNow } from 'renderer/hooks';
 import { getNumber } from 'renderer/keywords';
 
 export interface FpsData {
   layout: Layout;
   positioners: ReadonlyMap<number, Positioner>;
+  /** The current trajectory, if its paths are known. */
+  animation: Animation | null;
   gfas: readonly Gfa[];
   fvc: Fvc;
   keywords: Keywords;
@@ -88,32 +92,48 @@ function formatPower(power: boolean | undefined) {
 
 const POWER: Partial<Record<Tone, string>> = { success: 'On', off: 'Off' };
 
+interface PositionerDetailsProps {
+  id: number;
+  data: FpsData;
+}
+
+function PositionerDetails({ id, data }: PositionerDetailsProps) {
+  const { layout, positioners, animation } = data;
+  const now = useNow(animation && animation.end === undefined ? 500 : null);
+  const expected = getExpectedAngles(animation, id, now);
+
+  const position = layout.positioners.find((item) => item.id === id);
+  const positioner = positioners.get(id);
+  const { label, tone } = POSITIONER_STATES[positioner?.state ?? 'unknown'];
+  const { alpha, beta } = expected ?? positioner ?? {};
+  // They have not been measured.
+  const unit = expected ? '° (expected)' : '°';
+  return (
+    <Card
+      title={getPositionerName(id)}
+      tone={tone}
+      text={label}
+      rows={[
+        ['Alpha', format(alpha, 2, unit)],
+        ['Beta', format(beta, 2, unit)],
+        ['Flags', positioner?.flags.join(', ')],
+        ['Hole', position?.hole ?? 'Not in the diagram'],
+        ['Sextant', position?.sextant.toString()],
+        ['Fibres', position && (position.apogee ? 'APOGEE, BOSS' : 'BOSS')],
+        ['CAN', positioner?.can],
+        ['Firmware', positioner?.firmware],
+        ['Updated', formatTime(positioner?.positionDate ?? positioner?.date)],
+      ]}
+    />
+  );
+}
+
 /** All that is known about an element of the diagram. */
 export default function Details({ item, data }: { item: Item; data: FpsData }) {
-  const { layout, positioners, gfas, fvc, currentKeywords: keywords } = data;
+  const { layout, gfas, fvc, currentKeywords: keywords } = data;
 
   if (item.kind === 'positioner') {
-    const position = layout.positioners.find(({ id }) => id === item.id);
-    const positioner = positioners.get(item.id);
-    const { label, tone } = POSITIONER_STATES[positioner?.state ?? 'unknown'];
-    return (
-      <Card
-        title={getPositionerName(item.id)}
-        tone={tone}
-        text={label}
-        rows={[
-          ['Alpha', format(positioner?.alpha, 2, '°')],
-          ['Beta', format(positioner?.beta, 2, '°')],
-          ['Flags', positioner?.flags.join(', ')],
-          ['Hole', position?.hole ?? 'Not in the diagram'],
-          ['Sextant', position?.sextant.toString()],
-          ['Fibres', position && (position.apogee ? 'APOGEE, BOSS' : 'BOSS')],
-          ['CAN', positioner?.can],
-          ['Firmware', positioner?.firmware],
-          ['Updated', formatTime(positioner?.positionDate ?? positioner?.date)],
-        ]}
-      />
-    );
+    return <PositionerDetails id={item.id} data={data} />;
   }
 
   if (item.kind === 'gfa') {

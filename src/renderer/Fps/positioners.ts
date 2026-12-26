@@ -269,13 +269,15 @@ export function areReported(positioners: ReadonlyMap<number, Positioner>) {
 }
 
 /**
- * The positioners while the FPS moves. It is not known which ones do, but it cannot be
- * those that are disabled or have errors.
+ * The positioners while the FPS moves. If it is not known which ones do, it cannot be those
+ * that are disabled or have errors.
  */
 export function getMovingPositioners(
   positioners: ReadonlyMap<number, Positioner>,
   /** Those in the diagram, in case that they have not been reported. */
-  ids: readonly number[]
+  ids: readonly number[],
+  /** Those in the trajectory, if it is known. */
+  moving?: { has: (id: number) => boolean }
 ): ReadonlyMap<number, Positioner> {
   const all = [...positioners.values()];
   if (!areReported(positioners)) {
@@ -286,7 +288,9 @@ export function getMovingPositioners(
   }
   return new Map(
     all.map((positioner) => {
-      const canMove = ['ready', 'unknown'].includes(positioner.state);
+      const canMove =
+        ['ready', 'unknown'].includes(positioner.state) &&
+        (moving?.has(positioner.id) ?? true);
       return [
         positioner.id,
         canMove ? { ...positioner, state: 'moving' } : positioner,
