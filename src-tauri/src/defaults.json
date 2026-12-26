@@ -207,8 +207,8 @@
     },
     "mirrorstatus": {
       "width": 800,
-      "height": 600,
-      "minWidth": 560,
+      "height": 650,
+      "minWidth": 780,
       "minHeight": 400,
       "maxWidth": 1000
     },

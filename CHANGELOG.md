@@ -105,6 +105,7 @@
 - The RMS in the guider window is green below 0.5″ and red above 1″. Before it was almost always red.
 - The _BOSS_ window uses the new syntax of the commands (`exposure science --itime 900`, `clear-exposure`) with version 7 of `bossICC`, including its pre-releases, and the previous one with older versions.
 - In the _HAL_ window, the button to load a design loads the next one in the queue of the scheduler if there is no design number. The field is empty, instead of `?`, if the design is not known.
+- The _Mirror status_ window has the same style as the others, with the state of each mirror in a badge, in red if it failed or is not homed, and its progress in a table. The mirrors are M1 and M2, as in the _Collimate_ window, the units of the actuators are microsteps, and the numbers have thousands separators.
 
 ### 🔧 Fixed
 

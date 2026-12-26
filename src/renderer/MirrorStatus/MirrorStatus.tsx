@@ -6,34 +6,31 @@
  */
 
 import {
-  Box,
   LinearProgress,
   Stack,
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
-  Typography,
 } from '@mui/material';
 import type { Keyword } from 'renderer/api';
 import {
   BosonHeader,
   getValueColor,
   ObservatoryWindow,
+  Panel,
+  StatusBadge,
   WindowContent,
   WindowTitle,
 } from 'renderer/components';
 import { useIsCurrent, useKeywords } from 'renderer/hooks';
 import {
   formatValues,
+  getMirrorState,
   MIRROR_KEYWORDS,
   type MirrorKeyword,
-  parseMirrorState,
 } from './mirror';
-
-type Keywords = Record<MirrorKeyword, Keyword | undefined>;
 
 const ORIENTATION_HEADERS = [
   'Piston (μm)',
@@ -43,150 +40,163 @@ const ORIENTATION_HEADERS = [
   'Y trans (μm)',
 ];
 const ORIENTATION_ROWS: [string, MirrorKeyword][] = [
-  ['Prim orient', 'tcc.PrimOrient'],
-  ['Prim des', 'tcc.PrimDesOrient'],
-  ['Sec orient', 'tcc.SecOrient'],
-  ['Sec des', 'tcc.SecDesOrient'],
+  ['M1 measured', 'tcc.PrimOrient'],
+  ['M1 desired', 'tcc.PrimDesOrient'],
+  ['M2 measured', 'tcc.SecOrient'],
+  ['M2 desired', 'tcc.SecDesOrient'],
 ];
 
-const MOUNT_HEADERS = ['A', 'B', 'C', 'D', 'E', 'F'].map(
-  (actuator) => `${actuator} (steps)`
-);
+const ACTUATORS = ['A', 'B', 'C', 'D', 'E', 'F'];
 // The primary mirror has six actuators, and the secondary one five.
-const MOUNT_ROWS: [string, MirrorKeyword, number][] = [
-  ['Prim enc', 'tcc.PrimEncMount', 6],
-  ['Prim des enc', 'tcc.PrimDesEncMount', 6],
-  ['Prim cmd', 'tcc.PrimCmdMount', 6],
-  ['Sec enc', 'tcc.SecEncMount', 5],
-  ['Sec des enc', 'tcc.SecDesEncMount', 5],
-  ['Sec cmd', 'tcc.SecCmdMount', 5],
+const ACTUATOR_ROWS: [string, MirrorKeyword, number][] = [
+  ['M1 measured', 'tcc.PrimEncMount', 6],
+  ['M1 desired', 'tcc.PrimDesEncMount', 6],
+  ['M1 commanded', 'tcc.PrimCmdMount', 6],
+  ['M2 measured', 'tcc.SecEncMount', 5],
+  ['M2 desired', 'tcc.SecDesEncMount', 5],
+  ['M2 commanded', 'tcc.SecCmdMount', 5],
 ];
+
+/** The same in the tables of values, so that their first columns are aligned. */
+const LABEL_WIDTH = 115;
 
 interface ValueTableProps {
-  title: string;
   headers: string[];
   rows: { label: string; values: string[]; current: boolean }[];
 }
 
-function ValueTable({ title, headers, rows }: ValueTableProps) {
+function ValueTable({ headers, rows }: ValueTableProps) {
   return (
-    <TableContainer>
-      <Table
-        sx={{
-          '& td, & th': { whiteSpace: 'nowrap' },
-          // In capitals μm would read as mm.
-          '& th': { textTransform: 'none' },
-        }}
-      >
-        <TableHead>
-          <TableRow>
-            <TableCell sx={{ width: 130 }}>{title}</TableCell>
-            {headers.map((header) => (
-              <TableCell key={header} align='right'>
-                {header}
+    <Table
+      sx={{
+        tableLayout: 'fixed',
+        '& td, & th': { whiteSpace: 'nowrap', px: 0.75 },
+        // In capitals μm would read as mm.
+        '& th': { textTransform: 'none' },
+      }}
+    >
+      <TableHead>
+        <TableRow>
+          <TableCell sx={{ width: LABEL_WIDTH }} />
+          {headers.map((header) => (
+            <TableCell key={header} align='right'>
+              {header}
+            </TableCell>
+          ))}
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {rows.map((row) => (
+          <TableRow key={row.label}>
+            <TableCell sx={{ color: 'text.secondary' }}>{row.label}</TableCell>
+            {headers.map((header, index) => (
+              <TableCell
+                key={header}
+                align='right'
+                sx={{ color: getValueColor(row.current) }}
+              >
+                {/* The mirror does not have that actuator. */}
+                {row.values[index] ?? '-'}
               </TableCell>
             ))}
           </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.label}>
-              <TableCell sx={{ color: 'text.secondary' }}>
-                {row.label}
-              </TableCell>
-              {headers.map((header, index) => (
-                <TableCell
-                  key={header}
-                  align='right'
-                  sx={{ color: getValueColor(row.current) }}
-                >
-                  {row.values[index]}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
-function MirrorState({ title, keyword }: { title: string; keyword?: Keyword }) {
-  const isCurrent = useIsCurrent()(keyword);
-  const mirror = parseMirrorState(keyword);
-  // An old value does not tell if it is still moving.
-  const active = mirror.active && isCurrent;
-  const iterations =
-    mirror.maxIteration > 0
-      ? `${mirror.iteration}/${mirror.maxIteration}`
-      : null;
+function StateRow({ name, keyword }: { name: string; keyword?: Keyword }) {
+  const current = useIsCurrent()(keyword);
+  const state = getMirrorState(keyword, current);
+  const color = getValueColor(current);
 
   return (
-    <Box>
-      <Stack direction='row' sx={{ justifyContent: 'space-between', gap: 1 }}>
-        <Typography variant='body2'>
-          {title} state:{' '}
-          <Box component='span' sx={{ color: getValueColor(isCurrent) }}>
-            {mirror.state}
-          </Box>
-        </Typography>
-        <Typography
-          variant='caption'
-          sx={{ color: isCurrent ? 'text.secondary' : 'text.disabled' }}
-        >
-          {active
-            ? [`${mirror.remaining}s remaining`, iterations]
-                .filter(Boolean)
-                .join(' • ')
-            : iterations}
-        </Typography>
-      </Stack>
-      {active && (
-        // A new bar for each iteration, so that it does not go backwards.
-        <LinearProgress
-          key={mirror.iteration}
-          variant='determinate'
-          value={mirror.progress}
-          aria-label={`${title} progress`}
-        />
-      )}
-    </Box>
+    <TableRow>
+      <TableCell sx={{ color: 'text.secondary' }}>{name}</TableCell>
+      <TableCell>
+        <StatusBadge text={state.text} color={state.color} />
+      </TableCell>
+      <TableCell align='right' sx={{ color }}>
+        {state.iterations}
+      </TableCell>
+      <TableCell align='right' sx={{ color }}>
+        {state.remaining}
+      </TableCell>
+      <TableCell>
+        {/* In the row, so that the height of the window does not change. */}
+        {state.active && (
+          // A new bar for each iteration, so that it does not go backwards.
+          <LinearProgress
+            key={state.iteration}
+            variant='determinate'
+            value={state.percent}
+            aria-label={`${name} progress`}
+          />
+        )}
+      </TableCell>
+    </TableRow>
   );
 }
 
 function MirrorStatusView() {
-  const keywords: Keywords = useKeywords(MIRROR_KEYWORDS);
+  const keywords = useKeywords(MIRROR_KEYWORDS);
   const isCurrent = useIsCurrent();
+  const getRow = (
+    label: string,
+    name: MirrorKeyword,
+    length: number,
+    decimals: number
+  ) => ({
+    label,
+    values: formatValues(keywords[name], length, decimals, true),
+    current: isCurrent(keywords[name]),
+  });
 
   return (
     <>
       <BosonHeader>
         <WindowTitle>Mirror status</WindowTitle>
       </BosonHeader>
-      <WindowContent sx={{ p: 1 }}>
-        <Stack spacing={2}>
-          <ValueTable
-            title='Orientation'
-            headers={ORIENTATION_HEADERS}
-            rows={ORIENTATION_ROWS.map(([label, name]) => ({
-              label,
-              values: formatValues(keywords[name], 5, 2),
-              current: isCurrent(keywords[name]),
-            }))}
-          />
-          <Stack spacing={1} sx={{ px: 1.25 }}>
-            <MirrorState title='Prim' keyword={keywords['tcc.PrimState']} />
-            <MirrorState title='Sec' keyword={keywords['tcc.SecState']} />
-          </Stack>
-          <ValueTable
-            title='Mount'
-            headers={MOUNT_HEADERS}
-            rows={MOUNT_ROWS.map(([label, name, length]) => ({
-              label,
-              values: formatValues(keywords[name], length, 0),
-              current: isCurrent(keywords[name]),
-            }))}
-          />
+      <WindowContent sx={{ px: 2, py: 1.5 }}>
+        <Stack spacing={1.5}>
+          <Panel title='State' flush>
+            <Table sx={{ tableLayout: 'fixed' }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell sx={{ width: 75 }}>Mirror</TableCell>
+                  <TableCell sx={{ width: 125 }}>State</TableCell>
+                  <TableCell align='right' sx={{ width: 90 }}>
+                    Iteration
+                  </TableCell>
+                  <TableCell align='right' sx={{ width: 100 }}>
+                    Time left
+                  </TableCell>
+                  <TableCell>Progress</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                <StateRow name='M1' keyword={keywords['tcc.PrimState']} />
+                <StateRow name='M2' keyword={keywords['tcc.SecState']} />
+              </TableBody>
+            </Table>
+          </Panel>
+          <Panel title='Orientation' flush>
+            <ValueTable
+              headers={ORIENTATION_HEADERS}
+              rows={ORIENTATION_ROWS.map(([label, name]) =>
+                getRow(label, name, 5, 2)
+              )}
+            />
+          </Panel>
+          <Panel title='Actuators' note='microsteps' flush>
+            <ValueTable
+              headers={ACTUATORS}
+              rows={ACTUATOR_ROWS.map(([label, name, length]) =>
+                getRow(label, name, length, 0)
+              )}
+            />
+          </Panel>
         </Stack>
       </WindowContent>
     </>
