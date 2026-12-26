@@ -43,6 +43,7 @@
 - The log windows can have several tabs, each one with its own actors, reply codes, and search. They can be renamed, are marked if there are new errors while they are hidden, and are restored when the window opens again.
 - Buttons in the _MCP_ window to steal the semaphore of the axes, after asking for confirmation, and to give it back to the TCC.
 - The focus of the secondary mirror can be changed in the _Mirror status_ window, as in the secondary focus window of STUI: set a new value, or increase or decrease it by 10, 25, 50, or 100 μm.
+- A beta channel for the updates, which can be selected in the _Advanced_ preferences and also offers the beta versions.
 - _Download logs_, in the _boson_ menu, saves in a file all the messages received since the connection was opened, from all the actors and with all the levels.
 - A button in the log windows to clear only that window, or one of its tabs. _Clear logs_, in the menu, still clears all of them.
 - The expose macro in the _HAL_ window has options to choose the instruments, and to set the BOSS exposure time and the APOGEE reads or let HAL decide them. The times can also be changed while the macro is running. The command is in the tooltip of the _Run_ button.

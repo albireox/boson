@@ -16,6 +16,7 @@ import {
 import React from 'react';
 import { store } from 'renderer/api';
 import BooleanOption from '../components/BooleanOption';
+import MenuOption from '../components/MenuOption';
 import Pane from '../components/Pane';
 import { Section, SettingList, SettingRow } from '../components/Section';
 
@@ -35,6 +36,13 @@ export default function AdvancedPane() {
             title='Look for updates'
             description='Every hour. They are only installed when you ask for it. Without it use Check for updates, in the boson menu.'
             param='updates.automatic'
+          />
+          <MenuOption
+            title='Channel'
+            description='Beta also includes the beta versions, to test the new features before they are released.'
+            option='updates.channel'
+            values={['stable', 'beta']}
+            labels={['Stable', 'Beta']}
           />
         </SettingList>
       </Section>

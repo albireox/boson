@@ -26,7 +26,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `src/files.rs` — Files created by the actors, which are in a web server.
   - `src/sounds/` — The sounds. `events.rs` decides which replies have one, and `player.rs` plays the files.
   - `src/tunnels.rs` — The tunnels to the other observatory, which are tried if the current one fails.
-  - `src/updates.rs` — Updates of the application, from the GitHub releases.
+  - `src/updates.rs` — Updates of the application, from the GitHub releases, in the stable and beta channels.
   - `src/secrets.rs` — Passwords, stored in the system keychain.
   - `src/windows.rs`, `src/menu.rs` — Window management and the application menu.
   - `src/scripts/` — The external scripts. `mod.rs` finds them and serves their files, and `policy.rs` decides which commands they can send.

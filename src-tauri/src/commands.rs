@@ -86,6 +86,7 @@ pub fn store_clear(window: WebviewWindow, store: State<Store>) {
 pub fn notify_store_change(app: &AppHandle, key: &str, source: Option<&str>) {
     emit_store_change(app, key, source);
     menu::update(app);
+    updates::update_channel(app);
 }
 
 /// Tells only the windows. Unlike the menu, this does not need the main thread.
