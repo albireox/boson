@@ -52,3 +52,23 @@ export function getConfigurationId(loaded: WithValues | undefined) {
   const id = getNumber(loaded);
   return id !== undefined && id > 0 ? id : undefined;
 }
+
+/** For a configuration that does not have a design or a field. */
+export const NOT_APPLICABLE = 'N/A';
+
+const LOADED_INDICES = { configuration: 0, design: 1, field: 2 };
+
+/**
+ * One of the IDs in `jaeger.configuration_loaded`, as text. It is `N/A` if the
+ * configuration does not have it, for which jaeger sends -999 or nothing: those that are
+ * random or created from positions do not have a design. `?` if it was not received.
+ */
+export function formatLoadedId(
+  loaded: WithValues | undefined,
+  name: keyof typeof LOADED_INDICES
+) {
+  const index = LOADED_INDICES[name];
+  if (!loaded || loaded.values.length <= index) return '?';
+  const id = getNumber(loaded, index);
+  return id !== undefined && id >= 0 ? `${id}` : NOT_APPLICABLE;
+}

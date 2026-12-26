@@ -10,7 +10,7 @@
 
 import type { Reply } from 'renderer/api';
 import type { Severity } from 'renderer/components';
-import { getConfigurationId } from 'renderer/fpsStatus';
+import { formatLoadedId, getConfigurationId } from 'renderer/fpsStatus';
 import { getGang } from 'renderer/gangStatus';
 import { GuiderStatus } from 'renderer/guiderStatus';
 import {
@@ -135,12 +135,12 @@ export default class EventTracker {
         return;
       }
       this.last.set('configuration', `${id}`);
-      const design = getNumber(keyword, 1);
-      const field = getNumber(keyword, 2);
+      const design = formatLoadedId(keyword, 'design');
+      const field = formatLoadedId(keyword, 'field');
       this.add(reply, 'field', `Configuration ${id}`, {
         detail: joinTexts([
-          design !== undefined && `design ${design}`,
-          field !== undefined && `field ${field}`,
+          design !== '?' && `design ${design}`,
+          field !== '?' && `field ${field}`,
           getBoolean(keyword, 9) && 'cloned',
         ]),
       });
