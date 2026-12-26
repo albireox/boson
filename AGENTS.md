@@ -116,6 +116,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - The actors of each observatory are in `actors`, in the configuration. Get them with `useActors`.
 - Use `useObservatory` for what is different at each observatory, instead of the configuration, which may have changed after connecting.
 - Use `useStore` for the configuration. The changes are shared with the other windows.
+- When adding or changing a feature, evaluate whether any of its parameters or behaviours should be an option in the preferences. Not everything should be one: add only those that a user may care about, such as a default value that they would change each time or a matter of preference, and choose a good value for the rest. Mention in the final response the options added, or those considered if it is not clear.
 - Each option needs its default value in `defaults.json` and a control in a pane of `Preferences/`, which can be the one of a related window. Do not make configurable the limits of the hardware, or disable with an option the confirmations before moving the telescope.
 - The windows are independent web pages and do not share memory. The state that they have in common belongs in the back-end.
 - Use the MUI 9 API: `sx` instead of system props, `slotProps` instead of `PaperProps` and similar, and `<Grid size={...}>`.
