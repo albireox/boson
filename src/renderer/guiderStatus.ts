@@ -23,7 +23,11 @@ export const GuiderStatus = {
  * The limits of the guide RMS, in arcsec. It is good below the first one, and bad above the
  * second one.
  */
-export const GUIDE_RMS_LIMITS: [number, number] = [0.5, 1];
+/** From these values something needs attention, or is wrong. */
+export interface Limits {
+  warning: number;
+  error: number;
+}
 
 export function getGuiderBits(status: Keyword | undefined) {
   // It can be a hexadecimal number, which is received as text.

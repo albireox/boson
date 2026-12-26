@@ -53,6 +53,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `KeywordViewer/` — The window with all the keywords. It is the only one that asks for the changes periodically, with `getKeywordChanges`, instead of using `useKeywords`. The directory cannot be `Keywords/`, since in macOS it would be the same name as `keywords.ts`.
   - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
   - `LogFunction/`, `LoopCommands/`, `TestActors/`, `Versions/` — The windows in the _Scripts_ menu, based on scripts of STUI. `LogFunction/EventTracker.ts` finds the events in the replies, and `LoopCommands/LoopRunner.ts` sends the commands of a loop.
+  - `Preferences/` — The preferences. `panes/` has the general ones, and `panes/windows/` those of the windows, grouped by subject.
   - `keywords.ts` — Functions to read the values of the keywords.
   - `version.ts` — Compares the versions of the actors.
   - `profile.ts` — The connection profiles, with `hooks/useProfiles.ts`, used by the main window and the preferences.
@@ -113,6 +114,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - The actors of each observatory are in `actors`, in the configuration. Get them with `useActors`.
 - Use `useObservatory` for what is different at each observatory, instead of the configuration, which may have changed after connecting.
 - Use `useStore` for the configuration. The changes are shared with the other windows.
+- Each option needs its default value in `defaults.json` and a control in a pane of `Preferences/`, which can be the one of a related window. Do not make configurable the limits of the hardware, or disable with an option the confirmations before moving the telescope.
 - The windows are independent web pages and do not share memory. The state that they have in common belongs in the back-end.
 - Use the MUI 9 API: `sx` instead of system props, `slotProps` instead of `PaperProps` and similar, and `<Grid size={...}>`.
 - The style is defined in the MUI theme, not in the windows or in CSS files. To change how a type of component looks edit `theme/theme.ts`, and use `sx` only for the layout. Do not write colours or font names outside `theme/`: use the ones in the theme (for example, `text.secondary` or `fontFamilyMono`), so that both the light and dark modes work.

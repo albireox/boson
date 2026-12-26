@@ -17,8 +17,13 @@ import { Camera, Play, Square } from 'lucide-react';
 import React from 'react';
 import { CommandButton, StatusBadge } from 'renderer/components';
 import type { Keyword } from 'renderer/api';
-import { useFeedback, useIsCurrent, useKeywords } from 'renderer/hooks';
-import { isGuiding, isIdle } from 'renderer/guiderStatus';
+import {
+  useFeedback,
+  useIsCurrent,
+  useKeywords,
+  useStore,
+} from 'renderer/hooks';
+import { isGuiding, isIdle, type Limits } from 'renderer/guiderStatus';
 import { getNumber } from 'renderer/keywords';
 import { getExposeCommand, getGuideCommand, STOP_COMMAND } from './commands';
 import {
@@ -71,10 +76,12 @@ export default function GuideBar() {
     color: isCurrent(keyword) ? badge.color : undefined,
   });
 
-  // Kept if the window is reloaded.
-  const [exposureTime, setExposureTime] = React.useState(
-    () => sessionStorage.getItem(EXPOSURE_TIME_KEY) ?? '15'
+  const [defaultTime] = useStore<number>('guider.exposureTime');
+  // What the user typed, instead of the default. Kept if the window is reloaded.
+  const [typedTime, setTypedTime] = React.useState(() =>
+    sessionStorage.getItem(EXPOSURE_TIME_KEY)
   );
+  const exposureTime = typedTime ?? `${defaultTime}`;
   const isValid = (parseNumber(exposureTime) ?? 0) > 0;
 
   // Until the guider reports that it has started, or the command fails.
@@ -83,10 +90,12 @@ export default function GuideBar() {
   const isStarting = startedAt === statusId;
 
   const guiding = isGuiding(status);
+  const [limits] = useStore<{ rms: Limits; fwhm: Limits }>('guider.limits');
   const { solved, rms, fwhm } = describeFit(
     acquisitionValid,
     guideRms,
-    astrometryFit
+    astrometryFit,
+    limits
   );
   const numSolved = getNumber(astrometryFit, 1);
   const fieldOffset = getFieldOffset(offset);
@@ -177,7 +186,7 @@ export default function GuideBar() {
           label='Exposure time'
           value={exposureTime}
           onChange={(event) => {
-            setExposureTime(event.target.value);
+            setTypedTime(event.target.value);
             sessionStorage.setItem(EXPOSURE_TIME_KEY, event.target.value);
           }}
           error={!isValid}

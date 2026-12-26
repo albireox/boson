@@ -38,13 +38,20 @@
 - The _BOSS_ window has two columns if it is wide enough.
 - The chat is now a tab of the main window, and can be moved to its own window. The number of unread messages is shown in the tab and in the icon of the application, and the notifications work even if the chat has not been opened.
 - A discreet sound for the new chat messages, unless the chat is visible in the window that has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat.
-- Options in the _Interface_ preferences to show RA in hours or degrees, and the coordinates and offsets of the telescope as sexagesimal or decimal, in the telescope status and slew windows. By default RA is now in sexagesimal degrees, instead of hours.
+- Options in the _Telescope_ preferences to show RA in hours or degrees, and the coordinates and offsets of the telescope as sexagesimal or decimal, in the telescope status and slew windows. By default RA is now in sexagesimal degrees, instead of hours.
 - _Configuration_, a window with the configuration loaded in `jaeger`: its design and field, the number of fibres of each type, the cartons, and the target of each fibre, in a diagram or a table. It needs `jaeger` 2.1.0 or later, and is not in the menu with other versions.
 - The log windows can have several tabs, each one with its own actors, reply codes, and search. They can be renamed, are marked if there are new errors while they are hidden, and are restored when the window opens again.
 - Buttons in the _MCP_ window to steal the semaphore of the axes, after asking for confirmation, and to give it back to the TCC.
 - The focus of the secondary mirror can be changed in the _Mirror status_ window, as in the secondary focus window of STUI: set a new value, or increase or decrease it by 10, 25, 50, or 100 μm.
 - _Guide monitor_, a window with plots of the guide RMS during the night, with the median in each configuration, the offsets measured and applied, the scale, and the fit RMS of each camera. The limits of the RMS can also be shown.
 - _Keywords_, a window with the last values of all the keywords received from the actors, which can be sorted, searched, and copied. It is based on the keyword viewer of the first versions.
+- New options in the preferences, which are now grouped in _General_ and _Windows_:
+  - _Guider_: the default exposure time, and the limits of the guide RMS and the FWHM from which they are in yellow or red.
+  - _HAL_: the default BOSS exposure time, APOGEE reads, and preload time of the auto pilot.
+  - _Instruments_: whether the robots are animated in the _FPS_ window, and the time range of the _BOSS monitor_ window.
+  - _Telescope_, which also has the format of the coordinates: the default increment of the secondary focus, and whether to ask before changing it while exposing or guiding.
+  - _Notifications_, which replaces _Sounds_: the volume of the sounds, and the notifications of the chat.
+  - _Advanced_: whether to look for updates every hour.
 - If the connection with a tunnel fails, `boson` tries the tunnel to the other observatory, which usually has the same port, and uses it if it works. It can be disabled in the _Connection_ preferences.
 
 ### ✨ Improved

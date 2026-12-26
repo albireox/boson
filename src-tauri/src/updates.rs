@@ -16,8 +16,11 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
 
+use crate::store::Store;
 use crate::{UPDATE_STATUS_EVENT, commands};
 
+/// Whether boson looks for updates by itself.
+const AUTOMATIC_KEY: &str = "updates.automatic";
 const CHECK_INTERVAL: Duration = Duration::from_secs(3600);
 /// Maximum time to find out if there is an update, but not to download it.
 const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
@@ -74,7 +77,10 @@ pub fn start(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         loop {
-            check(&app, false).await;
+            let is_automatic = app.state::<Store>().get_as(AUTOMATIC_KEY);
+            if is_automatic.unwrap_or(true) {
+                check(&app, false).await;
+            }
             tokio::time::sleep(CHECK_INTERVAL).await;
         }
     });

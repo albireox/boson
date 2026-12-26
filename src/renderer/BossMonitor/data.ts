@@ -14,9 +14,6 @@ export interface Sample {
   value: number | null;
 }
 
-/** How much time is plotted, in milliseconds. */
-export const TIME_RANGE = 1800 * 1000;
-
 /**
  * Adds samples, ignoring those that we already have, and removes those that are too old
  * to be plotted. It keeps the last one before `start`, which is still the value then.
@@ -38,10 +35,13 @@ export function addSamples(
   return first > 0 ? all.slice(first) : all;
 }
 
-/** The times at which the values are plotted: two in each interval, and the end. */
-export function getTimes(end: number, intervals: number) {
-  const start = end - TIME_RANGE;
-  const width = TIME_RANGE / intervals;
+/**
+ * The times at which the values are plotted, from `duration` milliseconds before the end:
+ * two in each interval, and the end.
+ */
+export function getTimes(end: number, duration: number, intervals: number) {
+  const start = end - duration;
+  const width = duration / intervals;
   const times = Array.from({ length: intervals }, (_, index) => [
     start + (index + 0.25) * width,
     start + (index + 0.75) * width,
@@ -57,11 +57,12 @@ export function getTimes(end: number, intervals: number) {
 export function resample(
   samples: readonly Sample[],
   end: number,
+  duration: number,
   intervals: number,
   from = 0
 ): (number | null)[] {
-  const start = end - TIME_RANGE;
-  const width = TIME_RANGE / intervals;
+  const start = end - duration;
+  const width = duration / intervals;
   const values: (number | null)[] = [];
 
   let next = 0;

@@ -24,7 +24,9 @@ export default function useAnimation(
   keywords: Keywords,
   currentKeywords: Keywords,
   /** When the last positions were known. */
-  positionsDate: number | undefined
+  positionsDate: number | undefined,
+  /** Without animation the robots only flash while they move. */
+  isEnabled: boolean
 ): Animation | null {
   const file = keywords['jaeger.trajectory_file'];
   const motion = getMotion({
@@ -43,7 +45,7 @@ export default function useAnimation(
 
   const id = file?.id;
   const path = getString(file);
-  const isRunning = motion !== undefined && end === undefined;
+  const isRunning = isEnabled && motion !== undefined && end === undefined;
   React.useEffect(() => {
     if (!isRunning || id === undefined || !path) return undefined;
     let isCurrent = true;
@@ -67,9 +69,9 @@ export default function useAnimation(
 
   return React.useMemo(
     () =>
-      paths && start !== undefined && !isLate && !isUpdated
+      isEnabled && paths && start !== undefined && !isLate && !isUpdated
         ? { paths, start, end }
         : null,
-    [paths, start, end, isLate, isUpdated]
+    [isEnabled, paths, start, end, isLate, isUpdated]
   );
 }

@@ -17,6 +17,7 @@ import {
   useKeywordListener,
   useKeywords,
   useObservatory,
+  useStore,
 } from 'renderer/hooks';
 import { getStrings } from 'renderer/keywords';
 import { getExposeCommand } from './commands';
@@ -42,10 +43,11 @@ function useActorStages() {
 }
 
 export default function Expose({ locked }: { locked: boolean }) {
-  const [apogeeReads, setApogeeReads] = React.useState(
-    EXPOSE_DEFAULTS.apogeeReads
-  );
-  const [bossTime, setBossTime] = React.useState(EXPOSE_DEFAULTS.bossExptime);
+  const [defaultReads] = useStore<number>('hal.apogeeReads');
+  const [defaultTime] = useStore<number>('hal.bossExposureTime');
+  // What the user typed, instead of the values in the preferences.
+  const [typedReads, setTypedReads] = React.useState<string | null>(null);
+  const [typedTime, setTypedTime] = React.useState<string | null>(null);
   const [count, setCount] = React.useState(EXPOSE_DEFAULTS.count);
   const [pairs, setPairs] = React.useState(EXPOSE_DEFAULTS.pairs);
 
@@ -65,7 +67,14 @@ export default function Expose({ locked }: { locked: boolean }) {
   const runningMacros = useKeyword('hal.running_macros');
 
   const { stages } = selection;
-  const options = { stages, bossTime, apogeeReads, count, pairs };
+  const options = {
+    stages,
+    // Also if the fields are empty.
+    bossTime: typedTime?.trim() || `${defaultTime}`,
+    apogeeReads: typedReads?.trim() || `${defaultReads}`,
+    count,
+    pairs,
+  };
   const estimate = estimateExposure(options, observatory);
 
   const modifyCount = async (newCount: string) => {
@@ -133,8 +142,8 @@ export default function Expose({ locked }: { locked: boolean }) {
             <Field
               label='BOSS exposure time'
               unit='s'
-              value={bossTime}
-              onChange={setBossTime}
+              value={typedTime ?? `${defaultTime}`}
+              onChange={setTypedTime}
               disabled={isRunning}
               width={186}
             />
@@ -143,8 +152,8 @@ export default function Expose({ locked }: { locked: boolean }) {
             <Field
               label='Reads'
               type='number'
-              value={apogeeReads}
-              onChange={setApogeeReads}
+              value={typedReads ?? `${defaultReads}`}
+              onChange={setTypedReads}
               disabled={isRunning}
               width={114}
             />

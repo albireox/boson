@@ -24,6 +24,7 @@ import {
   useNow,
   useObservatory,
   useServerChanges,
+  useStore,
   useWindowSize,
 } from 'renderer/hooks';
 import Details, { type FpsData } from './Details';
@@ -101,10 +102,12 @@ function useFpsData(layout: Layout): FpsData {
       }),
     [statuses, count, locked, lockedBy, manually, permanently, movements]
   );
+  const [isAnimated] = useStore<boolean>('fps.animate');
   const animation = useAnimation(
     keywords,
     currentKeywords,
-    getLastDate(lastPositioners)
+    getLastDate(lastPositioners),
+    isAnimated
   );
   const paths = animation?.paths;
   const positioners = React.useMemo(

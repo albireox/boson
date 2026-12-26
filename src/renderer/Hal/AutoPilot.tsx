@@ -25,6 +25,7 @@ import {
   useKeywordListener,
   useKeywords,
   useStageStatus,
+  useStore,
 } from 'renderer/hooks';
 import { getString } from 'renderer/keywords';
 import {
@@ -81,7 +82,10 @@ function useAutoPilotMessage(
 
 export default function AutoPilot({ macro }: { macro: string }) {
   const [count, setCount] = React.useState('1');
-  const [preload, setPreload] = React.useState('300');
+  const [defaultPreload] = useStore<number>('hal.autoPilotPreload');
+  // What the user typed, instead of the value in the preferences.
+  const [typedPreload, setTypedPreload] = React.useState<string | null>(null);
+  const preload = typedPreload ?? `${defaultPreload}`;
   const [hartmann, setHartmann] = React.useState(false);
   const [asksStop, setAsksStop] = React.useState(false);
 
@@ -140,7 +144,7 @@ export default function AutoPilot({ macro }: { macro: string }) {
               label='Preload'
               unit='s'
               value={preload}
-              onChange={setPreload}
+              onChange={setTypedPreload}
               width={122}
             />
           )}

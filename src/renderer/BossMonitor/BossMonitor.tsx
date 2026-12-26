@@ -16,9 +16,9 @@ import {
   Value,
   WindowTitle,
 } from 'renderer/components';
-import { useIsCurrent, useKeywords, useNow } from 'renderer/hooks';
+import { useIsCurrent, useKeywords, useNow, useStore } from 'renderer/hooks';
 import { getNumber } from 'renderer/keywords';
-import { getRange, getTimes, resample, TIME_RANGE } from './data';
+import { getRange, getTimes, resample } from './data';
 import useSamples from './useSamples';
 
 /** Enough for each to be a couple of pixels wide. */
@@ -54,6 +54,8 @@ interface ChartProps {
   unit: string;
   decimals: number;
   times: Date[];
+  /** How much time is plotted, in milliseconds. */
+  duration: number;
   /** Until when the lines have been cleared. */
   clearedAt: number;
   range: readonly [number, number];
@@ -63,7 +65,8 @@ interface ChartProps {
 }
 
 function Chart(props: ChartProps) {
-  const { title, unit, decimals, times, clearedAt, series, grow } = props;
+  const { title, unit, decimals, times, duration, clearedAt, series, grow } =
+    props;
   const format = (value: number | null | undefined) =>
     value == null ? '?' : value.toFixed(decimals);
 
@@ -136,7 +139,7 @@ function Chart(props: ChartProps) {
             {
               data: times,
               scaleType: 'time',
-              min: times.at(-1)!.getTime() - TIME_RANGE,
+              min: times.at(-1)!.getTime() - duration,
               max: times.at(-1),
               valueFormatter: formatTime,
             },
@@ -172,7 +175,7 @@ function Chart(props: ChartProps) {
   );
 }
 
-/** The temperatures and pressure of the BOSS cameras in the last half an hour. */
+/** The temperatures and pressure of the BOSS cameras over time. */
 function BossMonitorView() {
   const keywords = useKeywords([
     'boss.SP1R0CCDTempRead',
@@ -182,20 +185,24 @@ function BossMonitorView() {
     'boss.SP1SecondaryDewarPress',
   ]);
   const isCurrent = useIsCurrent();
-  const red = useSamples('boss.SP1R0CCDTempRead');
-  const blue = useSamples('boss.SP1B2CCDTempRead');
-  const pressure = useSamples('boss.SP1SecondaryDewarPress');
+  const [minutes] = useStore<number>('bossMonitor.minutes');
+  const duration = minutes * 60_000;
+  const red = useSamples('boss.SP1R0CCDTempRead', duration);
+  const blue = useSamples('boss.SP1B2CCDTempRead', duration);
+  const pressure = useSamples('boss.SP1SecondaryDewarPress', duration);
   const [clearedAt, setClearedAt] = React.useState(0);
   const end = useNow(1000);
   const { palette } = useTheme();
 
-  const times = getTimes(end, INTERVALS).map((time) => new Date(time));
+  const times = getTimes(end, duration, INTERVALS).map(
+    (time) => new Date(time)
+  );
   const getSeries = (
     name: keyof typeof keywords,
     samples: typeof red
   ): Pick<Series, 'id' | 'data' | 'value' | 'current'> => ({
     id: name.replace('boss.', ''),
-    data: resample(samples, end, INTERVALS, clearedAt),
+    data: resample(samples, end, duration, INTERVALS, clearedAt),
     value: getNumber(keywords[name]),
     current: isCurrent(keywords[name]),
   });
@@ -234,6 +241,7 @@ function BossMonitorView() {
           decimals={1}
           grow={3}
           times={times}
+          duration={duration}
           clearedAt={clearedAt}
           range={TEMPERATURE_RANGE}
           step={10}
@@ -264,6 +272,7 @@ function BossMonitorView() {
           decimals={0}
           grow={2}
           times={times}
+          duration={duration}
           clearedAt={clearedAt}
           range={PRESSURE_RANGE}
           step={2}

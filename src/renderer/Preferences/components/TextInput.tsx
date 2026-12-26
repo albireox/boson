@@ -5,7 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { TextField } from '@mui/material';
+import { InputAdornment, TextField } from '@mui/material';
 import React from 'react';
 import { useStore } from 'renderer/hooks';
 import { parsePort } from './port';
@@ -34,15 +34,23 @@ export default function TextInput(props: TextInputProps) {
 }
 
 /** Like `TextInput`, for a port. Only saves the value if it is valid. */
-export function PortInput({ label, param }: TextInputProps) {
+interface NumberInputProps extends TextInputProps {
+  /** Returns `null` if what the user is typing is not valid, and then it is not saved. */
+  parse: (text: string) => number | null;
+  /** At the right of the number. */
+  unit?: string;
+}
+
+export function NumberInput(props: NumberInputProps) {
+  const { label, ariaLabel, param, parse, unit } = props;
   const [value, setValue] = useStore<number>(param);
   // What the user is typing.
   const [text, setText] = React.useState<string | null>(null);
 
   const handleChange = (newText: string) => {
     setText(newText);
-    const port = parsePort(newText);
-    if (port !== null) setValue(port);
+    const number = parse(newText);
+    if (number !== null) setValue(number);
   };
 
   return (
@@ -52,7 +60,21 @@ export function PortInput({ label, param }: TextInputProps) {
       value={text ?? value.toString()}
       onChange={(event) => handleChange(event.target.value)}
       onBlur={() => setText(null)}
-      error={text !== null && parsePort(text) === null}
+      error={text !== null && parse(text) === null}
+      slotProps={{
+        htmlInput: { 'aria-label': ariaLabel },
+        input: unit
+          ? {
+              endAdornment: (
+                <InputAdornment position='end'>{unit}</InputAdornment>
+              ),
+            }
+          : {},
+      }}
     />
   );
+}
+
+export function PortInput(props: TextInputProps) {
+  return <NumberInput {...props} parse={parsePort} />;
 }

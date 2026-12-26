@@ -1,7 +1,7 @@
 /*
  *  @Author: José Sánchez-Gallego (gallegoj@uw.edu)
  *  @Date: 2022-12-09
- *  @Filename: LogWindowPane.tsx
+ *  @Filename: LogPane.tsx
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
@@ -10,9 +10,9 @@ import MenuOption from 'renderer/Preferences/components/MenuOption';
 import Pane from 'renderer/Preferences/components/Pane';
 import { Section, SettingList } from 'renderer/Preferences/components/Section';
 
-export default function LogWindowPane() {
+export default function LogPane() {
   return (
-    <Pane title='Log window'>
+    <Pane title='Log'>
       <Section title='Messages'>
         <SettingList>
           <MenuOption

@@ -12,7 +12,6 @@ import { isValidNumber } from 'renderer/Collimate/commands';
 
 /** In microns. */
 export const INCREMENTS = [10, 25, 50, 100];
-export const DEFAULT_INCREMENT = 50;
 
 /** Replaces the focus offset, in microns. `undefined` if it is not a number. */
 export function getSetFocusCommand(text: string) {

@@ -9,8 +9,8 @@ import type { Keyword } from 'renderer/api';
 import type { StatusColor } from 'renderer/components';
 import {
   getGuiderBits,
-  GUIDE_RMS_LIMITS,
   GuiderStatus,
+  type Limits,
 } from 'renderer/guiderStatus';
 import {
   getBoolean,
@@ -55,7 +55,9 @@ function round(value: number) {
 export function describeFit(
   acquisitionValid: Keyword | undefined,
   guideRms: Keyword | undefined,
-  astrometryFit: Keyword | undefined
+  astrometryFit: Keyword | undefined,
+  /** `guider.limits` in the configuration. */
+  limits: { rms: Limits; fwhm: Limits }
 ) {
   const solved = getBoolean(acquisitionValid) ?? false;
   // If it did not acquire the other values may not be recent.
@@ -64,14 +66,14 @@ export function describeFit(
   const describe = (
     name: string,
     value: number | undefined,
-    [good, bad]: [number, number]
+    { warning, error }: Limits
   ): Badge | null => {
     if (value === undefined) return null;
     if (value < 0) return { text: `${name} ?` };
 
     let color: StatusColor = 'error';
-    if (value < good) color = 'success';
-    else if (value <= bad) color = 'warning';
+    if (value < warning) color = 'success';
+    else if (value <= error) color = 'warning';
     return {
       text: `${name} ${round(value)}″`,
       color: hasColors ? color : undefined,
@@ -80,8 +82,8 @@ export function describeFit(
 
   return {
     solved,
-    rms: describe('RMS', getNumber(guideRms, 3), GUIDE_RMS_LIMITS),
-    fwhm: describe('FWHM', getNumber(astrometryFit, 4), [1.5, 2.5]),
+    rms: describe('RMS', getNumber(guideRms, 3), limits.rms),
+    fwhm: describe('FWHM', getNumber(astrometryFit, 4), limits.fwhm),
   };
 }
 
