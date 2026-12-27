@@ -37,9 +37,29 @@ export function getExposeCommand(
   { flavour, time }: Exposure,
   version: string | undefined
 ) {
+  return getCommand(FLAVOUR_NAMES[flavour], time, version);
+}
+
+/** The form does not have darks, which are only part of the calibrations. */
+export function getDarkCommand(time: number, version: string | undefined) {
+  return getCommand('dark', time, version);
+}
+
+function getCommand(
+  name: string,
+  time: number | undefined,
+  version: string | undefined
+) {
   const option = isPosix(version) ? '--itime ' : 'itime=';
   const seconds = time === undefined ? '' : ` ${option}${time}`;
-  return `boss exposure ${FLAVOUR_NAMES[flavour]}${seconds}`;
+  return `boss exposure ${name}${seconds}`;
+}
+
+/** Sends a command to the controller of the cameras. The actor replies with its output. */
+export function getRawCommand(raw: string, version: string | undefined) {
+  return isPosix(version)
+    ? `boss sp1cam --raw "${raw}"`
+    : `boss sp1cam raw=${raw}`;
 }
 
 function getClearCommand(version: string | undefined) {

@@ -10,8 +10,10 @@ import type { Keyword } from 'renderer/api';
 import {
   canAbort,
   getAbortCommands,
+  getDarkCommand,
   getExposeCommand,
   getExposeProblem,
+  getRawCommand,
 } from './bossIcc';
 
 const OLD = [undefined, '', 'unknown', '6.0.4', '6.0.5a1'];
@@ -92,5 +94,19 @@ describe('exposures at APO', () => {
       expect(canAbort(state(name)), name).toBe(false);
     }
     expect(canAbort(undefined)).toBe(false);
+  });
+});
+
+describe('other commands at APO', () => {
+  it('depend on the version', () => {
+    // See `docs/legacy.md`, in bossICC.
+    expect(getDarkCommand(20, '6.0.4')).toBe('boss exposure dark itime=20');
+    expect(getDarkCommand(20, '7.0.0')).toBe('boss exposure dark --itime 20');
+    expect(getRawCommand('1 tcheck 2 tcheck', undefined)).toBe(
+      'boss sp1cam raw=1 tcheck 2 tcheck'
+    );
+    expect(getRawCommand('1 tcheck 2 tcheck', '7.0.0')).toBe(
+      'boss sp1cam --raw "1 tcheck 2 tcheck"'
+    );
   });
 });

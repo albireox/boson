@@ -225,6 +225,19 @@
       "minHeight": 400,
       "maxWidth": 1200
     },
+    "axis_error": {
+      "width": 720,
+      "height": 560,
+      "minWidth": 480,
+      "minHeight": 360
+    },
+    "telescope_controls": {
+      "width": 840,
+      "height": 460,
+      "minWidth": 840,
+      "minHeight": 300,
+      "maxWidth": 900
+    },
     "function_log": {
       "width": 820,
       "height": 600,
@@ -236,6 +249,27 @@
       "height": 640,
       "minWidth": 480,
       "minHeight": 480
+    },
+    "apogee_dark": {
+      "width": 560,
+      "height": 600,
+      "minWidth": 480,
+      "minHeight": 300,
+      "maxWidth": 700
+    },
+    "boss_calibrations": {
+      "width": 600,
+      "height": 760,
+      "minWidth": 520,
+      "minHeight": 300,
+      "maxWidth": 760
+    },
+    "startup_status": {
+      "width": 600,
+      "height": 850,
+      "minWidth": 540,
+      "minHeight": 300,
+      "maxWidth": 760
     },
     "test_actors": {
       "width": 480,

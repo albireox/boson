@@ -28,7 +28,7 @@ export interface LoopState {
   /** The line that is running. */
   line: number | null;
   /** How the last loop ended. */
-  outcome: { text: string; succeeded: boolean } | null;
+  outcome: { text: string; succeeded: boolean; reason?: string } | null;
   /** Oldest first. */
   entries: readonly LoopEntry[];
 }
@@ -105,7 +105,7 @@ export default class LoopRunner {
 
         const reason = this.stopReason || problem;
         if (reason) {
-          this.finish(`Stopped in cycle ${cycle}: ${reason}`, false);
+          this.finish(`Stopped in cycle ${cycle}: ${reason}`, false, reason);
           return;
         }
       }
@@ -134,7 +134,8 @@ export default class LoopRunner {
       this.update({ entries });
       this.finish(
         `Stopped in cycle ${this.state.cycle}: ${this.stopReason}`,
-        false
+        false,
+        this.stopReason
       );
     } else if (this.state.state === 'running') {
       this.stopReason = reason;
@@ -150,9 +151,10 @@ export default class LoopRunner {
     });
   }
 
-  private finish(text: string, succeeded: boolean) {
+  private finish(text: string, succeeded: boolean, reason?: string) {
     this.generation += 1;
-    this.update({ state: 'idle', line: null, outcome: { text, succeeded } });
+    const outcome = { text, succeeded, reason };
+    this.update({ state: 'idle', line: null, outcome });
   }
 
   /** Returns why the loop has to stop, if it does. */

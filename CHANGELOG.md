@@ -49,6 +49,12 @@
 - The expose macro in the _HAL_ window has options to choose the instruments, and to set the BOSS exposure time and the APOGEE reads or let HAL decide them. The times can also be changed while the macro is running. The command is in the tooltip of the _Run_ button.
 - _Guide monitor_, a window with plots of the guide RMS during the night, with the median in each configuration, the offsets measured and applied, the scale, and the fit RMS of each camera. The limits of the RMS can also be shown.
 - _Keywords_, a window with the last values of all the keywords received from the actors, which can be sorted, searched, and copied. It is based on the keyword viewer of the first versions.
+- The scripts of STUI for the start of the night, in the _Startup_ submenu of _Scripts_, with _Get versions_ and _Test actors_:
+  - _APOGEE short dark_, to take a short dark and check the instrument.
+  - _BOSS calibrations_, to take biases, darks, Hartmanns, arcs, and flats at APO. Unlike in STUI, the lamps warm up before the Hartmanns.
+  - _Status_, a summary of the telescope, the instruments, the weather, and the FPS at APO.
+- _Telescope controls_, a window to initialise the axes and move the telescope to fixed positions at APO, ported from STUI.
+- _Axis error_, a window with plots of the offsets in RA and declination measured by the guider, ported from STUI.
 - New options in the preferences, which are now grouped in _General_ and _Windows_:
   - _Guider_: the default exposure time, and the limits of the guide RMS and the FWHM from which they are in yellow or red.
   - _HAL_: the default BOSS exposure time, APOGEE reads, and preload time of the auto pilot.

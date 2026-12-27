@@ -29,6 +29,7 @@ const CLEAR_LOGS: &str = "clear-logs";
 const NEW_LOG: &str = "new-log";
 const MAIN_WINDOW: &str = "main-window";
 const SCRIPTS: &str = "scripts";
+const STARTUP: &str = "startup";
 const RELOAD: &str = "reload";
 #[cfg(debug_assertions)]
 const DEV_TOOLS: &str = "dev-tools";
@@ -63,6 +64,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("HAL", "CmdOrCtrl+Shift+H"),
     ("keywords", "CmdOrCtrl+Shift+K"),
     ("snapshots", "CmdOrCtrl+Shift+S"),
+    ("axis_error", "CmdOrCtrl+Shift+X"),
     ("fiducials", "CmdOrCtrl+Alt+F"),
     ("interlocks", "CmdOrCtrl+Shift+I"),
     ("lamps", "CmdOrCtrl+Shift+L"),
@@ -70,6 +72,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("mirrorstatus", "CmdOrCtrl+Shift+R"),
     ("slew", "CmdOrCtrl+Shift+O"),
     ("status", "CmdOrCtrl+Shift+T"),
+    ("telescope_controls", "CmdOrCtrl+Shift+N"),
     ("apogee", "CmdOrCtrl+Alt+A"),
     ("boss", "CmdOrCtrl+Shift+B"),
     ("bossmonitor", "CmdOrCtrl+Alt+B"),
@@ -167,6 +170,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .build()?;
 
     let tcc = SubmenuBuilder::new(app, "TCC")
+        .item(&item("axis_error", "Axis error")?)
         .item(&item("fiducials", "Fiducials")?)
         .item(&item("interlocks", "Interlocks")?)
         .item(&item("lamps", "Lamps")?)
@@ -174,6 +178,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .item(&item("mirrorstatus", "Mirror status")?)
         .item(&item("slew", "Slews and offsets")?)
         .item(&item("status", "Status")?)
+        .item(&item("telescope_controls", "Telescope controls")?)
         .build()?;
 
     let instruments = SubmenuBuilder::new(app, "Instruments")
@@ -182,15 +187,24 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .item(&item("bossmonitor", "BOSS monitor")?)
         .build()?;
 
-    let scripts = SubmenuBuilder::with_id(app, SCRIPTS, "Scripts")
+    // The scripts of STUI are in submenus with the same names. As for the external ones,
+    // the submenus go first.
+    let startup = SubmenuBuilder::with_id(app, STARTUP, "Startup")
+        .text("apogee_dark", "APOGEE short dark")
+        .text("boss_calibrations", "BOSS calibrations")
         .text("versions", "Get versions")
-        .text("function_log", "Log function")
-        .text("loop_commands", "Loop commands")
+        .text("startup_status", "Status")
         .text("test_actors", "Test actors")
         .build()?;
 
+    let scripts = SubmenuBuilder::with_id(app, SCRIPTS, "Scripts")
+        .item(&startup)
+        .text("function_log", "Log function")
+        .text("loop_commands", "Loop commands")
+        .build()?;
+
     let mut window_items = Vec::new();
-    for submenu in [&tools, &tcc, &instruments, &scripts] {
+    for submenu in [&tools, &tcc, &instruments, &scripts, &startup] {
         window_items.push((submenu.clone(), submenu.items()?));
     }
     app.manage(WindowItems(window_items));
@@ -255,19 +269,34 @@ pub fn set_up_bar(window: &WebviewWindow) -> tauri::Result<()> {
     })
 }
 
-/// Adds the external scripts to their menu, after those included in boson. As in STUI, the
-/// submenus go after the scripts that are not in one.
+/// Adds the external scripts to their menu, after those included in boson. They are
+/// already sorted by name, and the submenus go before the scripts that are not in one.
 pub fn add_scripts(app: &AppHandle, scripts: Vec<MenuEntry>) -> tauri::Result<()> {
     let menu = app.menu().and_then(|menu| menu.get(SCRIPTS));
     let Some(menu) = menu.as_ref().and_then(|menu| menu.as_submenu()) else {
         return Ok(());
     };
-    if !scripts.is_empty() {
-        menu.append(&PredefinedMenuItem::separator(app)?)?;
+    let (others, mut groups) = scripts::group(scripts);
+
+    // Those in a group with the name of a submenu of boson are added to it.
+    for item in menu.items()? {
+        let Some(submenu) = item.as_submenu() else {
+            continue;
+        };
+        let name = submenu.text()?;
+        let position = groups
+            .iter()
+            .position(|(group, _)| is_same_group(group, &name));
+        if let Some(position) = position {
+            submenu.append(&PredefinedMenuItem::separator(app)?)?;
+            for entry in groups.remove(position).1 {
+                submenu.append(&MenuItemBuilder::with_id(entry.label, entry.name).build(app)?)?;
+            }
+        }
     }
-    let (others, groups) = scripts::group(scripts);
-    for MenuEntry { label, name, .. } in others {
-        menu.append(&MenuItemBuilder::with_id(label, name).build(app)?)?;
+
+    if !others.is_empty() || !groups.is_empty() {
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
     }
     for (group, entries) in groups {
         let submenu = entries
@@ -279,7 +308,15 @@ pub fn add_scripts(app: &AppHandle, scripts: Vec<MenuEntry>) -> tauri::Result<()
             .build()?;
         menu.append(&submenu)?;
     }
+    for MenuEntry { label, name, .. } in others {
+        menu.append(&MenuItemBuilder::with_id(label, name).build(app)?)?;
+    }
     Ok(())
+}
+
+/// The case of the names does not matter, as in `scripts::group`.
+fn is_same_group(group: &str, submenu: &str) -> bool {
+    group.to_lowercase() == submenu.to_lowercase()
 }
 
 /// Updates the items that depend on the configuration.
@@ -468,10 +505,13 @@ mod tests {
         let others = [
             windows::MAIN,
             "signals",
-            "versions",
+            "apogee_dark",
+            "boss_calibrations",
             "function_log",
             "loop_commands",
+            "startup_status",
             "test_actors",
+            "versions",
         ];
         for name in windows::names() {
             assert_eq!(
@@ -492,7 +532,17 @@ mod tests {
     }
 
     #[test]
+    fn the_case_of_the_groups_does_not_matter() {
+        assert!(is_same_group("startup", "Startup"));
+        assert!(!is_same_group("Start", "Startup"));
+    }
+
+    #[test]
     fn windows_depend_on_the_observatory() {
+        // The submenu does not have the name of a window, so it is always shown.
+        assert!(!windows::exists(STARTUP));
+        assert!(is_available(STARTUP, "LCO"));
+        assert!(!is_available("telescope_controls", "LCO"));
         assert!(is_available("mcp", "APO"));
         assert!(is_available("mcp", "apo"));
         assert!(!is_available("mcp", "LCO"));

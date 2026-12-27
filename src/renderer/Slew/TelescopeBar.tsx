@@ -60,12 +60,15 @@ function Item({ label, value, unit = '', current }: ItemProps) {
 interface TelescopeBarProps {
   keywords: Record<string, Keyword | undefined>;
   observatory: string;
+  /** Called before stopping the telescope. */
+  onStop?: () => void;
 }
 
 /** Where the telescope is, and a button to stop it. Always visible. */
 export default function TelescopeBar({
   keywords,
   observatory,
+  onStop,
 }: TelescopeBarProps) {
   const isCurrent = useIsCurrent();
   const { send } = useFeedback();
@@ -146,7 +149,10 @@ export default function TelescopeBar({
           color='error'
           startIcon={<Square size={14} />}
           sx={{ flexShrink: 0 }}
-          onClick={() => void send(STOP_COMMAND, { showFailure: true })}
+          onClick={() => {
+            onStop?.();
+            void send(STOP_COMMAND, { showFailure: true });
+          }}
         >
           Stop
         </Button>

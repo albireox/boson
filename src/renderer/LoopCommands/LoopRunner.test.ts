@@ -77,6 +77,7 @@ describe('LoopRunner', () => {
     expect(runner.getState().outcome).toEqual({
       text: 'Stopped in cycle 1: tcc status failed',
       succeeded: false,
+      reason: 'tcc status failed',
     });
     expect(runner.getState().entries[0].state).toBe('failed');
   });
