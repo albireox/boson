@@ -56,10 +56,24 @@ describe('getStatus', () => {
     expect(getRow('Wind', { 'apo.winds25m': [-999] })?.text).toBe('?');
   });
 
+  it('uses the wind at the site if it is not known at the telescope', () => {
+    const site = { 'apo.winds': [32], 'apo.windd': [90] };
+    const unknown = { 'apo.winds25m': [-999], 'apo.windd25m': [-999] };
+    expect(getRow('Wind', { ...site, ...unknown })).toMatchObject({
+      text: '32 mph',
+      severity: 'warning',
+    });
+    expect(getRow('Wind direction', { ...site, ...unknown })?.text).toBe('90°');
+
+    const known = { 'apo.winds25m': [10], 'apo.windd25m': [180] };
+    expect(getRow('Wind', { ...site, ...known })?.text).toBe('10 mph');
+    expect(getRow('Wind direction', { ...site, ...known })?.text).toBe('180°');
+  });
+
   it.each<[string, Name, number, string]>([
-    ['Humidity', 'apo.humidPT', 75, 'normal'],
-    ['Humidity', 'apo.humidPT', 80, 'warning'],
-    ['Humidity', 'apo.humidPT', 86, 'error'],
+    ['Humidity', 'apo.humidity', 75, 'normal'],
+    ['Humidity', 'apo.humidity', 80, 'warning'],
+    ['Humidity', 'apo.humidity', 86, 'error'],
     ['Wind', 'apo.winds25m', 20, 'normal'],
     ['Wind', 'apo.winds25m', 31, 'warning'],
     ['Wind', 'apo.winds25m', 36, 'error'],
@@ -88,8 +102,8 @@ describe('getStatus', () => {
   it('compares the temperature with the dew point', () => {
     const getDifference = (dewPoint: number) =>
       getRow('Difference', {
-        'apo.airTempPT': [10],
-        'apo.dpTempPT': [dewPoint],
+        'apo.airtemp': [10],
+        'apo.dewpoint': [dewPoint],
       });
     expect(getDifference(4)).toMatchObject({
       text: '6.0 °C',
@@ -131,7 +145,7 @@ describe('getStatus', () => {
 describe('formatStatus', () => {
   it('writes the values as text', () => {
     const text = formatStatus(
-      get({ 'apo.humidPT': [90] }),
+      get({ 'apo.humidity': [90] }),
       new Date('2026-12-26T01:02:03Z')
     );
     expect(text).toMatch(/^Status, 2026-12-26 01:02:03 UTC\n\nTelescope\n/);

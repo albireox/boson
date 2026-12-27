@@ -36,6 +36,7 @@
     "telescope_controls",
     "test_actors",
     "versions",
+    "weather",
     "log*"
   ],
   "permissions": [

@@ -31,7 +31,7 @@ use crate::store::Store;
 pub const MAIN: &str = "main";
 /// All the windows, except those of the log and the scripts. Used in the configuration, so
 /// do not change the existing ones. They also have to be in `capabilities/default.json`.
-const WINDOWS: [&str; 33] = [
+const WINDOWS: [&str; 34] = [
     MAIN,
     "preferences",
     "HAL",
@@ -65,10 +65,11 @@ const WINDOWS: [&str; 33] = [
     "telescope_controls",
     "test_actors",
     "versions",
+    "weather",
 ];
 /// The windows that are only useful at one observatory, which use `ObservatoryWindow` in the
 /// front-end.
-const OBSERVATORY_WINDOWS: [(&str, &str); 11] = [
+const OBSERVATORY_WINDOWS: [(&str, &str); 12] = [
     ("boss_calibrations", "APO"),
     ("bossmonitor", "APO"),
     ("collimate", "APO"),
@@ -80,6 +81,7 @@ const OBSERVATORY_WINDOWS: [(&str, &str); 11] = [
     ("signals", "APO"),
     ("startup_status", "APO"),
     ("telescope_controls", "APO"),
+    ("weather", "APO"),
 ];
 /// The windows that need a version of an actor, with the keyword that has it and the first
 /// version that is valid. The windows also check it, so change it in both places.

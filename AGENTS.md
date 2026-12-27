@@ -60,6 +60,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `CommandSequence/` — The window of a script that sends a list of commands once, with `LoopRunner`, and stops if one fails. Used by `ApogeeDark/` and `BossCalibrations/`. The commands to clean up after a failure are only sent if the user asks for it.
   - `AxisError/` — The offsets measured by the guider in RA and declination. It uses the plots and the exposures of `GuideMonitor/`.
   - `TelescopeControls/` — Moves the telescope to fixed positions at APO. `positions.ts` has them, and when they are blocked. It uses the bar and the warnings of `Slew/`, but always asks for confirmation before moving.
+  - `Weather/` — What `apo` sends at APO. `status.ts` reads it, and also decides whether the enclosure is open in the overview. The limits, and which sensors are used for the overview and the startup status, are in `StartupStatus/status.ts`: the temperature and humidity are those of the site, since the sensors of the telescope are not reliable.
   - `Preferences/` — The preferences. `panes/` has the general ones, and `panes/windows/` those of the windows, grouped by subject.
   - `keywords.ts` — Functions to read the values of the keywords.
   - `version.ts` — Compares the versions of the actors.

@@ -63,7 +63,7 @@
       "width": 820,
       "height": 620,
       "minWidth": 700,
-      "minHeight": 400,
+      "minHeight": 550,
       "maxWidth": 900,
       "maxHeight": 700
     },
@@ -237,6 +237,13 @@
       "minWidth": 840,
       "minHeight": 300,
       "maxWidth": 900
+    },
+    "weather": {
+      "width": 560,
+      "height": 728,
+      "minWidth": 520,
+      "minHeight": 320,
+      "maxWidth": 700
     },
     "function_log": {
       "width": 820,

@@ -15,7 +15,9 @@ use serde_json::Value;
 use super::types::{ActorReply, ReplyCode};
 
 /// Keywords for which all the values are kept, and not only the last one, and how many.
-const WITH_HISTORY: [(&str, usize); 21] = [
+const WITH_HISTORY: [(&str, usize); 22] = [
+    // One for each volume, every minute. Only the last one of each is used.
+    ("apo.diskspace", 20),
     ("boss.SP1B2CCDTempRead", MAX_HISTORY),
     ("boss.SP1R0CCDTempRead", MAX_HISTORY),
     ("boss.SP1SecondaryDewarPress", MAX_HISTORY),

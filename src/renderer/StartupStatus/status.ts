@@ -18,10 +18,12 @@ import { getInstrument } from 'renderer/Mcp/status';
 export const UPDATE_COMMANDS = ['boss status', 'jaeger status'] as const;
 
 export const STATUS_KEYWORDS = [
-  'apo.airTempPT',
-  'apo.dpTempPT',
-  'apo.humidPT',
+  'apo.airtemp',
+  'apo.dewpoint',
+  'apo.humidity',
+  'apo.windd',
   'apo.windd25m',
+  'apo.winds',
   'apo.winds25m',
   'apogee.ln2Level',
   'apogee.vacuum',
@@ -99,6 +101,18 @@ export function readValue(keyword: Keyword | undefined, index = 0) {
     : value;
 }
 
+/**
+ * The keywords with the wind, at the telescope or, if it is not known, at the site. The
+ * current version of `apo` (4.1) never knows the first one.
+ */
+export function getWindNames(
+  keywords: Readonly<Record<string, Keyword | undefined>>
+) {
+  return readValue(keywords['apo.winds25m']) === undefined
+    ? ({ speed: 'apo.winds', direction: 'apo.windd' } as const)
+    : ({ speed: 'apo.winds25m', direction: 'apo.windd25m' } as const);
+}
+
 export function getStatus(
   keywords: Keywords,
   positioners: ReadonlyMap<number, Positioner>
@@ -154,9 +168,10 @@ export function getStatus(
     keywords['mcp.instrumentNum'],
     keywords['mcp.instrumentNumConsistent']
   );
-  const air = readValue(keywords['apo.airTempPT']);
-  const dewPoint = readValue(keywords['apo.dpTempPT']);
-  const direction = readValue(keywords['apo.windd25m']);
+  // From the weather station, since the sensors of the telescope are not reliable.
+  const air = readValue(keywords['apo.airtemp']);
+  const dewPoint = readValue(keywords['apo.dewpoint']);
+  const wind = getWindNames(keywords);
   const disabled = [...positioners.values()]
     .filter(({ state }) => state === 'disabled')
     .map(({ id }) => id)
@@ -243,36 +258,41 @@ export function getStatus(
       rows: [
         getRow(
           'Humidity',
-          readValue(keywords['apo.humidPT']),
-          ['apo.humidPT'],
+          readValue(keywords['apo.humidity']),
+          ['apo.humidity'],
           {
             format: withUnit(0, ' %'),
             expected: '< 75 %',
             getSeverity: WEATHER_SEVERITY.humidity,
           }
         ),
-        getRow('Air temperature', air, ['apo.airTempPT'], { format: celsius }),
-        getRow('Dew point', dewPoint, ['apo.dpTempPT'], { format: celsius }),
+        getRow('Air temperature', air, ['apo.airtemp'], { format: celsius }),
+        getRow('Dew point', dewPoint, ['apo.dewpoint'], { format: celsius }),
         getRow(
           'Difference',
           air === undefined || dewPoint === undefined
             ? undefined
             : air - dewPoint,
-          ['apo.airTempPT', 'apo.dpTempPT'],
+          ['apo.airtemp', 'apo.dewpoint'],
           {
             format: celsius,
             expected: '> 5 °C',
             getSeverity: WEATHER_SEVERITY.dewPoint,
           }
         ),
-        getRow('Wind', readValue(keywords['apo.winds25m']), ['apo.winds25m'], {
+        getRow('Wind', readValue(keywords[wind.speed]), [wind.speed], {
           format: withUnit(0, ' mph'),
           expected: '< 30 mph',
           getSeverity: WEATHER_SEVERITY.wind,
         }),
-        getRow('Wind direction', direction, ['apo.windd25m'], {
-          format: withUnit(0, '°'),
-        }),
+        getRow(
+          'Wind direction',
+          readValue(keywords[wind.direction]),
+          [wind.direction],
+          {
+            format: withUnit(0, '°'),
+          }
+        ),
         getRow(
           'Outside, TCC',
           readValue(keywords['tcc.AirTemp']),

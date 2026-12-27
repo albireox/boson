@@ -48,6 +48,7 @@ const WINDOWS: Record<string, React.ComponentType> = {
   telescope_controls: React.lazy(() => import('./TelescopeControls')),
   test_actors: React.lazy(() => import('./TestActors')),
   versions: React.lazy(() => import('./Versions')),
+  weather: React.lazy(() => import('./Weather')),
 };
 
 const ExternalScript = React.lazy(() => import('./ExternalScript'));

@@ -34,8 +34,13 @@ import { getNumber, getString, getStrings } from 'renderer/keywords';
 import { getAlive, getSemaphore } from 'renderer/Mcp/status';
 import { type Interlocks, STATUS_COMMAND as MCP_COMMAND } from 'renderer/plc';
 import { getTelescopeState } from 'renderer/Slew/telescope';
-import { readValue, WEATHER_SEVERITY } from 'renderer/StartupStatus/status';
+import {
+  getWindNames,
+  readValue,
+  WEATHER_SEVERITY,
+} from 'renderer/StartupStatus/status';
 import { getAxes } from 'renderer/tcc';
+import { isEnclosureOpen } from 'renderer/Weather/status';
 
 type Keywords = Readonly<Record<string, Keyword | undefined>>;
 
@@ -87,9 +92,11 @@ const COMMON_KEYWORDS = [
 
 const APO_KEYWORDS = [
   'apo.airTempPT',
-  'apo.dpTempPT',
+  'apo.airtemp',
+  'apo.dewpoint',
   'apo.encl25m',
-  'apo.humidPT',
+  'apo.humidity',
+  'apo.winds',
   'apo.winds25m',
   'boss.exposureState',
   ...bossIcc.ENVIRONMENT_KEYWORDS,
@@ -105,9 +112,9 @@ export function getSystemKeywords(observatory: string): string[] {
 }
 
 /**
- * Those that make the actors send the keywords. They only read values, so `camCheck` of
- * `boss` is not one of them: it can also clear errors in the cameras (`camera.py`, in
- * bossICC).
+ * Those that make the actors send the keywords. They do not change anything, except that
+ * `apo` also sends the weather to the TCC, as it does every minute. `camCheck` of `boss` is
+ * not one of them, since it can clear errors in the cameras (`camera.py`, in bossICC).
  */
 export function getUpdateCommands(observatory: string): string[] {
   const own =
@@ -237,12 +244,12 @@ export function getTelescope(
 
 /** The enclosure and the weather. Only at APO. */
 export function getEnclosure(keywords: Keywords): System {
-  // Negative if the actor does not know it.
-  const enclosure = getNumber(keywords['apo.encl25m']) ?? -1;
-  const air = readValue(keywords['apo.airTempPT']);
-  const dewPoint = readValue(keywords['apo.dpTempPT']);
-  const humidity = readValue(keywords['apo.humidPT']);
-  const wind = readValue(keywords['apo.winds25m']);
+  const isOpen = isEnclosureOpen(keywords);
+  // From the weather station, since the sensors of the telescope are not reliable.
+  const air = readValue(keywords['apo.airtemp']);
+  const dewPoint = readValue(keywords['apo.dewpoint']);
+  const humidity = readValue(keywords['apo.humidity']);
+  const wind = readValue(keywords[getWindNames(keywords).speed]);
   const difference =
     air === undefined || dewPoint === undefined ? undefined : air - dewPoint;
 
@@ -258,21 +265,21 @@ export function getEnclosure(keywords: Keywords): System {
 
   return createSystem({
     name: 'Enclosure',
-    window: 'startup_status',
-    state: enclosure < 0 ? UNKNOWN : enclosure > 0 ? 'Open' : 'Closed',
+    window: 'weather',
+    state: isOpen === undefined ? UNKNOWN : isOpen ? 'Open' : 'Closed',
     isKnown: ![humidity, wind, difference].includes(undefined),
     details: [
-      describe(
-        humidity,
-        'humidity',
-        (value) => `Humidity ${value.toFixed(0)} %`
-      ),
+      air !== undefined && normal(`Temp. ${air.toFixed(1)} °C`),
+      describe(humidity, 'humidity', (value) => `RH ${value.toFixed(0)} %`),
       describe(wind, 'wind', (value) => `Wind ${value.toFixed(0)} mph`),
-      describe(
-        difference,
-        'dewPoint',
-        (value) => `${value.toFixed(1)} °C over dew point`
-      ),
+      // Only if it is a problem, which is when they are within 5 °C.
+      difference !== undefined &&
+        WEATHER_SEVERITY.dewPoint(difference) !== 'normal' &&
+        describe(
+          difference,
+          'dewPoint',
+          (value) => `${value.toFixed(1)} °C over dew point`
+        ),
     ],
   });
 }

@@ -64,6 +64,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("HAL", "CmdOrCtrl+Shift+H"),
     ("keywords", "CmdOrCtrl+Shift+K"),
     ("snapshots", "CmdOrCtrl+Shift+S"),
+    ("weather", "CmdOrCtrl+Alt+W"),
     ("axis_error", "CmdOrCtrl+Shift+X"),
     ("fiducials", "CmdOrCtrl+Alt+F"),
     ("interlocks", "CmdOrCtrl+Shift+I"),
@@ -167,6 +168,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .item(&item("HAL", "HAL")?)
         .item(&item("keywords", "Keywords")?)
         .item(&item("snapshots", "Snapshots")?)
+        .item(&item("weather", "Weather")?)
         .build()?;
 
     let tcc = SubmenuBuilder::new(app, "TCC")

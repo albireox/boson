@@ -194,8 +194,9 @@ describe('getEnclosure', () => {
   const values = {
     'apo.encl25m': [1],
     'apo.airTempPT': [12],
-    'apo.dpTempPT': [2],
-    'apo.humidPT': [40],
+    'apo.airtemp': [12],
+    'apo.dewpoint': [2],
+    'apo.humidity': [40],
     'apo.winds25m': [10],
   };
 
@@ -204,18 +205,27 @@ describe('getEnclosure', () => {
       state: 'Open',
       tone: 'success',
       details: [
-        { text: 'Humidity 40 %' },
+        { text: 'Temp. 12.0 °C' },
+        { text: 'RH 40 %' },
         { text: 'Wind 10 mph' },
-        { text: '10.0 °C over dew point' },
       ],
     });
+  });
+
+  it('only has the dew point if the temperature is close to it', () => {
+    const getDetails = (dewPoint: number) =>
+      getEnclosure(
+        toKeywords({ ...values, 'apo.dewpoint': [dewPoint] })
+      ).details.map(({ text }) => text);
+    expect(getDetails(7)).toEqual(['Temp. 12.0 °C', 'RH 40 %', 'Wind 10 mph']);
+    expect(getDetails(8)[0]).toBe('4.0 °C over dew point');
   });
 
   it('has the worst values first', () => {
     const keywords = toKeywords({
       ...values,
       'apo.encl25m': [0],
-      'apo.humidPT': [80],
+      'apo.humidity': [80],
       'apo.winds25m': [40],
     });
     expect(getEnclosure(keywords)).toMatchObject({
@@ -223,14 +233,26 @@ describe('getEnclosure', () => {
       tone: 'error',
       details: [
         { text: 'Wind 40 mph', severity: 'error' },
-        { text: 'Humidity 80 %', severity: 'warning' },
-        { severity: 'normal' },
+        { text: 'RH 80 %', severity: 'warning' },
+        { text: 'Temp. 12.0 °C', severity: 'normal' },
       ],
     });
   });
 
+  it('uses the wind at the site if it is not known at the telescope', () => {
+    const keywords = toKeywords({
+      ...values,
+      'apo.winds25m': [-999],
+      'apo.winds': [32],
+    });
+    expect(getEnclosure(keywords)).toMatchObject({
+      tone: 'warning',
+      details: [{ text: 'Wind 32 mph' }, {}, {}],
+    });
+  });
+
   it('does not say that it is fine if a value is not known', () => {
-    const keywords = toKeywords({ ...values, 'apo.humidPT': [-999] });
+    const keywords = toKeywords({ ...values, 'apo.humidity': [-999] });
     expect(getEnclosure(keywords).tone).toBe('unknown');
   });
 });
