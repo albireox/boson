@@ -39,7 +39,7 @@ import {
   readValue,
   WEATHER_SEVERITY,
 } from 'renderer/StartupStatus/status';
-import { getAxes } from 'renderer/tcc';
+import { getAxes, isOnlyStopButton } from 'renderer/tcc';
 import { isEnclosureOpen } from 'renderer/Weather/status';
 
 type Keywords = Readonly<Record<string, Keyword | undefined>>;
@@ -183,13 +183,35 @@ function joinNames(names: readonly string[], max = 3) {
 export function getTcc(keywords: Keywords): System {
   const states = keywords['tcc.AxisCmdState'];
   const axes = getAxes(keywords);
-  // The telescope is often halted, which is not a problem unless the TCC says why.
-  const errors = axes.flatMap(({ name, errorText, errorColor, status }) => {
+  // The telescope is often halted, which is not a problem unless the TCC says why. When it
+  // is parked a stop button is usually pressed, so that is only a warning, without its
+  // consequences. The status window has all of them.
+  const problems = axes.flatMap((axis) => {
+    const { name, state, errorText, errorColor, status } = axis;
+    if (
+      state === 'Halted' &&
+      errorColor !== 'error' &&
+      isOnlyStopButton(keywords[`tcc.${name}Stat`])
+    )
+      return [{ name, ...warning('Stop button') }];
     const texts = [
       errorColor === 'error' && errorText,
       status.severity === 'error' && status.text,
     ].filter((text) => text !== false);
-    return texts.length > 0 ? [error(`${name}: ${texts.join(', ')}`)] : [];
+    return texts.length > 0 ? [{ name, ...error(texts.join(', ')) }] : [];
+  });
+  // Only once if several axes have the same one, and without their names if all do.
+  const available = axes.filter(({ state }) => state !== 'NotAvailable');
+  const texts = [...new Set(problems.map(({ text }) => text))];
+  const details = texts.map((text) => {
+    const same = problems.filter((problem) => problem.text === text);
+    const names = same.map(({ name }) => name).join(', ');
+    return {
+      text: same.length === available.length ? text : `${names}: ${text}`,
+      severity: same.some(({ severity }) => severity === 'error')
+        ? ('error' as const)
+        : ('warning' as const),
+    };
   });
   return createSystem({
     name: 'TCC',
@@ -197,7 +219,7 @@ export function getTcc(keywords: Keywords): System {
     state: getTelescopeState(states).text,
     isKnown: keywords['tcc.AxisErrCode'] !== undefined,
     details: [
-      ...errors,
+      ...details,
       keywords['tcc.AxePos'] &&
         normal(
           axes

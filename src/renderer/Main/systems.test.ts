@@ -148,6 +148,59 @@ describe('getTcc', () => {
     expect(tcc.tone).toBe('error');
     expect(tcc.details[0].text).toBe('Alt: MaxPos, Stop button');
   });
+
+  describe('with the stop buttons', () => {
+    const stopped = [0, 0, 0, (1 << 13) | (1 << 12) | (1 << 11)];
+    const halted = {
+      ...values,
+      'tcc.AxisCmdState': ['Halted', 'Halted', 'Halted'],
+      'tcc.AxisErrCode': ['HaltRequested', 'HaltRequested', 'HaltRequested'],
+      'tcc.AzStat': stopped,
+      'tcc.AltStat': stopped,
+      'tcc.RotStat': stopped,
+    };
+    const get = (other: Record<string, unknown[]> = {}) =>
+      getTcc(toKeywords({ ...halted, ...other }));
+
+    it('only has a warning if the telescope is halted', () => {
+      expect(get()).toMatchObject({
+        state: 'Halted',
+        tone: 'warning',
+        details: [
+          { text: 'Stop button', severity: 'warning' },
+          { severity: 'normal' },
+        ],
+      });
+      expect(
+        get({ 'tcc.AxisCmdState': ['Halted', 'Halted', 'NotAvailable'] })
+          .details[0].text
+      ).toBe('Stop button');
+    });
+
+    it('says which axes if they are not all', () => {
+      expect(get({ 'tcc.RotStat': [0, 0, 0, 0] }).details[0].text).toBe(
+        'Az, Alt: Stop button'
+      );
+    });
+
+    it('is an error if there are other problems', () => {
+      const limit = [0, 0, 0, stopped[3] | (1 << 6)];
+      const tcc = get({ 'tcc.AltStat': limit });
+      expect(tcc.tone).toBe('error');
+      expect(tcc.details[0].text).toMatch(/^Alt: Reverse limit switch, /);
+      expect(tcc.details[1].text).toBe('Az, Rot: Stop button');
+    });
+
+    it('is an error if the telescope should be moving, or without the button', () => {
+      const states = ['Tracking', 'Tracking', 'Tracking'];
+      expect(get({ 'tcc.AxisCmdState': states }).tone).toBe('error');
+      const amplifier = [0, 0, 0, 1 << 12];
+      expect(get({ 'tcc.AzStat': amplifier }).details[0]).toEqual({
+        text: 'Az: Amplifier disabled',
+        severity: 'error',
+      });
+    });
+  });
 });
 
 describe('getTelescope', () => {

@@ -216,6 +216,25 @@ export function describeStatusWord(word: number): AxisState {
   };
 }
 
+/** The stop button, and what the MCP also reports while it is pressed. */
+const STOP_BUTTON = 13;
+const STOP_BUTTON_EFFECTS = [11, 12];
+
+/** Whether a stop button is the only problem of an axis, from its status word. */
+export function isOnlyStopButton(status: Keyword | undefined) {
+  const word = parseStatusWord(status?.values[3]);
+  if (word === undefined) return false;
+  const errors = [...BITS]
+    .filter(([bit, [, level]]) => level === 'error' && (word >>> bit) & 1)
+    .map(([bit]) => bit);
+  return (
+    errors.includes(STOP_BUTTON) &&
+    errors.every(
+      (bit) => bit === STOP_BUTTON || STOP_BUTTON_EFFECTS.includes(bit)
+    )
+  );
+}
+
 function getAxisStatus(status: Keyword | undefined): AxisState {
   if (!status) return { text: UNKNOWN_STATE, severity: 'normal' };
   const word = parseStatusWord(status.values[3]);
