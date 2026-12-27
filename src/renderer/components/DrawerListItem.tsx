@@ -24,13 +24,15 @@ export default function DrawerListItem({
   onClick,
 }: DrawerListItemProps) {
   return (
-    <ListItem disablePadding sx={{ px: 1, py: 0.25 }}>
+    <ListItem disablePadding sx={{ px: 1, py: '1px' }}>
       <Tooltip title={open ? '' : text} placement='right'>
         <ListItemButton
           aria-label={text}
           onClick={() => onClick?.(name)}
           sx={{
-            minHeight: 36,
+            // All of them fit in the main window with its minimum height.
+            minHeight: 30,
+            py: 0,
             gap: 1.5,
             px: open ? 1.25 : 0,
             justifyContent: open ? 'initial' : 'center',

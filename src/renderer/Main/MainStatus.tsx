@@ -152,16 +152,23 @@ export default function MainStatus(props: MainStatusProps) {
             />
           }
         >
-          <Stack
+          {/* The columns share the free space, also at the right of the last one. */}
+          <Box
             component='dl'
-            direction='row'
-            sx={{ flexWrap: 'wrap', columnGap: 4, rowGap: 1, m: 0 }}
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, auto)',
+              columnGap: 2,
+              rowGap: 1,
+              m: 0,
+            }}
           >
             {[
               ['Profile', <Profile key='profile' canChange={false} />],
               ['User', status.user],
               ['Observatory', status.observatory],
               ['Host', `${status.host}:${status.port}`],
+              ['Version', versionText],
               [
                 'Elapsed',
                 status.connectedAt !== null ? (
@@ -170,7 +177,6 @@ export default function MainStatus(props: MainStatusProps) {
                   '-'
                 ),
               ],
-              ['Version', versionText],
             ].map(([label, value]) => (
               <Stack
                 key={label as string}
@@ -181,7 +187,7 @@ export default function MainStatus(props: MainStatusProps) {
                 <Detail label={label as string}>{value}</Detail>
               </Stack>
             ))}
-          </Stack>
+          </Box>
           {message && <Box sx={{ pt: 1.5 }}>{message}</Box>}
         </Panel>
         {/* The alerts of other server are not valid. */}
