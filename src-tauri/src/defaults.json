@@ -60,11 +60,11 @@
   "windows": {
     "openWindows": ["main"],
     "main": {
-      "width": 635,
-      "height": 670,
-      "minWidth": 420,
+      "width": 820,
+      "height": 620,
+      "minWidth": 700,
       "minHeight": 400,
-      "maxWidth": 760,
+      "maxWidth": 900,
       "maxHeight": 700
     },
     "log": {

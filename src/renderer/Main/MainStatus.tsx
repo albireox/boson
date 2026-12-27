@@ -15,12 +15,19 @@ import {
   Typography,
 } from '@mui/material';
 import { getVersion } from '@tauri-apps/api/app';
+import { Unplug } from 'lucide-react';
 import * as React from 'react';
 import type { ConnectionState, ConnectionStatus } from 'renderer/api';
-import { StatusBadge, type StatusColor } from 'renderer/components';
-import { useProfiles } from 'renderer/hooks';
+import {
+  HeaderIconButton,
+  Panel,
+  StatusBadge,
+  type StatusColor,
+} from 'renderer/components';
+import { useProfiles, useServerChanges } from 'renderer/hooks';
 import icon from '/icon.png';
 import { formatElapsedTime } from './elapsed';
+import Overview from './Overview';
 import ProfileSelect from './ProfileSelect';
 
 type DetailProps = { label: string } & React.PropsWithChildren;
@@ -100,6 +107,7 @@ export default function MainStatus(props: MainStatusProps) {
   const { status, showMessage, onDismissMessage } = props;
   const { onLogin, onConnect, onDisconnect } = props;
 
+  const server = useServerChanges();
   const [version, setVersion] = React.useState('');
 
   React.useEffect(() => {
@@ -113,6 +121,74 @@ export default function MainStatus(props: MainStatusProps) {
     ['connected', 'connecting', 'reconnecting'].includes(status.state);
 
   const [stateText, stateColor] = status ? STATES[status.state] : ['Unknown'];
+  const versionText = import.meta.env.PROD ? version : 'dev';
+
+  const message = status?.message && showMessage && (
+    <Alert
+      severity='warning'
+      onClose={onDismissMessage}
+      sx={{
+        // The same tint as the badges.
+        bgcolor: (theme) => alpha(theme.palette.warning.main, 0.12),
+        overflowWrap: 'anywhere',
+        '& .MuiAlert-message': { WebkitUserSelect: 'text' },
+      }}
+    >
+      {status.message}
+    </Alert>
+  );
+
+  if (status?.state === 'connected') {
+    return (
+      <Stack spacing={1.5}>
+        <Panel
+          title='Connection'
+          note={<StatusBadge text={stateText} color={stateColor} />}
+          actions={
+            <HeaderIconButton
+              Icon={Unplug}
+              label='Disconnect'
+              onClick={onDisconnect}
+            />
+          }
+        >
+          <Stack
+            component='dl'
+            direction='row'
+            sx={{ flexWrap: 'wrap', columnGap: 4, rowGap: 1, m: 0 }}
+          >
+            {[
+              ['Profile', <Profile key='profile' canChange={false} />],
+              ['User', status.user],
+              ['Observatory', status.observatory],
+              ['Host', `${status.host}:${status.port}`],
+              [
+                'Elapsed',
+                status.connectedAt !== null ? (
+                  <ElapsedTime key='elapsed' since={status.connectedAt} />
+                ) : (
+                  '-'
+                ),
+              ],
+              ['Version', versionText],
+            ].map(([label, value]) => (
+              <Stack
+                key={label as string}
+                direction='row'
+                spacing={1}
+                sx={{ alignItems: 'baseline' }}
+              >
+                <Detail label={label as string}>{value}</Detail>
+              </Stack>
+            ))}
+          </Stack>
+          {message && <Box sx={{ pt: 1.5 }}>{message}</Box>}
+        </Panel>
+        {/* The alerts of other server are not valid. */}
+        <Overview key={server} />
+      </Stack>
+    );
+  }
 
   return (
     <Stack spacing={2} sx={{ alignItems: 'center' }}>
@@ -133,7 +209,7 @@ export default function MainStatus(props: MainStatusProps) {
           boson
         </Typography>
         <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-          {import.meta.env.PROD ? version : 'dev'}
+          {versionText}
         </Typography>
       </Stack>
       <Card
@@ -166,9 +242,7 @@ export default function MainStatus(props: MainStatusProps) {
             <StatusBadge text={stateText} color={stateColor} />
           </Detail>
           <Detail label='Profile'>
-            <Profile
-              canChange={status !== null && status.state !== 'connected'}
-            />
+            <Profile canChange={status !== null} />
           </Detail>
           <Detail label='User'>{hasDetails ? status.user : '-'}</Detail>
           <Detail label='Observatory'>
@@ -177,30 +251,8 @@ export default function MainStatus(props: MainStatusProps) {
           <Detail label='Host'>
             {hasDetails ? `${status.host}:${status.port}` : '-'}
           </Detail>
-          <Detail label='Elapsed'>
-            {status?.state === 'connected' && status.connectedAt !== null ? (
-              <ElapsedTime since={status.connectedAt} />
-            ) : (
-              '-'
-            )}
-          </Detail>
         </Box>
-        {status?.message && showMessage && (
-          <Alert
-            severity='warning'
-            onClose={onDismissMessage}
-            sx={{
-              mx: 2.5,
-              mb: 2.5,
-              // The same tint as the badges.
-              bgcolor: (theme) => alpha(theme.palette.warning.main, 0.12),
-              overflowWrap: 'anywhere',
-              '& .MuiAlert-message': { WebkitUserSelect: 'text' },
-            }}
-          >
-            {status.message}
-          </Alert>
-        )}
+        {message && <Box sx={{ mx: 2.5, mb: 2.5 }}>{message}</Box>}
         <Stack
           direction='row'
           spacing={1}

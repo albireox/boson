@@ -72,6 +72,13 @@ const below =
   (value) =>
     value <= error ? 'error' : value < warning ? 'warning' : 'normal';
 
+/** Also used in the main window. The dew point is how far it is from the temperature. */
+export const WEATHER_SEVERITY = {
+  humidity: above(75, 85),
+  dewPoint: below(5, 2.5),
+  wind: above(30, 35),
+};
+
 const VACUUM_LIMIT = 1.1e-6;
 /** Of the temperatures of the CCDs and the pressure of the nitrogen. */
 const TOLERANCE = 5;
@@ -85,7 +92,7 @@ const near =
       : 'normal';
 
 /** Some of the actors send -999 for what they do not know. */
-function read(keyword: Keyword | undefined, index = 0) {
+export function readValue(keyword: Keyword | undefined, index = 0) {
   const value = getNumber(keyword, index);
   return value === undefined || !Number.isFinite(value) || value === -999
     ? undefined
@@ -124,7 +131,7 @@ export function getStatus(
   ): StatusRow => ({
     label,
     text: indices
-      .map((index) => read(keywords[name], index))
+      .map((index) => readValue(keywords[name], index))
       .map((value) => (value === undefined ? '?' : format(value)))
       .join(', '),
     severity: 'normal',
@@ -135,8 +142,8 @@ export function getStatus(
   const celsius = withUnit(1, ' °C');
 
   const getCcd = (label: string, name: Name, nominalName: Name) => {
-    const nominal = read(keywords[nominalName]);
-    return getRow(label, read(keywords[name]), [name, nominalName], {
+    const nominal = readValue(keywords[nominalName]);
+    return getRow(label, readValue(keywords[name]), [name, nominalName], {
       format: celsius,
       expected: `${nominal?.toFixed(1) ?? '?'} ± ${TOLERANCE} °C`,
       getSeverity: near(nominal),
@@ -147,9 +154,9 @@ export function getStatus(
     keywords['mcp.instrumentNum'],
     keywords['mcp.instrumentNumConsistent']
   );
-  const air = read(keywords['apo.airTempPT']);
-  const dewPoint = read(keywords['apo.dpTempPT']);
-  const direction = read(keywords['apo.windd25m']);
+  const air = readValue(keywords['apo.airTempPT']);
+  const dewPoint = readValue(keywords['apo.dpTempPT']);
+  const direction = readValue(keywords['apo.windd25m']);
   const disabled = [...positioners.values()]
     .filter(({ state }) => state === 'disabled')
     .map(({ id }) => id)
@@ -171,7 +178,7 @@ export function getStatus(
           severity: 'normal',
           keywords: [keywords['mcp.semaphoreOwner']],
         },
-        getRow('Focus', read(keywords['tcc.SecFocus']), ['tcc.SecFocus'], {
+        getRow('Focus', readValue(keywords['tcc.SecFocus']), ['tcc.SecFocus'], {
           format: withUnit(0, ' μm'),
         }),
         // Each coordinate is its position, velocity, and time.
@@ -186,7 +193,7 @@ export function getStatus(
         getList('Collimator', 'boss.motorPosition', [0, 1, 2]),
         getRow(
           'Spectrograph',
-          read(keywords['boss.sp1Temp']),
+          readValue(keywords['boss.sp1Temp']),
           ['boss.sp1Temp'],
           {
             format: celsius,
@@ -196,7 +203,7 @@ export function getStatus(
         getCcd('Blue CCD', 'boss.SP1B2CCDTempRead', 'boss.SP1B2CCDTempNom'),
         getRow(
           'LN2 pressure',
-          read(keywords['boss.SP1SecondaryDewarPress']),
+          readValue(keywords['boss.SP1SecondaryDewarPress']),
           ['boss.SP1SecondaryDewarPress'],
           {
             format: withUnit(1, ' psi'),
@@ -209,14 +216,19 @@ export function getStatus(
     {
       title: 'APOGEE',
       rows: [
-        getRow('Vacuum', read(keywords['apogee.vacuum']), ['apogee.vacuum'], {
-          format: (value) => `${formatSignificant(value)} Torr`,
-          expected: `< ${formatSignificant(VACUUM_LIMIT)} Torr`,
-          getSeverity: above(VACUUM_LIMIT, VACUUM_LIMIT),
-        }),
+        getRow(
+          'Vacuum',
+          readValue(keywords['apogee.vacuum']),
+          ['apogee.vacuum'],
+          {
+            format: (value) => `${formatSignificant(value)} Torr`,
+            expected: `< ${formatSignificant(VACUUM_LIMIT)} Torr`,
+            getSeverity: above(VACUUM_LIMIT, VACUUM_LIMIT),
+          }
+        ),
         getRow(
           'LN2 level',
-          read(keywords['apogee.ln2Level']),
+          readValue(keywords['apogee.ln2Level']),
           ['apogee.ln2Level'],
           {
             format: withUnit(0, ' %'),
@@ -229,11 +241,16 @@ export function getStatus(
     {
       title: 'Weather',
       rows: [
-        getRow('Humidity', read(keywords['apo.humidPT']), ['apo.humidPT'], {
-          format: withUnit(0, ' %'),
-          expected: '< 75 %',
-          getSeverity: above(75, 85),
-        }),
+        getRow(
+          'Humidity',
+          readValue(keywords['apo.humidPT']),
+          ['apo.humidPT'],
+          {
+            format: withUnit(0, ' %'),
+            expected: '< 75 %',
+            getSeverity: WEATHER_SEVERITY.humidity,
+          }
+        ),
         getRow('Air temperature', air, ['apo.airTempPT'], { format: celsius }),
         getRow('Dew point', dewPoint, ['apo.dpTempPT'], { format: celsius }),
         getRow(
@@ -245,20 +262,25 @@ export function getStatus(
           {
             format: celsius,
             expected: '> 5 °C',
-            getSeverity: below(5, 2.5),
+            getSeverity: WEATHER_SEVERITY.dewPoint,
           }
         ),
-        getRow('Wind', read(keywords['apo.winds25m']), ['apo.winds25m'], {
+        getRow('Wind', readValue(keywords['apo.winds25m']), ['apo.winds25m'], {
           format: withUnit(0, ' mph'),
           expected: '< 30 mph',
-          getSeverity: above(30, 35),
+          getSeverity: WEATHER_SEVERITY.wind,
         }),
         getRow('Wind direction', direction, ['apo.windd25m'], {
           format: withUnit(0, '°'),
         }),
-        getRow('Outside, TCC', read(keywords['tcc.AirTemp']), ['tcc.AirTemp'], {
-          format: celsius,
-        }),
+        getRow(
+          'Outside, TCC',
+          readValue(keywords['tcc.AirTemp']),
+          ['tcc.AirTemp'],
+          {
+            format: celsius,
+          }
+        ),
       ],
     },
     {

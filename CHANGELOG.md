@@ -55,6 +55,7 @@
   - _Status_, a summary of the telescope, the instruments, the weather, and the FPS at APO.
 - _Telescope controls_, a window to initialise the axes and move the telescope to fixed positions at APO, ported from STUI.
 - _Axis error_, a window with plots of the offsets in RA and declination measured by the guider, ported from STUI.
+- An overview in the main window, in the tab that is now called _Status_, while `boson` is connected, with the state of the TCC, the telescope, the enclosure, the FPS, the guider, HAL, the spectrographs, and the alerts, and what needs attention in each one. A button asks all the actors for their status.
 - New options in the preferences, which are now grouped in _General_ and _Windows_:
   - _Guider_: the default exposure time, and the limits of the guide RMS and the FWHM from which they are in yellow or red.
   - _HAL_: the default BOSS exposure time, APOGEE reads, and preload time of the auto pilot.

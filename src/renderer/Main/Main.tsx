@@ -45,7 +45,7 @@ function WarningSnackbar(props: WarningSnackbarProps) {
   );
 }
 
-type MainTab = 'connection' | 'users' | 'chat';
+type MainTab = 'status' | 'users' | 'chat';
 
 export default function Main() {
   const status = useConnectionStatus();
@@ -59,12 +59,12 @@ export default function Main() {
   if (dismissed !== null && message === null) setDismissed(null);
 
   const [showLogin, setShowLogin] = React.useState(false);
-  const [tab, setTab] = React.useState<MainTab>('connection');
+  const [tab, setTab] = React.useState<MainTab>('status');
 
   const chat = useChatStatus();
   const isChatHere = !chat?.isWindowOpen;
   // Changes the tab, so that it stays there when the window of the chat is closed.
-  if (tab === 'chat' && !isChatHere) setTab('connection');
+  if (tab === 'chat' && !isChatHere) setTab('status');
   const isChatSelected = tab === 'chat' && isChatHere;
   const unread = isChatSelected ? 0 : (chat?.unread ?? 0);
   // Here, so that it is not lost when changing to other tab.
@@ -116,7 +116,7 @@ export default function Main() {
             onChange={(_, value) => setTab(value)}
             sx={{ flexShrink: 0, borderBottom: 1, borderColor: 'divider' }}
           >
-            <Tab value='connection' label='Connection' />
+            <Tab value='status' label='Status' />
             <Tab value='users' label='Users' />
             {isChatHere && (
               <Tab
@@ -162,7 +162,7 @@ export default function Main() {
           >
             {isChatSelected ? (
               <ChatTab value={draft} onChange={setDraft} />
-            ) : tab === 'connection' ? (
+            ) : tab === 'status' ? (
               <MainStatus
                 status={status}
                 showMessage={message !== dismissed}
