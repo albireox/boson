@@ -180,6 +180,7 @@
 - The snapshots window could open an old snapshot, from before `boson` connected, instead of the last one.
 - The windows whose height does not depend on their contents, such as the preferences, the logs, and the FPS, always opened with the first height that was saved, ignoring later changes. They also open now completely inside the screen if they were taller than it, and the preferences are shorter by default.
 - The SJD in the _Telescope status_ window changed at the time of APO also at LCO.
+- The log tabs that only show some actors did not show the commands sent to them by other users and actors, only the replies.
 
 ### ⚙️ Engineering
 

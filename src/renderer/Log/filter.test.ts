@@ -62,6 +62,70 @@ describe('createFilter', () => {
     expect(accepts({ internal: true }, {}, true)).toBe(true);
   });
 
+  describe('commands announced by the hub', () => {
+    const queued = (id: number, actor: string, reply: Partial<Reply> = {}) =>
+      makeReply(1, {
+        sender: 'cmds',
+        commander: 'cherno.cherno',
+        code: '>',
+        keywords: {
+          CmdQueued: [id, 1.5, 'cherno.cherno', 7, actor, 9, 'set focus=1'],
+        },
+        text: `cherno.cherno CmdStarted ${actor} set focus=1`,
+        ...reply,
+      });
+    const done = (id: number, code: ':' | 'f' = ':') =>
+      makeReply(2, {
+        sender: 'cmds',
+        commander: 'cherno.cherno',
+        code,
+        keywords: { CmdDone: [id, code] },
+        text: 'cherno.cherno CmdDone',
+      });
+    const filter = (config: Partial<LogConfig>, replies: Reply[]) =>
+      replies.map(createFilter({ ...defaultLogConfig, ...config }, false));
+
+    it('are shown with the replies of the actor', () => {
+      const replies = [
+        queued(1, 'tcc'),
+        queued(2, 'hal'),
+        done(2),
+        done(1),
+        // It started before the first reply.
+        done(3),
+      ];
+      const actors = (...names: string[]) => ({ actors: new Set(names) });
+      expect(filter(actors('tcc'), replies)).toEqual([
+        true,
+        false,
+        false,
+        true,
+        false,
+      ]);
+      expect(filter(actors('cherno'), replies)).not.toContain(true);
+      expect(filter(actors('cmds'), replies)).not.toContain(false);
+      expect(filter({}, replies)).not.toContain(false);
+    });
+
+    it('are matched even if the start is hidden', () => {
+      const config = {
+        actors: new Set(['tcc']),
+        codes: new Set<'e'>(['e']),
+      };
+      expect(filter(config, [queued(1, 'tcc'), done(1, 'f')])).toEqual([
+        false,
+        true,
+      ]);
+    });
+
+    it('are hidden if they are internal', () => {
+      const actors = new Set(['tcc']);
+      expect(
+        filter({ actors }, [queued(1, 'tcc', { internal: true })])
+      ).toEqual([false]);
+    });
+  });
+
   it('searches only if showing matches', () => {
     const search = { searchText: 'n=[0-9]', searchShowMatched: true };
     expect(accepts({}, { ...search, searchShowMatched: false })).toBe(true);
