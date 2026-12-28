@@ -10,6 +10,7 @@ import React from 'react';
 import { openLink } from 'renderer/api';
 import { useFeedback } from 'renderer/hooks';
 import {
+  formatMessageTime,
   type GroupedMessage,
   groupMessages,
   type Message,
@@ -85,7 +86,7 @@ const Bubble = React.memo(function Bubble({
             color='textSecondary'
             sx={{ px: 0.5, fontFamily: 'fontFamily' }}
           >
-            {author}
+            {author} · {formatMessageTime(date)}
           </Typography>
         )}
         <Tooltip title={new Date(date).toUTCString()}>

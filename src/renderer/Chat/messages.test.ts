@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
 import {
   cleanText,
+  formatMessageTime,
   getUserName,
   groupMessages,
   getMessageCommand,
@@ -98,6 +99,30 @@ describe('messages', () => {
       [false, true],
       [true, true],
     ]);
+  });
+
+  it('starts a new group after a pause', () => {
+    const grouped = groupMessages(
+      parseMessages(
+        [
+          keyword(1, ['2026-12-24T09:00:00', 'a']),
+          keyword(2, ['2026-12-24T09:05:00', 'b']),
+          keyword(3, ['2026-12-24T09:10:01', 'c']),
+        ],
+        ''
+      )
+    );
+    expect(grouped.map((m) => [m.first, m.last])).toEqual([
+      [true, false],
+      [false, true],
+      [true, true],
+    ]);
+  });
+
+  it('formats the time in UTC', () => {
+    expect(formatMessageTime(Date.UTC(2026, 11, 24, 9, 5, 59))).toBe(
+      '09:05 UTC'
+    );
   });
 
   it('finds the links', () => {

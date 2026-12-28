@@ -18,7 +18,7 @@ export interface Message {
 }
 
 export interface GroupedMessage extends Message {
-  /** Whether it is the first or last of several messages of the same author. */
+  /** Whether it is the first or last of several messages in a row of the same author. */
   first: boolean;
   last: boolean;
 }
@@ -35,6 +35,9 @@ const NEW_LINE = '\v';
  * for the rest of the command and of the reply.
  */
 const MAX_BYTES = 3800;
+
+/** After a pause longer than this the messages of an author start a new group, in ms. */
+const GROUP_PAUSE = 5 * 60 * 1000;
 
 /** The command that sends a message. The actor takes all the text literally. */
 export function getMessageCommand(text: string) {
@@ -93,12 +96,26 @@ export function parseMessages(history: readonly Keyword[], user: string) {
   return messages.sort((a, b) => a.date - b.date || a.id - b.id);
 }
 
+function isSameGroup(previous?: Message, next?: Message) {
+  return (
+    previous !== undefined &&
+    next !== undefined &&
+    previous.author === next.author &&
+    next.date - previous.date <= GROUP_PAUSE
+  );
+}
+
+/** Groups the messages, oldest first, of the same author without a long pause. */
 export function groupMessages(messages: readonly Message[]): GroupedMessage[] {
   return messages.map((message, index) => ({
     ...message,
-    first: messages[index - 1]?.author !== message.author,
-    last: messages[index + 1]?.author !== message.author,
+    first: !isSameGroup(messages[index - 1], message),
+    last: !isSameGroup(message, messages[index + 1]),
   }));
+}
+
+export function formatMessageTime(date: number) {
+  return `${new Date(date).toISOString().slice(11, 16)} UTC`;
 }
 
 export interface TextPart {
