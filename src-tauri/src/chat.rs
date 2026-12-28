@@ -111,7 +111,8 @@ fn parse_message(reply: &Reply) -> Option<Message> {
         return None;
     }
     let text = match reply.keywords.get("msg")?.get(1)? {
-        Value::String(text) => text.clone(),
+        // The new lines are sent as vertical tabs.
+        Value::String(text) => text.replace('\u{b}', "\n").trim_end().to_string(),
         Value::Null => return None,
         value => value.to_string(),
     };
@@ -315,6 +316,16 @@ mod tests {
                 text: "hello".into()
             }]
         );
+    }
+
+    #[test]
+    fn reads_messages_with_several_lines() {
+        let text = |text| parse_message(&reply("msg", "APO.Ana", text)).map(|message| message.text);
+        assert_eq!(
+            text("a\u{b}\u{b}  b\u{b}").as_deref(),
+            Some("a\n\n  b")
+        );
+        assert_eq!(text("\u{b}"), None);
     }
 
     #[test]

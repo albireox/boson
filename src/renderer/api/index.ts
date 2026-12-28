@@ -232,6 +232,11 @@ export async function openInBrowser(path: string) {
   await invoke('open_in_browser', { path });
 }
 
+/** Opens a link to a web page with the browser of the user. */
+export async function openLink(url: string) {
+  await invoke('open_link', { url });
+}
+
 /** Opens an image created by an actor in a new frame of a running DS9. */
 export async function openInDs9(path: string) {
   await invoke('open_in_ds9', { path });

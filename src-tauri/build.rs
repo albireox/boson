@@ -17,6 +17,7 @@ const COMMANDS: &[&str] = &[
     "clock_offset",
     "fetch_file",
     "open_in_browser",
+    "open_link",
     "open_in_ds9",
     "chat_status",
     "set_chat_tab_selected",

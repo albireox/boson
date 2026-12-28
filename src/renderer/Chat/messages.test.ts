@@ -8,11 +8,13 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
 import {
+  cleanText,
   getUserName,
   groupMessages,
   getMessageCommand,
+  isTooLong,
   parseMessages,
-  toSingleLine,
+  splitLinks,
 } from './messages';
 
 function keyword(
@@ -28,7 +30,31 @@ describe('messages', () => {
     expect(getMessageCommand(`it's "a" \\ test; ok=1`)).toBe(
       `msg it's "a" \\ test; ok=1`
     );
-    expect(toSingleLine('a\r\nb\nc')).toBe('a b c');
+  });
+
+  it('sends the new lines as STUI does', () => {
+    expect(getMessageCommand('\n a\n\n  b\tc\n')).toBe('msg a\v\v  b\tc');
+  });
+
+  it('cleans the text that is pasted', () => {
+    expect(cleanText('a\r\nb\rc\n\nd\u2028e\vf')).toBe('a\nb\nc\n\nd\ne\nf');
+    expect(cleanText('\x1b[1ma\0\tñ 🔭')).toBe('[1ma\tñ 🔭');
+  });
+
+  it('knows if a message is too long for the hub', () => {
+    expect(isTooLong('a'.repeat(3800))).toBe(false);
+    expect(isTooLong('a'.repeat(3801))).toBe(true);
+    expect(isTooLong('🔭'.repeat(951))).toBe(true);
+    expect(isTooLong('"'.repeat(1901))).toBe(true);
+  });
+
+  it('shows the messages with several lines', () => {
+    const [message] = parseMessages(
+      [keyword(1, ['2026-12-24T09:00:00', 'a\v\v  b\v'])],
+      ''
+    );
+    expect(message.text).toBe('a\n\n  b');
+    expect(parseMessages([keyword(1, ['', '\v'])], '')).toEqual([]);
   });
 
   it('gets the name of the user', () => {
@@ -72,5 +98,20 @@ describe('messages', () => {
       [false, true],
       [true, true],
     ]);
+  });
+
+  it('finds the links', () => {
+    const getLinks = (text: string) => {
+      const parts = splitLinks(text);
+      expect(parts.map((part) => part.text).join('')).toBe(text);
+      return parts.filter(({ isLink }) => isLink).map((part) => part.text);
+    };
+    expect(getLinks('no links, file:///etc or www.sdss.org')).toEqual([]);
+    expect(getLinks('')).toEqual([]);
+    expect(getLinks('https://')).toEqual([]);
+    expect(
+      getLinks('See https://a.org/b?c=1,2#d.\nAnd (http://b.org/x), ok?')
+    ).toEqual(['https://a.org/b?c=1,2#d', 'http://b.org/x']);
+    expect(getLinks('https://a.org/b_(c)')).toEqual(['https://a.org/b_(c)']);
   });
 });

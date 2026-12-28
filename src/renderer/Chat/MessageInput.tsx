@@ -8,6 +8,7 @@
 import {
   Box,
   CircularProgress,
+  FormHelperText,
   InputAdornment,
   OutlinedInput,
   Popover,
@@ -16,7 +17,7 @@ import { SendHorizontal, Smile } from 'lucide-react';
 import React from 'react';
 import { HeaderIconButton } from 'renderer/components';
 import { useFeedback } from 'renderer/hooks';
-import { getMessageCommand, toSingleLine } from './messages';
+import { cleanText, getMessageCommand, isTooLong } from './messages';
 
 const EmojiPicker = React.lazy(() => import('./EmojiPicker'));
 
@@ -35,8 +36,11 @@ export default function MessageInput({
   const inputRef = React.useRef<HTMLTextAreaElement>(null);
   const cursor = React.useRef<number | null>(null);
 
+  const isLong = isTooLong(value);
+  const canSend = value.trim() !== '' && !isLong;
+
   const sendMessage = async () => {
-    if (value.trim() === '') return;
+    if (!canSend) return;
 
     setValue('');
     const sent = await send(getMessageCommand(value));
@@ -64,9 +68,11 @@ export default function MessageInput({
     <Box sx={{ px: 2, pt: 1, pb: 2 }}>
       <OutlinedInput
         value={value}
-        onChange={(event) => setValue(toSingleLine(event.target.value))}
+        onChange={(event) => setValue(cleanText(event.target.value))}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+          // These add a new line.
+          if (event.shiftKey || event.altKey) return;
           event.preventDefault();
           void sendMessage();
         }}
@@ -74,7 +80,8 @@ export default function MessageInput({
         fullWidth
         autoFocus
         multiline
-        maxRows={5}
+        maxRows={8}
+        error={isLong}
         placeholder='Message'
         // The messages are to read, and not values as in the other inputs.
         sx={{ py: 0.5, px: 0.75, typography: 'body1' }}
@@ -93,12 +100,17 @@ export default function MessageInput({
             <HeaderIconButton
               Icon={SendHorizontal}
               label='Send'
-              disabled={value.trim() === ''}
+              disabled={!canSend}
               onClick={() => void sendMessage()}
             />
           </InputAdornment>
         }
       />
+      {isLong && (
+        <FormHelperText error>
+          The message is too long. Send it in several parts.
+        </FormHelperText>
+      )}
       <Popover
         open={anchor !== null}
         anchorEl={anchor}

@@ -59,6 +59,7 @@
     "allow-clock-offset",
     "allow-fetch-file",
     "allow-open-in-browser",
+    "allow-open-link",
     "allow-open-in-ds9",
     "allow-chat-status",
     "allow-set-chat-tab-selected",

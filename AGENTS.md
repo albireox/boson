@@ -96,10 +96,10 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - The message protocols must match CLU and Tron. When in doubt check their code (`clu/client.py` in CLU; `tron/Hub` and `tron/Nubs/TUI.py` in Tron), and name the source in the comments.
 - Only `connection/session.rs` and the modules for each server can depend on the type of server. Both convert the messages to the same `ActorReply`, and new features must work with both or explain why they cannot.
 - With Tron, the values of the keywords sent before boson connected are requested to the hub (`keys getFor=<actor>`). RabbitMQ does not keep them.
-- The chat (`tron/Vocab/msg.py`) and the list of users (`hub commanders`) are part of the hub, and do not exist in RabbitMQ.
+- The chat (`tron/Vocab/msg.py`) and the list of users (`hub commanders`) are part of the hub, and do not exist in RabbitMQ. The hub ignores what is after a new line in a command, so in the messages they are vertical tabs, as in STUI. They are converted in `chat.rs` and in `Chat/messages.ts`.
 - The unread messages are those of other users that arrived while the chat was not visible in the window that has the focus. The names of the users are compared in `chat.rs` and in `Chat/messages.ts`, so change both.
 - The commands that boson sends by itself must be marked as internal, so that the log hides them.
-- The front-end can only get the files that are in the configured web server, and only via `files.rs`.
+- The front-end can only get the files that are in the configured web server, and only via `files.rs`. The links in the chat, which other users write, are opened in the browser with `open_link`, which only accepts web pages. The external scripts cannot use it.
 - The keywords in a reply are always a list of values, even if there is only one, and an empty list if there are none. Tron cannot tell these cases apart, so do not add to the replies anything that only one of the servers knows.
 - Only change to the tunnel to the other observatory before connecting for the first time after the user, or the start of the application, asks for it. Never do it when a connection is lost, since the commands would go to a different telescope.
 - The tunnels to both observatories can have the same host and port, so a server is identified by its observatory, host, and port.

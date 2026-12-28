@@ -5,9 +5,40 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Avatar, Box, Stack, Tooltip, Typography } from '@mui/material';
+import { Avatar, Box, Link, Stack, Tooltip, Typography } from '@mui/material';
 import React from 'react';
-import { type GroupedMessage, groupMessages, type Message } from './messages';
+import { openLink } from 'renderer/api';
+import { useFeedback } from 'renderer/hooks';
+import {
+  type GroupedMessage,
+  groupMessages,
+  type Message,
+  splitLinks,
+} from './messages';
+
+/** Closer to the bottom than this the user is following the chat, in pixels. */
+const SCROLL_MARGIN = 20;
+
+/** It is not an `<a>`, so that the page can never be opened in the window. */
+function MessageLink({ url }: { url: string }) {
+  const { showError } = useFeedback();
+  const open = () => openLink(url).catch(showError);
+
+  return (
+    <Link
+      component='span'
+      role='link'
+      tabIndex={0}
+      color='inherit'
+      underline='always'
+      onClick={open}
+      onKeyDown={(event) => event.key === 'Enter' && void open()}
+      sx={{ cursor: 'pointer' }}
+    >
+      {url}
+    </Link>
+  );
+}
 
 const Bubble = React.memo(function Bubble({
   text,
@@ -74,7 +105,13 @@ const Bubble = React.memo(function Bubble({
               userSelect: 'text',
             }}
           >
-            {text}
+            {splitLinks(text).map((part, index) =>
+              part.isLink ? (
+                <MessageLink key={index} url={part.text} />
+              ) : (
+                part.text
+              )
+            )}
           </Box>
         </Tooltip>
       </Stack>
@@ -85,15 +122,37 @@ const Bubble = React.memo(function Bubble({
 /** The messages, with the newest at the bottom, where the scroll stays. */
 export default function MessageList({ messages }: { messages: Message[] }) {
   const grouped = React.useMemo(() => groupMessages(messages), [messages]);
+  const ref = React.useRef<HTMLDivElement>(null);
+  const height = React.useRef(0);
+  const lastMine = messages.findLast(({ mine }) => mine)?.id;
+  const previousMine = React.useRef(lastMine);
+
+  // Do not move what the user is reading when there are new messages, unless they have
+  // just sent one. The scroll is zero at the bottom, and negative above it.
+  React.useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    if (previousMine.current !== lastMine) element.scrollTop = 0;
+    else if (element.scrollTop < -SCROLL_MARGIN)
+      element.scrollTop -= element.scrollHeight - height.current;
+    previousMine.current = lastMine;
+    height.current = element.scrollHeight;
+  }, [grouped, lastMine]);
 
   return (
     <Box
+      ref={ref}
+      onScroll={({ currentTarget }) => {
+        height.current = currentTarget.scrollHeight;
+      }}
       sx={{
         display: 'flex',
         flexDirection: 'column-reverse',
         flexGrow: 1,
         minHeight: 0,
         overflowY: 'auto',
+        // It is done above, since not all the browsers do it.
+        overflowAnchor: 'none',
         px: 2,
         pt: 1,
       }}

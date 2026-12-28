@@ -23,14 +23,36 @@ export interface GroupedMessage extends Message {
   last: boolean;
 }
 
+/**
+ * The hub ignores what is after a new line in a command (`ASCIICmdDecoder.py` in Tron), so
+ * they are sent as vertical tabs, as STUI does (`encodeMsg` in `MessageWindow.py`).
+ */
+const NEW_LINE = '\v';
+
+/**
+ * The hub reads and writes 4096 bytes at a time (`IOHandler.py` in Tron). A longer message
+ * can lose characters, or close the connection, if they are not ASCII. This leaves space
+ * for the rest of the command and of the reply.
+ */
+const MAX_BYTES = 3800;
+
 /** The command that sends a message. The actor takes all the text literally. */
 export function getMessageCommand(text: string) {
-  return `msg ${text}`;
+  return `msg ${text.trim().replaceAll('\n', NEW_LINE)}`;
 }
 
-/** A command cannot have more than one line. */
-export function toSingleLine(text: string) {
-  return text.replace(/[\r\n]+/g, ' ');
+/** Uses the same character for all the new lines, and removes those of control. */
+export function cleanText(text: string) {
+  return text
+    .replace(/\r\n|[\r\v\f\u0085\u2028\u2029]/g, '\n')
+    .replace(/[^\P{Cc}\n\t]/gu, '');
+}
+
+/** Whether the hub may not be able to send a message. */
+export function isTooLong(text: string) {
+  // The hub adds a backslash before these.
+  const escaped = text.trim().replace(/["\\]/g, '\\$&');
+  return new TextEncoder().encode(escaped).length > MAX_BYTES;
 }
 
 /**
@@ -54,7 +76,7 @@ export function parseMessages(history: readonly Keyword[], user: string) {
 
   const messages: Message[] = [];
   for (const keyword of history) {
-    const text = getString(keyword, 1);
+    const text = cleanText(getString(keyword, 1) ?? '').trimEnd();
     if (!text) continue;
 
     const author = getUserName(keyword.commander ?? '') || '?';
@@ -77,4 +99,30 @@ export function groupMessages(messages: readonly Message[]): GroupedMessage[] {
     first: messages[index - 1]?.author !== message.author,
     last: messages[index + 1]?.author !== message.author,
   }));
+}
+
+export interface TextPart {
+  text: string;
+  isLink: boolean;
+}
+
+/** Separates the links in a message from the rest of the text. */
+export function splitLinks(text: string): TextPart[] {
+  const parts: TextPart[] = [];
+  let end = 0;
+  for (const { 0: match, index } of text.matchAll(/https?:\/\/[^\s<>"“”]+/gi)) {
+    // What is after a link in a sentence is not part of it.
+    let link = match.replace(/[.,;:!?'’*]+$/, '');
+    while (link.endsWith(')') && !link.includes('(')) {
+      link = link.slice(0, -1).replace(/[.,;:!?'’*]+$/, '');
+    }
+    if (!URL.canParse(link)) continue;
+    if (index > end) {
+      parts.push({ text: text.slice(end, index), isLink: false });
+    }
+    parts.push({ text: link, isLink: true });
+    end = index + link.length;
+  }
+  if (end < text.length) parts.push({ text: text.slice(end), isLink: false });
+  return parts;
 }

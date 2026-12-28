@@ -91,6 +91,7 @@ pub fn run() {
             commands::clock_offset,
             commands::fetch_file,
             commands::open_in_browser,
+            commands::open_link,
             commands::open_in_ds9,
             commands::chat_status,
             commands::set_chat_tab_selected,

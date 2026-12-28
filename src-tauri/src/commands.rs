@@ -213,6 +213,16 @@ pub async fn open_in_browser(store: State<'_, Store>, path: String) -> Result<()
     )?)
 }
 
+/// Opens a link, from a message of the chat, with the browser of the user.
+#[tauri::command]
+pub async fn open_link(url: String) -> Result<()> {
+    let url = files::link_url(&url)?;
+    Ok(tauri_plugin_opener::open_url(
+        url.as_str(),
+        None::<&str>,
+    )?)
+}
+
 /// Opens an image in the web server of the observatory with DS9.
 #[tauri::command]
 pub async fn open_in_ds9(store: State<'_, Store>, path: String) -> Result<()> {

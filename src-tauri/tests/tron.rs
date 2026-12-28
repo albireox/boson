@@ -348,6 +348,8 @@ async fn receives_messages_with_any_text() {
         "5".to_string(),
         "T".to_string(),
         "a\u{2028}b\u{85}e\u{301}".to_string(),
+        // How the new lines are sent.
+        "a\u{b}\u{b}  b".to_string(),
     ];
     for message in &messages {
         let result = client

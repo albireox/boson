@@ -54,6 +54,17 @@ fn file_url(server: &FileServer, path: &str) -> Result<Url> {
     Ok(url)
 }
 
+/// The URL of a link to any web page. The messages of other users can have links, so it
+/// cannot be used to open a file or a program.
+pub fn link_url(link: &str) -> Result<Url> {
+    let url = Url::parse(link).context("the link is not valid")?;
+    ensure!(
+        matches!(url.scheme(), "http" | "https"),
+        "only links to web pages can be opened"
+    );
+    Ok(url)
+}
+
 /// Creates an HTTP client.
 pub fn client(timeout: Duration) -> Result<reqwest::Client> {
     // The plugin for the updates enables TLS in `reqwest`, which then needs to know the
@@ -110,6 +121,23 @@ mod tests {
         FileServer {
             http_host: host.into(),
             http_port: port,
+        }
+    }
+
+    #[test]
+    fn only_opens_links_to_web_pages() {
+        for link in ["https://www.sdss.org/a?b=c#d", "http://localhost:8080/"] {
+            assert_eq!(link_url(link).unwrap().as_str(), link);
+        }
+        for link in [
+            "file:///etc/passwd",
+            "ssh://host",
+            "javascript:alert(1)",
+            "/usr/bin/true",
+            "https://",
+            "",
+        ] {
+            assert!(link_url(link).is_err(), "{link}");
         }
     }
 
