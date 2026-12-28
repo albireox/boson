@@ -44,6 +44,7 @@
 - _Configuration_, a window with the configuration loaded in `jaeger`: its design and field, the number of fibres of each type, the cartons, and the target of each fibre, in a diagram or a table. It needs `jaeger` 2.1.0 or later, and is not in the menu with other versions.
 - The log windows can have several tabs, each one with its own actors, reply codes, and search. They can be renamed, are marked if there are new errors while they are hidden, and are restored when the window opens again.
 - Buttons in the _MCP_ window to steal the semaphore of the axes, after asking for confirmation, and to give it back to the TCC.
+- The _Mirror status_ window shows whether the TCC is connected to the controller of each mirror, and the error and status of each actuator: its limit switches, the faults of its amplifier, and whether the motor is on a full step. It also has a button to update the status.
 - The focus of the secondary mirror can be changed in the _Mirror status_ window, as in the secondary focus window of STUI: set a new value, or increase or decrease it by 10, 25, 50, or 100 μm.
 - A beta channel for the updates, which can be selected in the _Advanced_ preferences and also offers the beta versions.
 - _Download logs_, in the _boson_ menu, saves in a file all the messages received since the connection was opened, from all the actors and with all the levels.

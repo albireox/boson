@@ -7,7 +7,12 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
-import { formatValues, getMirrorState } from './mirror';
+import {
+  formatValues,
+  getActuatorStatus,
+  getController,
+  getMirrorState,
+} from './mirror';
 
 const keyword = (values: unknown[]): Keyword => ({
   id: 1,
@@ -49,6 +54,93 @@ describe('values', () => {
   it('is not known if the keyword is missing or incomplete', () => {
     expect(formatValues(undefined, 2, 0)).toEqual(['?', '?']);
     expect(formatValues(keyword([1]), 2, 0)).toEqual(['?', '?']);
+  });
+});
+
+describe('actuators', () => {
+  const getTexts = (values: unknown[], length = values.length) =>
+    getActuatorStatus(keyword(values), length).map(({ text }) => text);
+
+  it('is fine after a move, or while moving', () => {
+    // It stopped at its position or by a command, the motor is on, or it is moving, when
+    // it does not matter whether it is on a full step.
+    expect(getTexts([1, 4, 0x2004, 0x8000, 0x18000])).toEqual(
+      Array(5).fill('OK')
+    );
+  });
+
+  it('shows the worst problem', () => {
+    const status = getActuatorStatus(
+      // The reverse switch is also the home one.
+      keyword([0x603, 0x802, 0xc04, 0x20001, 0x40001, 0x10001]),
+      6
+    );
+    expect(status.map(({ text, severity }) => [text, severity])).toEqual([
+      ['Rev limit', 'error'],
+      ['Fwd limit', 'error'],
+      ['Limits', 'error'],
+      ['Amp fault', 'error'],
+      ['Amp fault', 'error'],
+      ['Not on step', 'warning'],
+    ]);
+    // An example in the documentation of the controllers.
+    expect(getActuatorStatus(keyword([331268]), 1)).toEqual([
+      {
+        text: 'Amp fault+2',
+        severity: 'error',
+        problems: [
+          'Amplifier fault',
+          'Both limit switches pressed, or disconnected',
+          'Motor not on a full step',
+        ],
+      },
+    ]);
+  });
+
+  it('is not known if the word is missing or not valid', () => {
+    expect(getTexts([4, null, NaN, -1, 'a'])).toEqual([
+      'OK',
+      '?',
+      '?',
+      '?',
+      '?',
+    ]);
+    expect(getTexts([4, 4], 5)).toEqual(Array(5).fill('?'));
+    expect(getActuatorStatus(undefined, 1)[0].text).toBe('?');
+  });
+});
+
+describe('controllers', () => {
+  const states = keyword(['Connected', 'Disconnected', 'NotAvailable']);
+
+  it('knows if they are connected', () => {
+    expect(getController(states, 'M1', true)).toEqual({
+      text: 'Connected',
+      severity: 'normal',
+      isDisconnected: false,
+    });
+    expect(getController(states, 'M2', true)).toEqual({
+      text: 'Disconnected',
+      severity: 'error',
+      isDisconnected: true,
+    });
+    expect(getController(keyword(['Connecting']), 'M1', true)).toMatchObject({
+      severity: 'warning',
+      isDisconnected: true,
+    });
+  });
+
+  it('does not say that they are disconnected if it is not known', () => {
+    for (const controller of [
+      getController(undefined, 'M1', false),
+      getController(keyword([]), 'M2', true),
+      getController(states, 'M2', false),
+    ]) {
+      expect(controller).toMatchObject({
+        severity: 'normal',
+        isDisconnected: false,
+      });
+    }
   });
 });
 

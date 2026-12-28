@@ -13,13 +13,17 @@ import {
   TableCell,
   TableHead,
   TableRow,
+  Tooltip,
 } from '@mui/material';
+import { RefreshCw } from 'lucide-react';
 import type { Keyword } from 'renderer/api';
 import {
   BosonHeader,
+  CommandIconButton,
   getValueColor,
   ObservatoryWindow,
   Panel,
+  type Severity,
   StatusBadge,
   WindowContent,
   WindowTitle,
@@ -28,9 +32,13 @@ import { useIsCurrent, useKeywords } from 'renderer/hooks';
 import FocusPanel from './FocusPanel';
 import {
   formatValues,
+  getActuatorStatus,
+  getController,
   getMirrorState,
+  type Mirror,
   MIRROR_KEYWORDS,
   type MirrorKeyword,
+  STATUS_COMMAND,
 } from './mirror';
 
 const ORIENTATION_HEADERS = [
@@ -40,30 +48,48 @@ const ORIENTATION_HEADERS = [
   'X trans (μm)',
   'Y trans (μm)',
 ];
-const ORIENTATION_ROWS: [string, MirrorKeyword][] = [
-  ['M1 measured', 'tcc.PrimOrient'],
-  ['M1 desired', 'tcc.PrimDesOrient'],
-  ['M2 measured', 'tcc.SecOrient'],
-  ['M2 desired', 'tcc.SecDesOrient'],
+const ORIENTATION_ROWS: [Mirror, string, MirrorKeyword][] = [
+  ['M1', 'measured', 'tcc.PrimOrient'],
+  ['M1', 'desired', 'tcc.PrimDesOrient'],
+  ['M2', 'measured', 'tcc.SecOrient'],
+  ['M2', 'desired', 'tcc.SecDesOrient'],
 ];
 
 const ACTUATORS = ['A', 'B', 'C', 'D', 'E', 'F'];
-// The primary mirror has six actuators, and the secondary one five.
-const ACTUATOR_ROWS: [string, MirrorKeyword, number][] = [
-  ['M1 measured', 'tcc.PrimEncMount', 6],
-  ['M1 desired', 'tcc.PrimDesEncMount', 6],
-  ['M1 commanded', 'tcc.PrimCmdMount', 6],
-  ['M2 measured', 'tcc.SecEncMount', 5],
-  ['M2 desired', 'tcc.SecDesEncMount', 5],
-  ['M2 commanded', 'tcc.SecCmdMount', 5],
+/** The primary mirror has six actuators, and the secondary one five. */
+const ACTUATOR_COUNTS = { M1: 6, M2: 5 };
+const ACTUATOR_ROWS: [Mirror, string, MirrorKeyword][] = [
+  ['M1', 'measured', 'tcc.PrimEncMount'],
+  ['M1', 'desired', 'tcc.PrimDesEncMount'],
+  ['M1', 'commanded', 'tcc.PrimCmdMount'],
+  // In the last iteration of a move.
+  ['M1', 'error', 'tcc.PrimMountErr'],
+  ['M1', 'status', 'tcc.PrimStatus'],
+  ['M2', 'measured', 'tcc.SecEncMount'],
+  ['M2', 'desired', 'tcc.SecDesEncMount'],
+  ['M2', 'commanded', 'tcc.SecCmdMount'],
+  ['M2', 'error', 'tcc.SecMountErr'],
+  ['M2', 'status', 'tcc.SecStatus'],
 ];
 
 /** The same in the tables of values, so that their first columns are aligned. */
 const LABEL_WIDTH = 115;
 
+interface Cell {
+  text: string;
+  severity?: Severity;
+  tooltip?: string;
+}
+
+interface Row {
+  label: string;
+  cells: Cell[];
+  current: boolean;
+}
+
 interface ValueTableProps {
   headers: string[];
-  rows: { label: string; values: string[]; current: boolean }[];
+  rows: Row[];
 }
 
 function ValueTable({ headers, rows }: ValueTableProps) {
@@ -90,16 +116,20 @@ function ValueTable({ headers, rows }: ValueTableProps) {
         {rows.map((row) => (
           <TableRow key={row.label}>
             <TableCell sx={{ color: 'text.secondary' }}>{row.label}</TableCell>
-            {headers.map((header, index) => (
-              <TableCell
-                key={header}
-                align='right'
-                sx={{ color: getValueColor(row.current) }}
-              >
-                {/* The mirror does not have that actuator. */}
-                {row.values[index] ?? '-'}
-              </TableCell>
-            ))}
+            {headers.map((header, index) => {
+              // The mirror does not have that actuator.
+              const cell = row.cells[index] ?? { text: '-' };
+              return (
+                <Tooltip key={header} title={cell.tooltip} describeChild>
+                  <TableCell
+                    align='right'
+                    sx={{ color: getValueColor(row.current, cell.severity) }}
+                  >
+                    {cell.text}
+                  </TableCell>
+                </Tooltip>
+              );
+            })}
           </TableRow>
         ))}
       </TableBody>
@@ -107,14 +137,28 @@ function ValueTable({ headers, rows }: ValueTableProps) {
   );
 }
 
-function StateRow({ name, keyword }: { name: string; keyword?: Keyword }) {
-  const current = useIsCurrent()(keyword);
+interface StateRowProps {
+  name: Mirror;
+  keyword?: Keyword;
+  connection?: Keyword;
+}
+
+function StateRow({ name, keyword, connection }: StateRowProps) {
+  const isCurrent = useIsCurrent();
+  const isConnectionCurrent = isCurrent(connection);
+  const controller = getController(connection, name, isConnectionCurrent);
+  const current = isCurrent(keyword) && !controller.isDisconnected;
   const state = getMirrorState(keyword, current);
   const color = getValueColor(current);
 
   return (
     <TableRow>
       <TableCell sx={{ color: 'text.secondary' }}>{name}</TableCell>
+      <TableCell
+        sx={{ color: getValueColor(isConnectionCurrent, controller.severity) }}
+      >
+        {controller.text}
+      </TableCell>
       <TableCell>
         <StatusBadge text={state.text} color={state.color} />
       </TableCell>
@@ -143,21 +187,42 @@ function StateRow({ name, keyword }: { name: string; keyword?: Keyword }) {
 function MirrorStatusView() {
   const keywords = useKeywords(MIRROR_KEYWORDS);
   const isCurrent = useIsCurrent();
+  const connection = keywords['tcc.mirrorConnState'];
+  const isMirrorCurrent = (mirror: Mirror, keyword: Keyword | undefined) =>
+    isCurrent(keyword) &&
+    !getController(connection, mirror, isCurrent(connection)).isDisconnected;
+
   const getRow = (
+    mirror: Mirror,
     label: string,
     name: MirrorKeyword,
     length: number,
     decimals: number
-  ) => ({
-    label,
-    values: formatValues(keywords[name], length, decimals, true),
-    current: isCurrent(keywords[name]),
+  ): Row => ({
+    label: `${mirror} ${label}`,
+    cells:
+      label === 'status'
+        ? getActuatorStatus(keywords[name], length).map((status) => ({
+            text: status.text,
+            severity: status.severity,
+            tooltip: status.problems.join('. '),
+          }))
+        : formatValues(keywords[name], length, decimals, true).map((text) => ({
+            text,
+          })),
+    current: isMirrorCurrent(mirror, keywords[name]),
   });
 
   return (
     <>
       <BosonHeader>
-        <WindowTitle>Mirror status</WindowTitle>
+        <WindowTitle sx={{ flexGrow: 1 }}>Mirror status</WindowTitle>
+        <CommandIconButton
+          Icon={RefreshCw}
+          label='Update the status'
+          runningLabel='Updating the status'
+          command={STATUS_COMMAND}
+        />
       </BosonHeader>
       <WindowContent sx={{ px: 2, py: 1.5 }}>
         <Stack spacing={1.5}>
@@ -166,6 +231,7 @@ function MirrorStatusView() {
               <TableHead>
                 <TableRow>
                   <TableCell sx={{ width: 75 }}>Mirror</TableCell>
+                  <TableCell sx={{ width: 130 }}>Controller</TableCell>
                   <TableCell sx={{ width: 125 }}>State</TableCell>
                   <TableCell align='right' sx={{ width: 90 }}>
                     Iteration
@@ -177,8 +243,16 @@ function MirrorStatusView() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                <StateRow name='M1' keyword={keywords['tcc.PrimState']} />
-                <StateRow name='M2' keyword={keywords['tcc.SecState']} />
+                <StateRow
+                  name='M1'
+                  keyword={keywords['tcc.PrimState']}
+                  connection={connection}
+                />
+                <StateRow
+                  name='M2'
+                  keyword={keywords['tcc.SecState']}
+                  connection={connection}
+                />
               </TableBody>
             </Table>
           </Panel>
@@ -186,16 +260,16 @@ function MirrorStatusView() {
           <Panel title='Orientation' flush>
             <ValueTable
               headers={ORIENTATION_HEADERS}
-              rows={ORIENTATION_ROWS.map(([label, name]) =>
-                getRow(label, name, 5, 2)
+              rows={ORIENTATION_ROWS.map(([mirror, label, name]) =>
+                getRow(mirror, label, name, 5, 2)
               )}
             />
           </Panel>
           <Panel title='Actuators' note='microsteps' flush>
             <ValueTable
               headers={ACTUATORS}
-              rows={ACTUATOR_ROWS.map(([label, name, length]) =>
-                getRow(label, name, length, 0)
+              rows={ACTUATOR_ROWS.map(([mirror, label, name]) =>
+                getRow(mirror, label, name, ACTUATOR_COUNTS[mirror], 0)
               )}
             />
           </Panel>

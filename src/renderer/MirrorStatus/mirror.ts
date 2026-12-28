@@ -8,7 +8,7 @@
 // What the mirror status window shows, from the values of the keywords.
 
 import type { Keyword } from 'renderer/api';
-import type { StatusColor } from 'renderer/components';
+import type { Severity, StatusColor } from 'renderer/components';
 import { getNumber, getString } from 'renderer/keywords';
 
 export const MIRROR_KEYWORDS = [
@@ -24,6 +24,11 @@ export const MIRROR_KEYWORDS = [
   'tcc.SecCmdMount',
   'tcc.PrimState',
   'tcc.SecState',
+  'tcc.PrimMountErr',
+  'tcc.SecMountErr',
+  'tcc.mirrorConnState',
+  'tcc.PrimStatus',
+  'tcc.SecStatus',
 ] as const;
 
 export type MirrorKeyword = (typeof MIRROR_KEYWORDS)[number];
@@ -52,6 +57,99 @@ export function formatValues(
         })
       : rounded.toFixed(decimals);
   });
+}
+
+/** Asks the controllers of both mirrors, without moving anything. */
+export const STATUS_COMMAND = 'tcc mirror status';
+
+/**
+ * The bits of the status word of each actuator, from the worst to the least important. See
+ * `#STATUS` in `MirrorControllers/Program.gal`, in
+ * https://github.com/ApachePointObservatory/Galil, which inverts some of those of the
+ * controller so that they are set if there is a problem.
+ */
+const AMPLIFIER_FAULTS = 0x60000;
+/** They are also set if the switch is disconnected. */
+const FORWARD_LIMIT = 0x800;
+const REVERSE_LIMIT = 0x400;
+/** The motor should be on a full step when it is not moving. It is usually not serious. */
+const NOT_ON_STEP = 0x10000;
+const IN_MOTION = 0x8000;
+
+export interface ActuatorStatus {
+  /** Only the worst problem, and how many others there are, to use little space. */
+  text: string;
+  severity: Severity;
+  /** All the problems. */
+  problems: string[];
+}
+
+function parseStatusWord(word: number | undefined): ActuatorStatus {
+  if (word === undefined || !Number.isInteger(word) || word < 0) {
+    return { text: '?', severity: 'normal', problems: [] };
+  }
+
+  const isSet = (bits: number) => (word & bits) !== 0;
+  const problems: [string, string, Severity][] = [];
+  if (isSet(AMPLIFIER_FAULTS)) {
+    problems.push(['Amp fault', 'Amplifier fault', 'error']);
+  }
+  if (isSet(FORWARD_LIMIT) && isSet(REVERSE_LIMIT)) {
+    const text = 'Both limit switches pressed, or disconnected';
+    problems.push(['Limits', text, 'error']);
+  } else if (isSet(FORWARD_LIMIT)) {
+    problems.push(['Fwd limit', 'Forward limit switch pressed', 'error']);
+  } else if (isSet(REVERSE_LIMIT)) {
+    problems.push(['Rev limit', 'Reverse limit switch pressed', 'error']);
+  }
+  if (isSet(NOT_ON_STEP) && !isSet(IN_MOTION)) {
+    problems.push(['Not on step', 'Motor not on a full step', 'warning']);
+  }
+
+  if (problems.length === 0) {
+    return { text: 'OK', severity: 'normal', problems: [] };
+  }
+  const [name, , severity] = problems[0];
+  const others = problems.length > 1 ? `+${problems.length - 1}` : '';
+  return {
+    text: name + others,
+    severity,
+    problems: problems.map(([, text]) => text),
+  };
+}
+
+/** The status of the first `length` actuators, from their status words. */
+export function getActuatorStatus(
+  keyword: Keyword | undefined,
+  length: number
+) {
+  const complete = keyword !== undefined && keyword.values.length >= length;
+  return Array.from({ length }, (_, index) =>
+    parseStatusWord(complete ? getNumber(keyword, index) : undefined)
+  );
+}
+
+export type Mirror = 'M1' | 'M2';
+
+/**
+ * The connection of the TCC to the controller of a mirror. Without it the rest of the
+ * values of the mirror are old. If it is not known they may not be.
+ */
+export function getController(
+  keyword: Keyword | undefined,
+  mirror: Mirror,
+  current: boolean
+) {
+  const state = getString(keyword, mirror === 'M1' ? 0 : 1) || undefined;
+  const isDisconnected =
+    current && state !== undefined && state !== 'Connected';
+  let severity: Severity = 'normal';
+  if (isDisconnected) severity = state === 'Connecting' ? 'warning' : 'error';
+  return {
+    text: state === 'NotAvailable' ? 'Not available' : (state ?? '?'),
+    severity,
+    isDisconnected,
+  };
 }
 
 /** The states of the Galil of a mirror that are not normal, or that need other text. */
