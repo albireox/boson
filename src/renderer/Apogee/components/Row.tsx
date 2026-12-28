@@ -12,6 +12,8 @@ export const LABEL_WIDTH = 92;
 /** A label with its value or controls. */
 export default function Row(props: {
   label: React.ReactNode;
+  /** Whether the label looks like the title of a section, instead of being in one. */
+  isTitle?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -24,7 +26,11 @@ export default function Row(props: {
         minHeight: 28,
       }}
     >
-      <Typography variant='body2' color='textSecondary' noWrap>
+      <Typography
+        variant='body2'
+        color={props.isTitle ? 'textPrimary' : 'textSecondary'}
+        noWrap
+      >
         {props.label}
       </Typography>
       <Box

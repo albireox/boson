@@ -11,6 +11,7 @@
 ### ✨ Improved
 
 - The _Alerts_ window has a fixed width, and its height is always that of the tables.
+- The FPI shutter in the _APOGEE_ window has its state separated from the buttons to open and close it.
 
 ### 🔧 Fixed
 

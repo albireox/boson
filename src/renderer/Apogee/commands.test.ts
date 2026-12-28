@@ -27,7 +27,7 @@ describe('commands', () => {
     expect(commands.getCalSourceCommand('UNe', true)).toBe(
       'apogeecal sourceOff source="UNe"'
     );
-    expect(commands.getFpiShutterCommand(null)).toBe('apogeefpi open');
-    expect(commands.getFpiShutterCommand(true)).toBe('apogeefpi close');
+    expect(commands.getFpiShutterCommand('open')).toBe('apogeefpi open');
+    expect(commands.getFpiShutterCommand('close')).toBe('apogeefpi close');
   });
 });

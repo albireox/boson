@@ -33,6 +33,7 @@ export function getCalSourceCommand(name: string, isOn: boolean | null) {
   return `apogeecal ${isOn !== true ? 'sourceOn' : 'sourceOff'} source="${quoted}"`;
 }
 
-export function getFpiShutterCommand(isOpen: boolean | null) {
-  return `apogeefpi ${isOpen !== true ? 'open' : 'close'}`;
+/** The actor also opens or closes the shutter of the cal box. */
+export function getFpiShutterCommand(action: 'open' | 'close') {
+  return `apogeefpi ${action}`;
 }
