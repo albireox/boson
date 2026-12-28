@@ -27,6 +27,11 @@ describe.each(Object.entries(COLORS))('%s colours', (_, colors) => {
     }
   });
 
+  test('the messages of the user are legible', () => {
+    const { ownMessage, ownMessageText } = colors;
+    expect(getContrastRatio(ownMessageText, ownMessage)).toBeGreaterThan(4.5);
+  });
+
   test('faint text can be read', () => {
     for (const background of backgrounds) {
       expect(getContrastRatio(colors.textFaint, background)).toBeGreaterThan(3);

@@ -47,9 +47,10 @@ Do not write colours outside the theme. This table has the names to use in `sx`;
 | `info.main` | Something is in progress, or neutral information |
 | `reading.main` | A camera that is being read |
 | `redCamera.main`, `blueCamera.main` | The lines of the BOSS cameras in the plots |
+| `ownMessage.main` | The bubbles of the messages of the user in the chat, with the text in `ownMessage.contrastText` |
 | `guideCameras` | The lines of the six guide cameras in the plots, a list in the order of the cameras |
 
-- There is no accent colour: `primary` is the colour of the text.
+- There is no accent colour: `primary` is the colour of the text. The only exception is the blue of the messages of the user in the chat, as in other chat applications.
 - Normal values are `text.primary`, not green. Use `success` in badges and diagrams, not for each value that is correct.
 - For a coloured background use the colour of the state with a low opacity, `alpha(theme.palette.error.main, 0.12)`, as `StatusBadge` does.
 - A new colour needs a value for both modes in `colors.ts`, and a reason why the existing ones are not enough. If it is used for text add it to the test of the contrast.
@@ -57,7 +58,7 @@ Do not write colours outside the theme. This table has the names to use in `sx`;
 
 ## Fonts
 
-There are two fonts, both included in the application: Source Sans 3 to read (titles, labels, descriptions, messages) and JetBrains Mono for what is exact (values, commands, buttons, inputs, menus, tables, and the log). Select them with the variant of `Typography` instead of `fontFamily`, `fontSize`, or `fontWeight`.
+There are two fonts, both included in the application: Source Sans 3 to read (titles, labels, descriptions, messages) and JetBrains Mono for what is exact (values, commands, buttons, inputs, menus, tables, and the log). The input of the chat uses the first one, since it is for messages. Select them with the variant of `Typography` instead of `fontFamily`, `fontSize`, or `fontWeight`.
 
 <!-- prettier-ignore -->
 | Variant | Use |

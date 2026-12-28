@@ -66,6 +66,10 @@ export default function createBosonTheme(mode: Mode) {
       redCamera: { main: colors.redCamera },
       blueCamera: { main: colors.blueCamera },
       guideCameras: colors.guideCameras,
+      ownMessage: {
+        main: colors.ownMessage,
+        contrastText: colors.ownMessageText,
+      },
       divider: colors.border,
       action: {
         active: colors.textMuted,

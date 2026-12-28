@@ -49,7 +49,11 @@ const Bubble = React.memo(function Bubble({
         }}
       >
         {first && (
-          <Typography variant='caption' color='textSecondary' sx={{ px: 0.5 }}>
+          <Typography
+            variant='caption'
+            color='textSecondary'
+            sx={{ px: 0.5, fontFamily: 'fontFamily' }}
+          >
             {author}
           </Typography>
         )}
@@ -60,9 +64,10 @@ const Bubble = React.memo(function Bubble({
               px: 1.5,
               py: 0.75,
               border: 1,
-              borderColor: 'divider',
+              borderColor: mine ? 'transparent' : 'divider',
               borderRadius: 1.5,
-              bgcolor: mine ? 'action.selected' : 'background.paper',
+              bgcolor: mine ? 'ownMessage.main' : 'background.paper',
+              color: mine ? 'ownMessage.contrastText' : 'text.primary',
               typography: 'body1',
               whiteSpace: 'pre-wrap',
               overflowWrap: 'anywhere',

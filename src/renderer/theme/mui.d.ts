@@ -16,6 +16,7 @@ declare module '@mui/material/styles' {
     redCamera: { main: string };
     blueCamera: { main: string };
     guideCameras: string[];
+    ownMessage: { main: string; contrastText: string };
   }
 
   interface PaletteOptions {
@@ -23,6 +24,7 @@ declare module '@mui/material/styles' {
     redCamera: { main: string };
     blueCamera: { main: string };
     guideCameras: string[];
+    ownMessage: { main: string; contrastText: string };
   }
 
   interface TypographyVariants {

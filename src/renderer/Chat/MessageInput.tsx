@@ -76,7 +76,8 @@ export default function MessageInput({
         multiline
         maxRows={5}
         placeholder='Message'
-        sx={{ py: 0.5, px: 0.75 }}
+        // The messages are to read, and not values as in the other inputs.
+        sx={{ py: 0.5, px: 0.75, typography: 'body1' }}
         startAdornment={
           <InputAdornment position='start'>
             <HeaderIconButton

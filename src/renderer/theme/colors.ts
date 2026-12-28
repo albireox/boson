@@ -27,6 +27,9 @@ export interface Colors {
   /** The lines of the BOSS cameras in the plots, which are not the state of anything. */
   redCamera: string;
   blueCamera: string;
+  /** The bubbles of the messages of the user in the chat, and their text. */
+  ownMessage: string;
+  ownMessageText: string;
   /**
    * The lines of the six guide cameras in the plots. The order is important, since those
    * next to each other can also be told apart with colour blindness.
@@ -54,6 +57,8 @@ export const COLORS: Record<Mode, Colors> = {
     reading: '#F2E750',
     redCamera: '#D55181',
     blueCamera: '#3987E5',
+    ownMessage: '#2461AD',
+    ownMessageText: '#FFFFFF',
     guideCameras: [
       '#338CED',
       '#E76624',
@@ -78,6 +83,8 @@ export const COLORS: Record<Mode, Colors> = {
     reading: '#B8A000',
     redCamera: '#C23A72',
     blueCamera: '#2A78D6',
+    ownMessage: '#1F6BCB',
+    ownMessageText: '#FFFFFF',
     guideCameras: [
       '#257DE0',
       '#F47230',
