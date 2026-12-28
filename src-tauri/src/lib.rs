@@ -101,6 +101,7 @@ pub fn run() {
             commands::list_sounds,
             commands::play_sound,
             commands::add_sound,
+            commands::save_text,
             commands::update_status,
             commands::install_update,
             commands::script_info,

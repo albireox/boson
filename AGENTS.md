@@ -23,7 +23,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `src/store.rs`, `src/defaults.json` — The configuration and its default values.
   - `src/clock.rs` — The offset of the clock of the computer, which at APO may be in TAI, from a public time server.
   - `src/chat.rs` — The unread messages of the chat, their notifications, the badge of the icon, and whether the chat is in the main window or in its own.
-  - `src/download.rs` — Saves the logs of the session. It uses `rfd` and not the dialog plugin of Tauri, which changes `window.confirm` in the external scripts.
+  - `src/download.rs` — Saves the logs of the session, and the texts of the front-end (`saveText`), in a file that the user chooses. It uses `rfd` and not the dialog plugin of Tauri, which changes `window.confirm` in the external scripts.
   - `src/files.rs` — Files created by the actors, which are in a web server.
   - `src/sounds/` — The sounds. `events.rs` decides which replies have one, and `player.rs` plays the files.
   - `src/tunnels.rs` — The tunnels to the other observatory, which are tried if the current one fails.

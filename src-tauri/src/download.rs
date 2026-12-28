@@ -5,13 +5,14 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-//! Saves the logs of the session in a file chosen by the user.
+//! Saves the logs of the session, or a text, in a file chosen by the user.
 
 use std::path::Path;
 
-use anyhow::Error;
+use anyhow::{Context, Error};
 use rfd::{AsyncFileDialog, AsyncMessageDialog, MessageLevel};
 use tauri::{AppHandle, Manager, WebviewWindow};
+use tokio::sync::oneshot;
 
 use crate::connection::Client;
 
@@ -56,6 +57,39 @@ fn save(app: &AppHandle, path: &Path) -> anyhow::Result<()> {
     app.state::<Client>().session_log()?.save(path)?;
     log::info!("Saved the logs in {}.", path.display());
     Ok(())
+}
+
+/// Asks where to save a text, and saves it. Returns the name of the file, or nothing if the
+/// user cancels. The dialog asks before replacing a file.
+pub async fn save_text(
+    window: WebviewWindow,
+    name: String,
+    text: String,
+) -> anyhow::Result<Option<String>> {
+    let (sender, receiver) = oneshot::channel();
+    let parent = window.clone();
+    // The dialogs can only be created there.
+    window.run_on_main_thread(move || {
+        let choice = AsyncFileDialog::new()
+            .set_title("Save as")
+            .set_file_name(name)
+            .set_can_create_directories(true)
+            .set_parent(&parent)
+            .save_file();
+        // It is only closed if the command was cancelled.
+        let _ = sender.send(choice);
+    })?;
+
+    let Some(file) = receiver.await?.await else {
+        return Ok(None);
+    };
+    let name = file.file_name();
+    tauri::async_runtime::spawn_blocking(move || {
+        std::fs::write(file.path(), text)
+            .with_context(|| format!("could not save {}", file.file_name()))
+    })
+    .await??;
+    Ok(Some(name))
 }
 
 fn show_error(app: &AppHandle, error: Error) {

@@ -287,6 +287,14 @@ export async function addSound(file: File) {
   await invoke('add_sound', await file.arrayBuffer(), { headers });
 }
 
+/**
+ * Asks the user where to save a text, with a name by default. Returns the name of the file,
+ * or `null` if they cancel.
+ */
+export function saveText(name: string, text: string) {
+  return invoke<string | null>('save_text', { name, text });
+}
+
 /** Opens or focuses a window. `log` always opens a new log window. */
 export function openWindow(name: string) {
   invoke('open_window', { name }).catch(console.error);

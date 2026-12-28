@@ -28,7 +28,7 @@ use crate::secrets::Secrets;
 use crate::sounds::Sounds;
 use crate::store::Store;
 use crate::updates::{UpdateStatus, Updates};
-use crate::{STORE_CHANGED_EVENT, chat, files, menu, tunnels, updates, windows};
+use crate::{STORE_CHANGED_EVENT, chat, download, files, menu, tunnels, updates, windows};
 
 /// An error whose message is sent to the front-end.
 #[derive(Debug)]
@@ -301,6 +301,17 @@ pub async fn add_sound(sounds: State<'_, Arc<Sounds>>, request: Request<'_>) -> 
         return Err(anyhow::anyhow!("invalid sound file").into());
     };
     Ok(sounds.files().add(&name, data.clone())?)
+}
+
+/// Asks the user where to save a text. Returns the name of the file, or nothing if they
+/// cancel. The front-end cannot choose the file, only suggest its name.
+#[tauri::command]
+pub async fn save_text(
+    window: WebviewWindow,
+    name: String,
+    text: String,
+) -> Result<Option<String>> {
+    Ok(download::save_text(window, name, text).await?)
 }
 
 #[tauri::command]

@@ -14,17 +14,20 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import { Save } from 'lucide-react';
 import React from 'react';
-import { sendCommand } from 'renderer/api';
+import { saveText, sendCommand } from 'renderer/api';
 import {
   BosonHeader,
+  HeaderIconButton,
   LineEditor,
   Panel,
   WindowTitle,
 } from 'renderer/components';
-import { useConnectionStatus } from 'renderer/hooks';
+import { useConnectionStatus, useFeedback } from 'renderer/hooks';
 import LoopLog from './LoopLog';
 import LoopRunner, { type LoopState } from './LoopRunner';
+import OpenFileButton from './OpenFileButton';
 import parseLoop, { type LoopError, parseCycles } from './parseLoop';
 import { type LoopSettings, parseSettings } from './settings';
 
@@ -75,6 +78,19 @@ export default function LoopCommands() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newSettings));
   };
 
+  // The last one opened or saved, until the commands are edited.
+  const [file, setFile] = React.useState<{ name: string; text: string }>();
+  const currentFile = file?.text === settings.text ? file : undefined;
+  const { showError } = useFeedback();
+  const save = async () => {
+    const { text } = settings;
+    const name = await saveText(
+      file?.name ?? 'commands.txt',
+      text.endsWith('\n') ? text : `${text}\n`
+    );
+    if (name !== null) setFile({ text, name });
+  };
+
   const [runner] = React.useState(() => new LoopRunner(sendCommand));
   const loop = React.useSyncExternalStore(runner.subscribe, runner.getState);
   const isIdle = loop.state === 'idle';
@@ -107,6 +123,22 @@ export default function LoopCommands() {
     >
       <BosonHeader>
         <WindowTitle sx={{ flexGrow: 1 }}>Loop commands</WindowTitle>
+        <OpenFileButton
+          disabled={!isIdle}
+          hasChanges={settings.text.trim() !== '' && !currentFile}
+          onOpen={(text, name) => {
+            // The lines that are running cannot change.
+            if (runner.getState().state !== 'idle') return;
+            change({ text });
+            setFile({ text, name });
+          }}
+        />
+        <HeaderIconButton
+          Icon={Save}
+          label='Save as'
+          disabled={settings.text.trim() === ''}
+          onClick={() => void save().catch(showError)}
+        />
         {isIdle ? (
           <Button
             variant='contained'
@@ -134,7 +166,7 @@ export default function LoopCommands() {
           title='Commands'
           note={
             <Box component='span' role='status' sx={{ color: message.color }}>
-              {message.text}
+              {message.text || currentFile?.name}
             </Box>
           }
         >

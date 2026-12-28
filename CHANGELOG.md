@@ -6,6 +6,7 @@
 
 - Themes with other colours, in the new _Appearance_ preferences, which also have the light, dark, or system mode. Each mode has its own theme, and by default they look as before. _Night Vision_ is dim and red, to keep the eyes adapted to the dark.
 - A button at the top of the _FPS_ window to stop the robots, no matter who moved them. It does not ask for confirmation.
+- The _Loop commands_ window can load the commands from a text file, and save them, as _Run Commands_ in STUI.
 
 ### ✨ Improved
 

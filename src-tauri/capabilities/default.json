@@ -69,6 +69,7 @@
     "allow-list-sounds",
     "allow-play-sound",
     "allow-add-sound",
+    "allow-save-text",
     "allow-update-status",
     "allow-install-update"
   ]
