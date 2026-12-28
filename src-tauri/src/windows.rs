@@ -133,6 +133,8 @@ struct WindowParams {
     min_height: Option<f64>,
     max_width: Option<f64>,
     max_height: Option<f64>,
+    /// Whether the height is always that of the contents, and the user cannot change it.
+    fixed_height: bool,
     x: Option<f64>,
     y: Option<f64>,
 }
@@ -143,16 +145,17 @@ impl WindowParams {
     }
 
     /// The limits for the size of the window. `content` is the height of its contents, if
-    /// it is known, which has preference over the minimum height.
-    fn constraints(&self, content: Option<f64>) -> WindowSizeConstraints {
+    /// it is known, which has preference over the minimum height. With `is_locked` it is the
+    /// only one possible.
+    fn constraints(&self, content: Option<f64>, is_locked: bool) -> WindowSizeConstraints {
         let max_height = min_option(self.max_height, content);
         let min_height = self.min_height.unwrap_or(MIN_SIZE);
         let unit = |value: f64| LogicalUnit::new(value).into();
         WindowSizeConstraints {
             min_width: Some(unit(self.min_width.unwrap_or(MIN_SIZE))),
-            min_height: Some(unit(
-                max_height.map_or(min_height, |max| min_height.min(max)),
-            )),
+            min_height: Some(unit(max_height.map_or(min_height, |max| {
+                if is_locked { max } else { min_height.min(max) }
+            }))),
             max_width: self.max_width.map(unit),
             max_height: max_height.map(unit),
         }
@@ -353,7 +356,7 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
             }
         })
         .inner_size(width, height)
-        .inner_size_constraints(defaults.constraints(None));
+        .inner_size_constraints(defaults.constraints(None, false));
 
     #[cfg(target_os = "macos")]
     let builder = builder
@@ -377,7 +380,11 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
     app.state::<Fits>().lock().insert(
         label.clone(),
         WindowFit {
-            fit: Fit::new(height, is_user_height(&saved, &defaults)),
+            fit: if defaults.fixed_height {
+                Fit::fixed(height)
+            } else {
+                Fit::new(height, is_user_height(&saved, &defaults))
+            },
             changes: 0,
             can_move: false,
         },
@@ -449,18 +456,20 @@ pub fn show_all_contents(window: &WebviewWindow) {
 }
 
 fn apply_constraints(window: &WebviewWindow) -> Result<()> {
-    let content = window
+    let (content, is_locked) = window
         .state::<Fits>()
         .lock()
         .get(window.label())
-        .and_then(|state| state.fit.max());
+        .map_or((None, false), |state| {
+            (state.fit.max(), state.fit.is_locked())
+        });
     // They are applied when leaving the full screen.
     if let (Some(_), Some(defaults)) = (
         content,
         default_params(window.app_handle(), window.label()),
     ) && !fills_screen(window)
     {
-        window.set_size_constraints(defaults.constraints(content))?;
+        window.set_size_constraints(defaults.constraints(content, is_locked))?;
     }
     Ok(())
 }
@@ -826,12 +835,18 @@ mod tests {
             min_height: Some(720.0),
             ..Default::default()
         };
-        let constraints = params.constraints(Some(711.0));
+        let constraints = params.constraints(Some(711.0), false);
         assert_eq!(constraints.min_height, constraints.max_height);
         assert_eq!(
             constraints.max_height,
             Some(LogicalUnit::new(711.0).into())
         );
+
+        // Also if they are taller than the minimum, once the window shows all of them.
+        let constraints = params.constraints(Some(900.0), false);
+        assert_ne!(constraints.min_height, constraints.max_height);
+        let constraints = params.constraints(Some(900.0), true);
+        assert_eq!(constraints.min_height, constraints.max_height);
     }
 
     #[test]

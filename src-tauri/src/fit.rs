@@ -21,6 +21,8 @@ pub struct Fit {
     content: Option<f64>,
     /// The height selected by the user, or `None` to show all the contents.
     wanted: Option<f64>,
+    /// Whether the user cannot select a height, so that it always shows all the contents.
+    is_fixed: bool,
     /// The height after the last change.
     settled: f64,
     /// The minimum height of the contents since then.
@@ -35,10 +37,27 @@ impl Fit {
         Self {
             content: None,
             wanted: is_user_height.then_some(height),
+            is_fixed: false,
             settled: height,
             lowest: f64::MAX,
             pending: None,
         }
+    }
+
+    /// For a window that always follows its contents. `height` is only the initial one.
+    pub fn fixed(height: f64) -> Self {
+        Self {
+            is_fixed: true,
+            ..Self::new(height, false)
+        }
+    }
+
+    /// Whether the user cannot change the height, since all the contents are visible. It is
+    /// false until the window has its new height, and if it does not fit in the screen.
+    pub fn is_locked(&self) -> bool {
+        self.is_fixed
+            && self.pending.is_none()
+            && self.content.is_some_and(|max| is_same(self.settled, max))
     }
 
     /// Sets the height of the contents, and returns whether it has changed.
@@ -87,7 +106,8 @@ impl Fit {
             None => f64::MAX,
             Some(_) => self.settled.min(max) + TOLERANCE,
         };
-        let is_changed_by_user = !is_reverted && !(shortest..=tallest).contains(&current);
+        let is_changed_by_user =
+            !self.is_fixed && !is_reverted && !(shortest..=tallest).contains(&current);
         if is_changed_by_user {
             self.wanted = Some(current);
         }
@@ -237,6 +257,41 @@ mod tests {
             assert_eq!(window.resize(550.0), 550.0);
             assert_eq!(window.set_content(900.0), 550.0);
         }
+    }
+
+    #[test]
+    fn fixed_windows_always_follow_the_content() {
+        let mut window = Window {
+            fit: Fit::fixed(450.0),
+            height: 450.0,
+        };
+        assert!(!window.fit.is_locked());
+        for height in [300.0, 700.0, 250.0] {
+            window.fit.set_content(height);
+            assert!(!window.fit.is_locked());
+            assert_eq!(window.set_content(height), height);
+            assert!(window.fit.is_locked());
+            assert_eq!(window.fit.height_to_save(height), height);
+        }
+        // Some window managers can ignore the limits.
+        assert_eq!(window.resize(200.0), 250.0);
+
+        // The user can make it taller after moving it up.
+        assert_eq!(window.set_content(1400.0), SCREEN);
+        assert!(!window.fit.is_locked());
+        assert_eq!(window.resize(1200.0), 1200.0);
+        assert_eq!(window.set_content(600.0), 600.0);
+        assert!(window.fit.is_locked());
+    }
+
+    #[test]
+    fn fixed_windows_are_not_locked_until_they_have_the_new_height() {
+        let mut fit = Fit::fixed(300.0);
+        fit.set_content(700.0);
+        assert_eq!(fit.settle(300.0, SCREEN), Some(700.0));
+        assert!(!fit.is_locked());
+        assert_eq!(fit.settle(700.0, SCREEN), None);
+        assert!(fit.is_locked());
     }
 
     #[test]

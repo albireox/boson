@@ -7,6 +7,8 @@
 
 import { Box, Stack } from '@mui/material';
 import { RefreshCw } from 'lucide-react';
+import React from 'react';
+import { showAllContents } from 'renderer/api';
 import {
   BosonHeader,
   CommandIconButton,
@@ -15,8 +17,31 @@ import {
 } from 'renderer/components';
 import { useServerChanges } from 'renderer/hooks';
 import ActiveAlerts from './ActiveAlerts';
-import DisabledRules from './DisabledRules';
+import DisabledRules, { type RuleDialog } from './DisabledRules';
 import { STATUS_COMMAND } from './model';
+
+/** Enough for the largest dialog, since the user cannot make the window taller. */
+const DIALOG_HEIGHT = 350;
+
+function Contents() {
+  const [dialog, setDialog] = React.useState<RuleDialog | null>(null);
+
+  const changeDialog = (newDialog: RuleDialog | null) => {
+    setDialog(newDialog);
+    if (newDialog) showAllContents().catch(console.error);
+  };
+
+  return (
+    <WindowContent
+      sx={{ px: 2, py: 1.5, minHeight: dialog ? DIALOG_HEIGHT : undefined }}
+    >
+      <Stack spacing={1.5}>
+        <ActiveAlerts />
+        <DisabledRules dialog={dialog} onDialogChange={changeDialog} />
+      </Stack>
+    </WindowContent>
+  );
+}
 
 export default function Alerts() {
   const server = useServerChanges();
@@ -41,12 +66,7 @@ export default function Alerts() {
         />
       </BosonHeader>
       {/* The alerts of other server are not valid. */}
-      <WindowContent sx={{ px: 2, py: 1.5 }}>
-        <Stack key={server} spacing={1.5}>
-          <ActiveAlerts />
-          <DisabledRules />
-        </Stack>
-      </WindowContent>
+      <Contents key={server} />
     </Box>
   );
 }

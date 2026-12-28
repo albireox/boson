@@ -178,6 +178,16 @@ export default function createBosonTheme(mode: Mode) {
                 props: { size: 'small' },
                 style: { padding: '3px 10px', fontSize: 12 },
               },
+              // The border is part of the padding, so that all the variants have the same
+              // size, which is also the height of the inputs.
+              {
+                props: { variant: 'outlined' },
+                style: { padding: '5px 13px' },
+              },
+              {
+                props: { variant: 'outlined', size: 'small' },
+                style: { padding: '2px 9px' },
+              },
             ],
           },
         },

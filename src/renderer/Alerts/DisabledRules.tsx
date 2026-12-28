@@ -16,7 +16,6 @@ import {
   TableRow,
 } from '@mui/material';
 import { EllipsisVertical } from 'lucide-react';
-import React from 'react';
 import { HeaderIconButton, Panel, StatusBadge } from 'renderer/components';
 import { useFeedback, useIsCurrent, useKeywords } from 'renderer/hooks';
 import {
@@ -29,7 +28,16 @@ import { AddRuleDialog, DownInstrumentDialog } from './AlertDialogs';
 import RowMenu, { useRowMenu } from './RowMenu';
 import { getSeverityColor, getSeverityLabel } from './severity';
 
-export default function DisabledRules() {
+export type RuleDialog = 'rule' | 'instrument';
+
+interface DisabledRulesProps {
+  /** The dialog that is open. */
+  dialog: RuleDialog | null;
+  onDialogChange: (dialog: RuleDialog | null) => void;
+}
+
+export default function DisabledRules(props: DisabledRulesProps) {
+  const { dialog, onDialogChange } = props;
   const { send } = useFeedback();
   const keywords = useKeywords([
     'alerts.disabledAlertRules',
@@ -37,9 +45,6 @@ export default function DisabledRules() {
     'alerts.instrumentNames',
   ]);
   const { menu, open, close } = useRowMenu<Rule>();
-  const [dialog, setDialog] = React.useState<'rule' | 'instrument' | null>(
-    null
-  );
 
   const isCurrent = useIsCurrent();
   const areRulesCurrent = isCurrent(keywords['alerts.disabledAlertRules']);
@@ -56,10 +61,10 @@ export default function DisabledRules() {
       flush
       actions={
         <Stack direction='row' spacing={1}>
-          <Button size='small' onClick={() => setDialog('rule')}>
+          <Button size='small' onClick={() => onDialogChange('rule')}>
             Add rule
           </Button>
-          <Button size='small' onClick={() => setDialog('instrument')}>
+          <Button size='small' onClick={() => onDialogChange('instrument')}>
             Down instrument
           </Button>
         </Stack>
@@ -148,10 +153,13 @@ export default function DisabledRules() {
           </MenuItem>
         )}
       </RowMenu>
-      <AddRuleDialog open={dialog === 'rule'} onClose={() => setDialog(null)} />
+      <AddRuleDialog
+        open={dialog === 'rule'}
+        onClose={() => onDialogChange(null)}
+      />
       <DownInstrumentDialog
         open={dialog === 'instrument'}
-        onClose={() => setDialog(null)}
+        onClose={() => onDialogChange(null)}
         instruments={getInstrumentNames(keywords['alerts.instrumentNames'])}
       />
     </Panel>

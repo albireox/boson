@@ -1,5 +1,15 @@
 # Changelog
 
+## Next release
+
+### ✨ Improved
+
+- The _Alerts_ window has a fixed width, and its height is always that of the tables.
+
+### 🔧 Fixed
+
+- The buttons do not change their height when they are highlighted or loading, such as _Load_ in the _HAL_ window.
+
 ## 0.8.0-beta.1 - 2026-12-28
 
 ### 💥 Breaking changes

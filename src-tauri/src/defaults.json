@@ -91,9 +91,10 @@
     "alerts": {
       "width": 720,
       "height": 450,
-      "minWidth": 600,
+      "minWidth": 720,
       "minHeight": 300,
-      "maxWidth": 900
+      "maxWidth": 720,
+      "fixedHeight": true
     },
     "apogee": {
       "width": 480,
