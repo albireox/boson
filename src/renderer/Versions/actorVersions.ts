@@ -68,8 +68,8 @@ const KEYWORDS: Record<string, VersionKeyword[]> = {
   ],
 };
 
-/** It does not have a command to get its version. */
-const WITHOUT_VERSION = ['apogeebpr'];
+/** They do not have a command to get their version. */
+const WITHOUT_VERSION = ['apogee', 'apogeebpr', 'apogeecal'];
 
 const COMMANDS: Record<string, string> = {
   tcc: 'show version',

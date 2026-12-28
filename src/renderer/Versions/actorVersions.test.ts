@@ -25,7 +25,15 @@ const keyword = (...values: unknown[]): Keyword => ({
   code: 'i',
 });
 
-const ACTORS = ['apogeebpr', 'cherno', 'hal', 'jaeger', 'tcc'];
+const ACTORS = [
+  'apogee',
+  'apogeebpr',
+  'apogeecal',
+  'cherno',
+  'hal',
+  'jaeger',
+  'tcc',
+];
 const ROWS = getVersionRows(ACTORS);
 
 it('asks for the versions', () => {
@@ -42,7 +50,9 @@ it('knows the keywords of each actor', () => {
   expect(names).toContain('hal.version');
   expect(names).toContain('tcc.Version');
   expect(names).toContain('jaeger.kaiju_version');
-  expect(names).not.toContain('apogeebpr.version');
+  for (const actor of ['apogee', 'apogeebpr', 'apogeecal']) {
+    expect(names).not.toContain(`${actor}.version`);
+  }
 });
 
 it('reads the versions', () => {
