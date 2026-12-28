@@ -8,7 +8,8 @@
 import { alpha, createTheme, type CSSObject } from '@mui/material/styles';
 import { Square, SquareCheck, SquareMinus } from 'lucide-react';
 import { createElement } from 'react';
-import { COLORS, type Mode } from './colors';
+import type { Mode } from './colors';
+import { getThemeId, THEMES } from './themes';
 
 const SANS = "'Source Sans 3 Variable', system-ui, sans-serif";
 const MONO = "'JetBrains Mono Variable', ui-monospace, monospace";
@@ -25,10 +26,11 @@ const LABEL = {
 
 /**
  * Creates the theme of the application. The style of the MUI components is defined
- * here, so that the windows do not need to override it.
+ * here, so that the windows do not need to override it. `id` is one of the themes of that
+ * mode, which only have different colours.
  */
-export default function createBosonTheme(mode: Mode) {
-  const colors = COLORS[mode];
+export default function createBosonTheme(mode: Mode, id?: string) {
+  const { colors } = THEMES[mode][getThemeId(mode, id)];
   const border = `1px solid ${colors.border}`;
 
   // Elements over the rest of the window.

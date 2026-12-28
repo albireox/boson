@@ -2,6 +2,10 @@
 
 ## Next release
 
+### 🚀 New
+
+- Themes with other colours, in the new _Appearance_ preferences, which also have the light, dark, or system mode. Each mode has its own theme, and by default they look as before. _Night Vision_ is dim and red, to keep the eyes adapted to the dark.
+
 ### ✨ Improved
 
 - The _Alerts_ window has a fixed width, and its height is always that of the tables.

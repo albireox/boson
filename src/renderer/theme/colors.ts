@@ -38,10 +38,10 @@ export interface Colors {
 }
 
 /**
- * All the colours of the application. The interface is grey, and colours are only
- * used for the state of something.
+ * All the colours of the default theme. The interface is grey, and colours are only used
+ * for the state of something. The rest of the themes are in `themes.ts`.
  */
-export const COLORS: Record<Mode, Colors> = {
+export const DEFAULT: Record<Mode, Colors> = {
   dark: {
     background: '#151515',
     surface: '#1D1D1D',

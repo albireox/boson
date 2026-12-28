@@ -6,6 +6,7 @@
  */
 
 export { default as AdvancedPane } from './AdvancedPane';
+export { default as AppearancePane } from './AppearancePane';
 export { default as ConnectionPane } from './ConnectionPane';
 export { default as InterfacePane } from './InterfacePane';
 export { default as NotificationsPane } from './NotificationsPane';

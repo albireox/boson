@@ -17,6 +17,7 @@ import * as React from 'react';
 import { isMac } from 'renderer/platform';
 import {
   AdvancedPane,
+  AppearancePane,
   ConnectionPane,
   InterfacePane,
   NotificationsPane,
@@ -30,6 +31,7 @@ import TelescopePane from './panes/windows/TelescopePane';
 const PANES = {
   General: {
     Connection: ConnectionPane,
+    Appearance: AppearancePane,
     Interface: InterfacePane,
     Notifications: NotificationsPane,
     Advanced: AdvancedPane,

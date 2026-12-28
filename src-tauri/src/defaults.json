@@ -338,6 +338,10 @@
   },
   "interface": {
     "mode": "system",
+    "themes": {
+      "light": "boson",
+      "dark": "boson"
+    },
     "raUnits": "degrees",
     "angleStyle": "sexagesimal",
     "saveWindows": true,

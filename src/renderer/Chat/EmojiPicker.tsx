@@ -7,6 +7,7 @@
 
 import data from '@emoji-mart/data';
 import { useTheme } from '@mui/material';
+import { decomposeColor } from '@mui/material/styles';
 import { Picker } from 'emoji-mart';
 import React from 'react';
 
@@ -14,9 +15,14 @@ interface EmojiPickerProps {
   onSelect: (emoji: string) => void;
 }
 
+/** As emoji-mart needs the colours. */
+function toRgb(color: string) {
+  return decomposeColor(color).values.join(', ');
+}
+
 /** The picker of emoji-mart, which is a web component. */
 export default function EmojiPicker({ onSelect }: EmojiPickerProps) {
-  const { mode } = useTheme().palette;
+  const { mode, background, text } = useTheme().palette;
   const ref = React.useRef<HTMLDivElement>(null);
   const select = React.useEffectEvent(onSelect);
 
@@ -36,5 +42,11 @@ export default function EmojiPicker({ onSelect }: EmojiPickerProps) {
     return () => container?.replaceChildren();
   }, [mode]);
 
-  return <div ref={ref} style={{ height: '100%' }} />;
+  const style = {
+    height: '100%',
+    '--rgb-background': toRgb(background.paper),
+    '--rgb-input': toRgb(background.default),
+    '--rgb-color': toRgb(text.primary),
+  } as React.CSSProperties;
+  return <div ref={ref} style={style} />;
 }

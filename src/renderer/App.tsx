@@ -78,7 +78,12 @@ export default function App() {
 
   const systemMode = mediaMode ? 'dark' : 'light';
   const themeMode = mode === 'system' ? systemMode : mode;
-  const theme = React.useMemo(() => createBosonTheme(themeMode), [themeMode]);
+  // Each mode has its own.
+  const [themeId] = useStore<string>(`interface.themes.${themeMode}`);
+  const theme = React.useMemo(
+    () => createBosonTheme(themeMode, themeId),
+    [themeMode, themeId]
+  );
 
   return (
     <ThemeProvider theme={theme}>

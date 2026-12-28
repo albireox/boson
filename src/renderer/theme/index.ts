@@ -7,3 +7,4 @@
 
 export type { Mode } from './colors';
 export { default as createBosonTheme } from './theme';
+export { getThemeId, type Theme, THEMES } from './themes';

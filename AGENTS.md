@@ -68,7 +68,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `version.ts` — Compares the versions of the actors.
   - `profile.ts` — The connection profiles, with `hooks/useProfiles.ts`, used by the main window and the preferences.
   - `panZoom.ts` — The part that is visible of something that can be zoomed and moved with the mouse, with `hooks/usePanZoom.ts`. Used by the FPS and snapshots windows. The FITS images have their own in `fits-viewer`.
-  - `theme/` — The style of the application. `colors.ts` has the colours for each mode, and `theme.ts` the MUI theme.
+  - `theme/` — The style of the application. `colors.ts` has the colours of the default theme for each mode, `themes.ts` the rest of the themes that the user can choose, and `theme.ts` the MUI theme.
   - `components/`, `hooks/` — Shared components and hooks.
 - `packages/boson-script/` — The interface for the external scripts, and examples of the commands that they can send. See its `README.md`. The scripts, and everything to write them, are in [boson-scripts](https://github.com/sdss/boson-scripts).
 - `packages/fits-viewer/` — Library to read and show FITS images. See its `README.md`.
@@ -129,7 +129,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Each option needs its default value in `defaults.json` and a control in a pane of `Preferences/`, which can be the one of a related window. Do not make configurable the limits of the hardware, or disable with an option the confirmations before moving the telescope.
 - The windows are independent web pages and do not share memory. The state that they have in common belongs in the back-end.
 - Use the MUI 9 API: `sx` instead of system props, `slotProps` instead of `PaperProps` and similar, and `<Grid size={...}>`.
-- The style is defined in the MUI theme, not in the windows or in CSS files. To change how a type of component looks edit `theme/theme.ts`, and use `sx` only for the layout. Do not write colours or font names outside `theme/`: use the ones in the theme (for example, `text.secondary` or `fontFamilyMono`), so that both the light and dark modes work.
+- The style is defined in the MUI theme, not in the windows or in CSS files. To change how a type of component looks edit `theme/theme.ts`, and use `sx` only for the layout. Do not write colours or font names outside `theme/`: use the ones in the theme (for example, `text.secondary` or `fontFamilyMono`), so that both the light and dark modes, and all the themes, work. The names of the themes are in the configuration of the users, so do not change or remove them.
 - Use `@mui/x-charts` for the plots, and `Table` from MUI for the tables. Do not use libraries that need a license.
 - The content security policy does not allow external resources, `eval`, or WebAssembly. Files in `public` or loaded in other ways must be part of the application.
 - To add a window, add its name in `windows.rs`, `menu.rs`, `App.tsx`, and `capabilities/default.json`, and its size in `defaults.json`. Add also a keyboard shortcut by default, in `SHORTCUTS` in `menu.rs`, that is not used by other item or by the system. The windows in the _Scripts_ menu do not have them.

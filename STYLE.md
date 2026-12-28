@@ -17,10 +17,11 @@ These are recommendations meant to keep a uniform user experience, not strict re
 <!-- prettier-ignore -->
 | What | Where |
 | --- | --- |
-| Colours, for the light and dark modes | [colors.ts](src/renderer/theme/colors.ts) |
+| Colours of the default theme, for the light and dark modes | [colors.ts](src/renderer/theme/colors.ts) |
+| Colours of the rest of the themes | [themes.ts](src/renderer/theme/themes.ts) |
 | Fonts, sizes, and the style of the MUI components | [theme.ts](src/renderer/theme/theme.ts) |
 | Types of what the theme adds to MUI | [mui.d.ts](src/renderer/theme/mui.d.ts) |
-| Test of the contrast of the colours | [colors.test.ts](src/renderer/theme/colors.test.ts) |
+| Test of the colours of all the themes | [themes.test.ts](src/renderer/theme/themes.test.ts) |
 | Shared components | [components/](src/renderer/components/) |
 | States of the elements in a diagram | [tones.ts](src/renderer/components/tones.ts) and [ToneSwatch.tsx](src/renderer/components/ToneSwatch.tsx) |
 | Sizes of the windows | [defaults.json](src-tauri/src/defaults.json) |
@@ -29,7 +30,7 @@ To change how a type of component looks in all the windows edit the theme. In a 
 
 ## Colours
 
-Do not write colours outside the theme. This table has the names to use in `sx`; in the code that needs the value, such as the plots, get it with `useTheme` (`theme.palette.error.main`). The values are only in `colors.ts`.
+Do not write colours outside the theme. This table has the names to use in `sx`; in the code that needs the value, such as the plots, get it with `useTheme` (`theme.palette.error.main`). The values are only in `colors.ts` and `themes.ts`.
 
 <!-- prettier-ignore -->
 | Name in `sx` | Use |
@@ -53,7 +54,10 @@ Do not write colours outside the theme. This table has the names to use in `sx`;
 - There is no accent colour: `primary` is the colour of the text. The only exception is the blue of the messages of the user in the chat, as in other chat applications.
 - Normal values are `text.primary`, not green. Use `success` in badges and diagrams, not for each value that is correct.
 - For a coloured background use the colour of the state with a low opacity, `alpha(theme.palette.error.main, 0.12)`, as `StatusBadge` does.
-- A new colour needs a value for both modes in `colors.ts`, and a reason why the existing ones are not enough. If it is used for text add it to the test of the contrast.
+- The user can choose a theme for each mode. They only change the colours of the interface, and never those of the FITS images and the PDFs: the default ones are grey, and others have a tint, but what each colour means is the same. The tests check that in all of them the text is legible, and that the states look different from each other and from the text. A theme uses the lines of the cameras of the default one, which were chosen for colour blindness.
+- _Night Vision_ is the exception. It only has red light, and is dim on purpose, so its secondary text has less contrast. Red does not stand out in it, so the errors are a bright pink and the warnings amber. The lines of the cameras in the plots keep their colours, since there are not enough reds to tell them apart.
+- To add a theme, add its colours to `themes.ts`. The panels (`surface`) are lighter than the window (`background`), in both modes. If a colour of its palette does not pass the tests change the colour, not the limits.
+- A new colour needs a value for both modes in `colors.ts`, and a reason why the existing ones are not enough. If the themes can share it they do not need their own. If it is used for text add it to the tests.
 - In `Typography` the grey is `color='textSecondary'`. In `sx` it is `text.secondary`.
 
 ## Fonts
@@ -185,7 +189,7 @@ See AGENTS.md for how to choose the size of a window and the area to move it.
 
 Before finishing a change in the interface:
 
-- Look at it in the light and dark modes, and at the minimum and maximum sizes of the window.
+- Look at it in the light and dark modes, with the default theme, and at the minimum and maximum sizes of the window.
 - Check it without connection, without data, and with long values, warnings, and errors.
 - Check that there are no colours, fonts, or font sizes written in the window that could come from the theme.
 - If the change introduces a new convention, or modifies one, update this document.

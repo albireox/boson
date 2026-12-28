@@ -7,35 +7,10 @@
 
 import { Button } from '@mui/material';
 import { store } from 'renderer/api';
-import { SegmentedControl } from 'renderer/components';
 import { useStore } from 'renderer/hooks';
 import BooleanOption from '../components/BooleanOption';
 import Pane from '../components/Pane';
 import { Section, SettingList, SettingRow } from '../components/Section';
-
-const MODES = { light: 'Light', dark: 'Dark', system: 'System' };
-
-function Appearance() {
-  const [mode, setMode] = useStore<string>('interface.mode');
-
-  return (
-    <Section title='Appearance'>
-      <SettingList>
-        <SettingRow
-          title='Theme mode'
-          description='System uses the same mode as the operating system.'
-        >
-          <SegmentedControl
-            label='Theme mode'
-            options={MODES}
-            value={mode}
-            onChange={setMode}
-          />
-        </SettingRow>
-      </SettingList>
-    </Section>
-  );
-}
 
 function WindowManagement() {
   const [saveOnlyOnRequest] = useStore<boolean>('interface.saveOnlyOnRequest');
@@ -70,7 +45,6 @@ function WindowManagement() {
 export default function InterfacePane() {
   return (
     <Pane title='Interface'>
-      <Appearance />
       <WindowManagement />
     </Pane>
   );
