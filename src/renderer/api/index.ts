@@ -209,6 +209,14 @@ export function getKeywordChanges(since: number) {
   return invoke<KeywordChanges>('keyword_changes', { since });
 }
 
+/**
+ * The seconds to add to the clock of the computer to get the UTC time, or `null` if the
+ * back-end could not check it with a server. Use `useClock` instead.
+ */
+export function getClockOffset() {
+  return invoke<number | null>('clock_offset');
+}
+
 /** Downloads a file created by an actor from the web server of the observatory. */
 export function fetchFile(path: string) {
   return invoke<ArrayBuffer>('fetch_file', { path });

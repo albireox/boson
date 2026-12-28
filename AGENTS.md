@@ -21,6 +21,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `src/commands.rs` — The functions that the front-end can call.
   - `src/lib.rs` — Start-up, and the names of the events sent to the front-end.
   - `src/store.rs`, `src/defaults.json` — The configuration and its default values.
+  - `src/clock.rs` — The offset of the clock of the computer, which at APO may be in TAI, from a public time server.
   - `src/chat.rs` — The unread messages of the chat, their notifications, the badge of the icon, and whether the chat is in the main window or in its own.
   - `src/download.rs` — Saves the logs of the session. It uses `rfd` and not the dialog plugin of Tauri, which changes `window.confirm` in the external scripts.
   - `src/files.rs` — Files created by the actors, which are in a web server.
@@ -60,6 +61,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `CommandSequence/` — The window of a script that sends a list of commands once, with `LoopRunner`, and stops if one fails. Used by `ApogeeDark/` and `BossCalibrations/`. The commands to clean up after a failure are only sent if the user asks for it.
   - `AxisError/` — The offsets measured by the guider in RA and declination. It uses the plots and the exposures of `GuideMonitor/`.
   - `TelescopeControls/` — Moves the telescope to fixed positions at APO. `positions.ts` has them, and when they are blocked. It uses the bar and the warnings of `Slew/`, but always asks for confirmation before moving.
+  - `Ephemeris/` — The time and the Sun and the Moon at the observatory. `bodies.ts` has their positions, and `night.ts` what happens in a night. The tests compare them with astropy.
   - `Weather/` — What `apo` sends at APO. `status.ts` reads it, and also decides whether the enclosure is open in the overview. The limits, and which sensors are used for the overview and the startup status, are in `StartupStatus/status.ts`: the temperature and humidity are those of the site, since the sensors of the telescope are not reliable.
   - `Preferences/` — The preferences. `panes/` has the general ones, and `panes/windows/` those of the windows, grouped by subject.
   - `keywords.ts` — Functions to read the values of the keywords.
@@ -121,6 +123,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - The windows that show the result of each command, such as the loop commands and those that use `useActorCommands`, call `sendCommand` instead. A loop must stop if it is not known what happened with a command, and never continue in another connection.
 - The actors of each observatory are in `actors`, in the configuration. Get them with `useActors`.
 - Use `useObservatory` for what is different at each observatory, instead of the configuration, which may have changed after connecting.
+- Use `useClock` for the UTC time, and not `Date.now()`, when it is shown or used to calculate something, since the clock of the computer may be in TAI. The dates of the keywords and the replies are those of the computer, so compare them with `useNow`.
 - Use `useStore` for the configuration. The changes are shared with the other windows.
 - When adding or changing a feature, evaluate whether any of its parameters or behaviours should be an option in the preferences. Not everything should be one: add only those that a user may care about, such as a default value that they would change each time or a matter of preference, and choose a good value for the rest. Mention in the final response the options added, or those considered if it is not clear.
 - Each option needs its default value in `defaults.json` and a control in a pane of `Preferences/`, which can be the one of a related window. Do not make configurable the limits of the hardware, or disable with an option the confirmations before moving the telescope.

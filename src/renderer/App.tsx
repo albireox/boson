@@ -27,6 +27,7 @@ const WINDOWS: Record<string, React.ComponentType> = {
   chat: Chat,
   collimate: React.lazy(() => import('./Collimate')),
   configuration: React.lazy(() => import('./Configuration')),
+  ephemeris: React.lazy(() => import('./Ephemeris')),
   fiducials: React.lazy(() => import('./Fiducials')),
   focus_plot: React.lazy(() => import('./FocusPlot')),
   function_log: React.lazy(() => import('./LogFunction')),

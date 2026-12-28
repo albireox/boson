@@ -19,6 +19,7 @@
 //! - `commands`: functions that the front-end can call.
 
 mod chat;
+mod clock;
 mod commands;
 pub mod connection;
 mod download;
@@ -87,6 +88,7 @@ pub fn run() {
             commands::watch_keywords,
             commands::keyword_history,
             commands::keyword_changes,
+            commands::clock_offset,
             commands::fetch_file,
             commands::open_in_browser,
             commands::open_in_ds9,
@@ -195,6 +197,7 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
     app.manage(sounds);
     app.manage(client);
     app.manage(Chat::default());
+    app.manage(clock::Clock::default());
     menu::update(app);
     app.manage(Secrets::default());
     app.manage(Quitting::default());

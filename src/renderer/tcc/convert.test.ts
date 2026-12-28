@@ -63,7 +63,10 @@ describe('astronomy', () => {
   it('computes the times', () => {
     expect(toUtc(1798131600)).toBe('2026-12-24 17:00:00');
     expect(toTai(1798131600)).toBe('2026-12-24 17:00:37');
-    expect(toSjd(1798131600)).toBe(61399);
+    expect(toSjd(1798131600, 'APO')).toBe(61399);
+    // It changes at 14:24 at LCO and at 16:48 at APO.
+    expect(toSjd(1798131600 - 7200, 'APO')).toBe(61398);
+    expect(toSjd(1798131600 - 7200, 'LCO')).toBe(61399);
     expect(lmst(1798131600, LONGITUDES.APO)).toBeCloseTo(242.41485939888764, 8);
     expect(lmst(1798131600, LONGITUDES.LCO)).toBeCloseTo(277.54305739888764, 8);
   });

@@ -104,7 +104,7 @@ See AGENTS.md for how to choose the size of a window and the area to move it.
 
 ## Labels and values
 
-- Use `Field` for a label at the left and its value at the right, and `Value` for the value.
+- Use `Field` for a label at the left and its value at the right, and `Value` for the value. In a wide panel with several columns put the values next to their labels instead, aligned to the left, and leave the space between the columns (see `Ephemeris/`).
 - `Value` has the `severity` (`normal`, `warning`, or `error`), and `current`, from `useIsCurrent`, which makes it grey if it was received before the last connection and the server has not confirmed it since then. For elements that are not a `Value`, such as a table cell, use `getValueColor`.
 - A value that is not current cannot start an animation, highlight a panel, colour a badge, or disable a button that would otherwise be available, since it may not be true any more. The exception is a button to stop something, which stays available.
 - Do not leave a missing value empty, or use other texts:

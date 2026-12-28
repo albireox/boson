@@ -55,6 +55,8 @@
   - _Status_, a summary of the telescope, the instruments, the weather, and the FPS at APO.
 - _Telescope controls_, a window to initialise the axes and move the telescope to fixed positions at APO, ported from STUI.
 - _Axis error_, a window with plots of the offsets in RA and declination measured by the guider, ported from STUI.
+- _Ephemeris_, a window with the time in several scales, and a table and a plot with the sunset, the sunrise, the twilights, the moonrise, and the moonset at the observatory.
+- The _Ephemeris_ and _Telescope status_ windows check the clock of the computer with a time server, since it may be in TAI.
 - _Weather_, a window with the weather, the enclosure, the dust, the flux of the sky monitors, and the disk space of the hub at APO, from the `apo` actor.
 - An overview in the main window, in the tab that is now called _Status_, while `boson` is connected, with the state of the TCC, the telescope, the enclosure, the FPS, the guider, HAL, the spectrographs, and the alerts, and what needs attention in each one. A button asks all the actors for their status.
 - New options in the preferences, which are now grouped in _General_ and _Windows_:
@@ -174,6 +176,7 @@
 - In the guider and collimate windows the image of a camera that is not in the last exposure looked like a new one. All the images now have the number of their exposure, the guider says which ones are from a previous one, and they are removed when connecting to a different server.
 - The snapshots window could open an old snapshot, from before `boson` connected, instead of the last one.
 - The windows whose height does not depend on their contents, such as the preferences, the logs, and the FPS, always opened with the first height that was saved, ignoring later changes. They also open now completely inside the screen if they were taller than it, and the preferences are shorter by default.
+- The SJD in the _Telescope status_ window changed at the time of APO also at LCO.
 
 ### ⚙️ Engineering
 

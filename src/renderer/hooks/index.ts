@@ -12,6 +12,7 @@ export {
 export { default as useActors } from './useActors';
 export { default as useAngleFormat } from './useAngleFormat';
 export { default as useChatStatus } from './useChatStatus';
+export { default as useClock } from './useClock';
 export { default as useCommand, type CommandOptions } from './useCommand';
 export { default as useConnectionStatus } from './useConnectionStatus';
 export { default as useContentHeight } from './useContentHeight';

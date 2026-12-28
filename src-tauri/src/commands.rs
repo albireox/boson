@@ -19,6 +19,7 @@ use tauri::{AppHandle, Emitter, EventTarget, Manager, State, WebviewWindow};
 use tauri_plugin_notification::NotificationExt;
 
 use crate::chat::{Chat, ChatStatus};
+use crate::clock::Clock;
 use crate::connection::{
     Client, CommandResult, ConnectionSettings, ConnectionStatus, Keyword, KeywordChanges, Reply,
 };
@@ -187,6 +188,12 @@ pub async fn keyword_history(client: State<'_, Client>, name: String) -> Result<
 #[tauri::command]
 pub async fn keyword_changes(client: State<'_, Client>, since: u64) -> Result<KeywordChanges> {
     Ok(client.keyword_changes(since))
+}
+
+/// The seconds to add to the clock of the computer to get the UTC time, if known.
+#[tauri::command]
+pub async fn clock_offset(clock: State<'_, Clock>) -> Result<Option<f64>> {
+    Ok(clock.offset().await)
 }
 
 /// Downloads a file from the web server of the observatory.

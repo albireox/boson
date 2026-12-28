@@ -14,6 +14,7 @@ const COMMANDS: &[&str] = &[
     "watch_keywords",
     "keyword_history",
     "keyword_changes",
+    "clock_offset",
     "fetch_file",
     "open_in_browser",
     "open_in_ds9",

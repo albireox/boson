@@ -238,6 +238,13 @@
       "minHeight": 300,
       "maxWidth": 900
     },
+    "ephemeris": {
+      "width": 920,
+      "height": 674,
+      "minWidth": 860,
+      "minHeight": 320,
+      "maxWidth": 1200
+    },
     "weather": {
       "width": 560,
       "height": 728,

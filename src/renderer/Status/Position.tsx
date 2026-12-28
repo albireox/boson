@@ -8,7 +8,7 @@
 import { Box } from '@mui/material';
 import type { Keyword } from 'renderer/api';
 import { Field, Panel, Value } from 'renderer/components';
-import { useAngleFormat, useNow, useObservatory } from 'renderer/hooks';
+import { useAngleFormat, useClock, useObservatory } from 'renderer/hooks';
 import {
   getNetPosition,
   getPointing,
@@ -96,7 +96,7 @@ export function NetPosition({ keywords, isCurrent, isApo }: Props) {
 
 export function Pointing({ keywords, isCurrent, isApo }: Props) {
   const observatory = useObservatory();
-  const seconds = useNow(1000) / 1000;
+  const { now: seconds, warning } = useClock();
   const pointing = getPointing(keywords, observatory);
   const longitude = observatory === 'LCO' ? LONGITUDES.LCO : LONGITUDES.APO;
 
@@ -136,11 +136,11 @@ export function Pointing({ keywords, isCurrent, isApo }: Props) {
     { label: 'LMST', value: toShortHms(lmst(seconds, longitude)), unit: 'hms' },
     { label: 'UTC', value: toUtc(seconds) },
     { label: 'TAI', value: toTai(seconds) },
-    { label: 'SJD', value: toSjd(seconds).toString() },
+    { label: 'SJD', value: toSjd(seconds, observatory).toString() },
   ];
 
   return (
-    <Panel title='Pointing and time'>
+    <Panel title='Pointing and time' note={warning}>
       <Box
         sx={{
           display: 'grid',

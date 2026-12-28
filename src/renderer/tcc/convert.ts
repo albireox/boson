@@ -18,7 +18,7 @@ export const LCO_LATITUDE = -29.0146;
 /** Longitudes used for the sidereal time. */
 export const LONGITUDES = { APO: -105.820278, LCO: -70.69208 };
 
-const TAI_MINUS_UTC = 37;
+export const TAI_MINUS_UTC = 37;
 
 export const sind = (angle: number) => Math.sin(angle * RAD_PER_DEG);
 export const cosd = (angle: number) => Math.cos(angle * RAD_PER_DEG);
@@ -101,8 +101,11 @@ export const toUtc = (unixSeconds: number) =>
 export const toTai = (unixSeconds: number) =>
   toUtc(taiSeconds(unixSeconds) - 40587 * 86400);
 
-export const toSjd = (unixSeconds: number) =>
-  Math.trunc(taiSeconds(unixSeconds) / 86400 + 0.3);
+/** The SDSS date, which changes during the day. The offsets are those of `sdsstools`. */
+export const toSjd = (unixSeconds: number, observatory: string) =>
+  Math.trunc(
+    taiSeconds(unixSeconds) / 86400 + (observatory === 'LCO' ? 0.4 : 0.3)
+  );
 
 /** Local mean sidereal time, in degrees. */
 export function lmst(unixSeconds: number, longitude: number) {
