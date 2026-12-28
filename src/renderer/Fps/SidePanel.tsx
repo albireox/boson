@@ -31,6 +31,7 @@ import { useDelayed, useNow } from 'renderer/hooks';
 import { getBoolean, getNumber } from 'renderer/keywords';
 import Details, { type FpsData } from './Details';
 import { formatTime } from './format';
+import GfaTemperatureButton from './GfaTemperatureButton';
 import {
   getActiveAlerts,
   getAlertTone,
@@ -50,6 +51,7 @@ import {
 } from './positioners';
 import PowerButtons from './PowerButtons';
 import { getProgress } from './progress';
+import RobotButtons from './RobotButtons';
 import { POSITIONS_DELAY } from './useAnimation';
 import ToneSwatch, { getTextColor } from 'renderer/components/ToneSwatch';
 
@@ -332,6 +334,7 @@ function Positioners({ data, onHighlight, onSelect }: PositionersProps) {
           Not in the diagram: {extra.map(getPositionerName).join(', ')}
         </Typography>
       )}
+      <RobotButtons />
     </Section>
   );
 }
@@ -600,6 +603,9 @@ export default function SidePanel(props: SidePanelProps) {
       <Power keywords={currentKeywords} />
       <Sensors keywords={keywords} currentKeywords={currentKeywords} />
       <Chiller keywords={keywords} currentKeywords={currentKeywords} />
+      <Section title='GFAs'>
+        <GfaTemperatureButton />
+      </Section>
       <FvcSection data={data} />
     </Box>
   );

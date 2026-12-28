@@ -32,6 +32,8 @@
 - All the external scripts in a repository can be installed with only one link to it. Those shared by the observers, with the documentation and the tools to write them, are in [boson-scripts](https://github.com/sdss/boson-scripts).
 - The external scripts can be grouped in submenus, as in STUI, with `group` in their manifests.
 - The external scripts can have parameters with text, highlight the line that is running in them (`highlightLine`), and can measure the FWHM with the guide cameras without correcting anything (`cherno acquire --no-apply`).
+- Buttons in the _FPS_ window to unlock the FPS, unwind the robots, and explode them by 5°, after asking for confirmation. The robots can be stopped while they move.
+- A button in the _FPS_ window to set the temperature of the GFAs.
 - _Lamps_, a window for LCO with the state of the calibration lamps and buttons to control them, including the flat field lamp of the TCS, and the altitudes of the telescope and the flat field screen.
 - The _BOSS_ window works at LCO, with the state of the spectrograph from `yao`, buttons for the shutter, the Hartmann doors, and the fan, forms to expose and to move the collimator, and a button to acknowledge that the specMech has restarted.
 - The _BOSS_ window has a form to expose at APO, for object, arc, flat, and bias exposures, and a button to stop them.
