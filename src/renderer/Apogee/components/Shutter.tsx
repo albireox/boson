@@ -5,7 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Button, Checkbox } from '@mui/material';
+import { Button, Checkbox, Stack } from '@mui/material';
 import { getValueColor } from 'renderer/components';
 import { useIsCurrent, useKeywords, useObservatory } from 'renderer/hooks';
 import { getColdShutterCommand, getLedCommand } from '../commands';
@@ -16,10 +16,11 @@ import {
   NUMBER_OF_LEDS,
   getShutterSummary,
 } from '../status';
-import useDeviceCommand, { getVerbMessages } from '../useDeviceCommand';
+import useDeviceCommand from '../useDeviceCommand';
 import useLastValid from '../useLastValid';
 import Row from './Row';
 import Section from './Section';
+import ShutterRow from './ShutterRow';
 
 const LED_MESSAGES = {
   running: 'LED command running',
@@ -39,8 +40,6 @@ export default function Shutter(props: {
   // There is no cold shutter at LCO.
   const hasColdShutter = useObservatory() !== 'LCO';
 
-  // The shutter and the LEDs can be commanded at the same time.
-  const shutter = useDeviceCommand(props.onMessage);
   const leds = useDeviceCommand(props.onMessage);
 
   const indexer = keywords['apogee.shutterIndexer'];
@@ -68,24 +67,14 @@ export default function Shutter(props: {
       current={isCurrent(indexer)}
     >
       {hasColdShutter && (
-        <Row label='Shutter'>
-          <Button
-            size='small'
-            disabled={shutter.isRunning}
-            onClick={() =>
-              void shutter.run(
-                getColdShutterCommand(isOpen),
-                getVerbMessages(isOpen !== true ? 'open' : 'close')
-              )
-            }
-            sx={{
-              minWidth: 76,
-              color: getValueColor(isCurrent(limits) && reportedOpen !== null),
-            }}
-          >
-            {isOpen === null ? 'Unknown' : isOpen ? 'Open' : 'Closed'}
-          </Button>
-        </Row>
+        <ShutterRow
+          label='Shutter'
+          name='cold shutter'
+          isOpen={isOpen}
+          current={isCurrent(limits) && reportedOpen !== null}
+          getCommand={getColdShutterCommand}
+          onMessage={props.onMessage}
+        />
       )}
 
       <Row label='LEDs'>
@@ -106,20 +95,23 @@ export default function Shutter(props: {
             );
           })}
         </span>
-        <Button
-          size='small'
-          disabled={leds.isRunning}
-          onClick={() => setLeds(0)}
-        >
-          All off
-        </Button>
-        <Button
-          size='small'
-          disabled={leds.isRunning}
-          onClick={() => setLeds(ALL_LEDS_ON)}
-        >
-          All on
-        </Button>
+        {/* Below those of the shutter. */}
+        <Stack direction='row' spacing={0.75} sx={{ ml: 'auto' }}>
+          <Button
+            size='small'
+            disabled={leds.isRunning}
+            onClick={() => setLeds(0)}
+          >
+            All off
+          </Button>
+          <Button
+            size='small'
+            disabled={leds.isRunning}
+            onClick={() => setLeds(ALL_LEDS_ON)}
+          >
+            All on
+          </Button>
+        </Stack>
       </Row>
     </Section>
   );

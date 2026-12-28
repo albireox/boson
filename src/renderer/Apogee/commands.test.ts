@@ -16,11 +16,15 @@ describe('commands', () => {
     expect(commands.getCollimatorMoveCommand('pitch', 1, '0.75')).toBe(
       'apogee coll pitch=0.75'
     );
-    expect(commands.getColdShutterCommand(null)).toBe('apogee shutter open');
-    expect(commands.getColdShutterCommand(true)).toBe('apogee shutter close');
+    expect(commands.getColdShutterCommand('open')).toBe('apogee shutter open');
+    expect(commands.getColdShutterCommand('close')).toBe(
+      'apogee shutter close'
+    );
     expect(commands.getLedCommand(5)).toBe('apogee shutter ledControl=5');
-    expect(commands.getCalShutterCommand(false)).toBe('apogeecal shutterOpen');
-    expect(commands.getCalShutterCommand(true)).toBe('apogeecal shutterClose');
+    expect(commands.getCalShutterCommand('open')).toBe('apogeecal shutterOpen');
+    expect(commands.getCalShutterCommand('close')).toBe(
+      'apogeecal shutterClose'
+    );
     expect(commands.getCalSourceCommand('a"b\\', null)).toBe(
       'apogeecal sourceOn source="a\\"b\\\\"'
     );

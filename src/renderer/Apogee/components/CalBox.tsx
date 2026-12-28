@@ -5,7 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Button, Checkbox, FormControlLabel } from '@mui/material';
+import { Checkbox, FormControlLabel } from '@mui/material';
 import React from 'react';
 import { getValueColor, Value } from 'renderer/components';
 import { useIsCurrent, useKeywords } from 'renderer/hooks';
@@ -16,6 +16,7 @@ import useLastValid from '../useLastValid';
 import { toBoolean } from '../values';
 import Row from './Row';
 import Section from './Section';
+import ShutterRow from './ShutterRow';
 
 export default function CalBox(props: {
   onMessage: (message: string) => void;
@@ -28,7 +29,6 @@ export default function CalBox(props: {
   ]);
   const isCurrent = useIsCurrent();
 
-  const shutter = useDeviceCommand(props.onMessage);
   const sources = useDeviceCommand(props.onMessage);
 
   const controller = keywords['apogeecal.calBoxController'];
@@ -61,26 +61,14 @@ export default function CalBox(props: {
         isCurrent
       )}
     >
-      <Row label='Shutter'>
-        <Button
-          size='small'
-          disabled={shutter.isRunning}
-          onClick={() =>
-            void shutter.run(
-              getCalShutterCommand(isOpen),
-              getVerbMessages(isOpen !== true ? 'open' : 'close')
-            )
-          }
-          sx={{
-            minWidth: 76,
-            color: getValueColor(
-              isCurrent(shutterKeyword) && reportedOpen !== null
-            ),
-          }}
-        >
-          {isOpen === null ? 'Unknown' : isOpen ? 'Open' : 'Closed'}
-        </Button>
-      </Row>
+      <ShutterRow
+        label='Shutter'
+        name='cal box shutter'
+        isOpen={isOpen}
+        current={isCurrent(shutterKeyword) && reportedOpen !== null}
+        getCommand={getCalShutterCommand}
+        onMessage={props.onMessage}
+      />
 
       <Row label='Sources'>
         {names.length === 0 && <Value current={false}>?</Value>}

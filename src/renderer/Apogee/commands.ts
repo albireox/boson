@@ -5,6 +5,8 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
+export type ShutterAction = 'open' | 'close';
+
 export const STOP_EXPOSURE = 'apogee expose stop';
 
 export function getCollimatorMoveCommand(
@@ -15,17 +17,16 @@ export function getCollimatorMoveCommand(
   return `apogee coll ${axis}=${sign * Number(increment)}`;
 }
 
-/** Opens the cold shutter unless we know that it is open. */
-export function getColdShutterCommand(isOpen: boolean | null) {
-  return `apogee shutter ${isOpen !== true ? 'open' : 'close'}`;
+export function getColdShutterCommand(action: ShutterAction) {
+  return `apogee shutter ${action}`;
 }
 
 export function getLedCommand(mask: number) {
   return `apogee shutter ledControl=${mask}`;
 }
 
-export function getCalShutterCommand(isOpen: boolean | null) {
-  return `apogeecal ${isOpen !== true ? 'shutterOpen' : 'shutterClose'}`;
+export function getCalShutterCommand(action: ShutterAction) {
+  return `apogeecal ${action === 'open' ? 'shutterOpen' : 'shutterClose'}`;
 }
 
 export function getCalSourceCommand(name: string, isOn: boolean | null) {
@@ -34,6 +35,6 @@ export function getCalSourceCommand(name: string, isOn: boolean | null) {
 }
 
 /** The actor also opens or closes the shutter of the cal box. */
-export function getFpiShutterCommand(action: 'open' | 'close') {
+export function getFpiShutterCommand(action: ShutterAction) {
   return `apogeefpi ${action}`;
 }

@@ -64,7 +64,15 @@ export default function Section(props: SectionProps) {
 
       {/* Kept mounted so that a running command still disables its buttons. */}
       <Collapse in={expanded} timeout={0}>
-        <Box sx={flush ? {} : { px: 2, pt: 0.5, pb: 1.25 }}>{children}</Box>
+        <Box
+          sx={
+            flush
+              ? {}
+              : { display: 'grid', rowGap: 0.75, px: 2, pt: 0.5, pb: 1.25 }
+          }
+        >
+          {children}
+        </Box>
       </Collapse>
     </Box>
   );
