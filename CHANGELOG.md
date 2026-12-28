@@ -23,7 +23,7 @@
 - [#57](https://github.com/albireox/boson/pull/57): A window with the fiducials crossed by the telescope at APO, ported from STUI. It has plots of the error of each axis over time or position, and shows which errors were corrected by the MCP and which ones were too large.
 - [#58](https://github.com/albireox/boson/pull/58): _Slews and offsets_, a window to move the telescope, ported from the two in STUI. It shows the command, the position of the target in the sky, and the offsets before and after, and has a list of the previous slews and offsets. It works at both observatories, with the options that each one has.
 - [#59](https://github.com/albireox/boson/pull/59): A _Scripts_ menu with windows based on scripts of STUI:
-  - _Get versions_, with the versions of the actors and their components.
+  - _Get versions_, with the versions of the actors, their components, and the GFA and FVC cameras.
   - _Log function_, a summary of the night with the fields, the macros, the guider, the exposures, and the changes in the instruments, at both observatories.
   - _Loop commands_, to send a list of commands several times. The one that is running is highlighted.
   - _Test actors_, to know which actors do not reply.

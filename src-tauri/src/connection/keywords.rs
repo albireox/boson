@@ -52,13 +52,15 @@ const MAX_GUIDER: usize = 5000;
 
 /// Keywords that are sent once for each element, such as a positioner or a camera, whose
 /// name is the first value. The last ones of each element are kept.
-const BY_ELEMENT: [&str; 7] = [
+const BY_ELEMENT: [&str; 8] = [
     "cherno.camera_solution",
     "cherno.fwhm_camera",
     "fliswarm.exposure_state",
     "fliswarm.node",
     "fliswarm.status",
     "fliswarm.temperature",
+    // Those of the cameras, and that of the actor, which only has one value.
+    "fliswarm.version",
     "jaeger.positioner_status",
 ];
 
@@ -353,6 +355,21 @@ mod tests {
 
         tracker.clear();
         assert!(tracker.history("jaeger.positioner_status").is_empty());
+    }
+
+    #[test]
+    fn keeps_the_version_of_each_camera() {
+        let mut tracker = KeywordTracker::default();
+        for version in [&["0.7.0"][..], &["gfa1", "0.8.0"], &["gfa5", "0.8.0"]] {
+            let mut reply = reply("fliswarm", "fliswarm", "version", 0);
+            let values = version.iter().map(|value| json!(value)).collect();
+            reply.keywords = Keywords::from([("version".into(), values)]);
+            tracker.add(&reply, 1);
+        }
+        assert_eq!(
+            values(&tracker.history("fliswarm.version")),
+            ["0.7.0", "gfa1", "gfa5"]
+        );
     }
 
     #[test]

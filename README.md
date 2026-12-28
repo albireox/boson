@@ -60,7 +60,7 @@ In both cases:
   - The _Startup_ submenu has those used at the start of the night:
     - _APOGEE short dark_ takes a dark of three reads to check the instrument, with the lamps of the calibration box off and its shutter open. At APO the cold shutter is closed.
     - _BOSS calibrations_, only for APO, closes the petals and takes biases, a dark, the Hartmanns, an arc, and flats. Each one can be changed or skipped. The lamps warm up for 108 seconds before the Hartmanns.
-    - _Get versions_ shows the versions of `boson`, the actors, and some of their components, and warns if `jaeger` and `cherno` use different versions of `coordio` or `fps_calibrations`. The button asks all the actors for them.
+    - _Get versions_ shows the versions of `boson`, the actors, and some of their components, and warns if `jaeger` and `cherno` use different versions of `coordio` or `fps_calibrations`, or if the cameras have different versions of `flicamera`. The button asks all the actors for them, and also the cameras (it sends `fliswarm talk version`).
     - _Status_, only for APO, is a summary of the telescope, the instruments, the weather, and the FPS, with the values that are not the expected ones in yellow or red. The weather is the same as in the _Status_ tab of the main window. It can be copied as text. _Update_ asks `boss` and `jaeger` for their status.
     - _Test actors_ sends a `ping` to all the actors, and shows which ones do not reply.
   - _APOGEE short dark_ and _BOSS calibrations_ show the commands before sending them, and stop if one fails. _Stop_ does not send any more commands, but the actor continues with the last one. If the lamps or a shutter may have been left on or open, there is a button to turn them off or close it.

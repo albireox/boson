@@ -19,6 +19,7 @@ import {
 import { getVersion as getAppVersion } from '@tauri-apps/api/app';
 import { Copy } from 'lucide-react';
 import React from 'react';
+import type { Keyword } from 'renderer/api';
 import {
   BosonHeader,
   HeaderIconButton,
@@ -32,13 +33,18 @@ import {
   useActorCommands,
   useActors,
   useConnectionStatus,
+  useDelayed,
   useFeedback,
   useIsCurrent,
+  useKeywordHistory,
   useKeywords,
 } from 'renderer/hooks';
 import {
+  CAMERAS_COMMAND,
   formatVersions,
   getMismatches,
+  getRowValues,
+  getSharedComponent,
   getVersion,
   getVersionCommands,
   getVersionRows,
@@ -50,16 +56,33 @@ function getProblem(result: ActorResult | undefined) {
   return undefined;
 }
 
+/** The last values can arrive after the command has finished, in milliseconds. */
+const VALUES_DELAY = 1000;
+
+/** fliswarm does not fail the command if a camera does not reply. */
+function getCameraProblem(result: ActorResult, value: Keyword | undefined) {
+  if (value && value.date >= result.sentAt) return undefined;
+  return getProblem(result) ?? 'No reply';
+}
+
 /** The versions of boson and the actors. They are only asked for with the button. */
 export default function Versions() {
   const actors = useActors();
   const rows = getVersionRows(actors);
-  const keywords = useKeywords(rows.map(({ keyword }) => keyword));
+  const values = getRowValues(
+    useKeywords(rows.map(({ keyword }) => keyword)),
+    useKeywordHistory('fliswarm.version')
+  );
   const isCurrent = useIsCurrent();
   const isConnected = useConnectionStatus()?.state === 'connected';
   const { results, isWaiting, run } = useActorCommands();
   const { showError } = useFeedback();
-  const mismatches = getMismatches(rows, keywords);
+  const mismatches = getMismatches(rows, values);
+  const camerasResult = results.get(CAMERAS_COMMAND);
+  const haveCamerasFinished = useDelayed(
+    camerasResult !== undefined && camerasResult.state !== 'waiting',
+    VALUES_DELAY
+  );
 
   const [boson, setBoson] = React.useState('');
   React.useEffect(() => {
@@ -68,7 +91,7 @@ export default function Versions() {
 
   const copy = () => {
     navigator.clipboard
-      .writeText(formatVersions(rows, keywords, boson))
+      .writeText(formatVersions(rows, values, boson))
       .catch(showError);
   };
 
@@ -91,7 +114,7 @@ export default function Versions() {
       <WindowContent sx={{ px: 2, py: 1.5 }}>
         {mismatches.length > 0 && (
           <Alert severity='warning' sx={{ mb: 1.5 }}>
-            The actors use different versions of {mismatches.join(' and ')}
+            There are different versions of {mismatches.join(' and ')}
           </Alert>
         )}
         <Panel title='Actors' note={boson && `boson ${boson}`} flush>
@@ -104,14 +127,18 @@ export default function Versions() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {rows.map(({ actor, component, keyword }) => {
-                const value = keywords[keyword];
+              {rows.map((row) => {
+                const { id, actor, component, camera } = row;
+                const value = values[id];
                 const version = getVersion(value);
-                const problem = component
-                  ? undefined
-                  : getProblem(results.get(actor));
+                const shared = getSharedComponent(row);
+                let problem: string | undefined;
+                if (!component) problem = getProblem(results.get(actor));
+                else if (camera && camerasResult && haveCamerasFinished) {
+                  problem = getCameraProblem(camerasResult, value);
+                }
                 return (
-                  <TableRow key={keyword}>
+                  <TableRow key={id}>
                     <TableCell sx={{ color: 'text.secondary' }}>
                       {component ? '' : actor}
                     </TableCell>
@@ -122,7 +149,7 @@ export default function Versions() {
                       <Value
                         current={version !== undefined && isCurrent(value)}
                         severity={
-                          component && mismatches.includes(component)
+                          shared && mismatches.includes(shared)
                             ? 'warning'
                             : 'normal'
                         }
