@@ -4,7 +4,7 @@
     "name": "José Sánchez-Gallego",
     "email": "gallegoj@uw.edu"
   },
-  "version": "0.8.0-alpha.1",
+  "version": "0.8.0-beta.1",
   "private": true,
   "type": "module",
   "description": "SDSS observer graphical user interface",
