@@ -39,7 +39,7 @@
 - The chat is now a tab of the main window, and can be moved to its own window. The number of unread messages is shown in the tab and in the icon of the application, and the notifications work even if the chat has not been opened.
 - The messages of the chat can have several lines, with _Shift+Enter_ or if they are pasted, and those from STUI are shown correctly. The links in them can be opened.
 - The messages of the user in the chat are blue, and the font used to write them is the one of the messages.
-- A discreet sound for the new chat messages, unless the chat is visible in the window that has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat.
+- A discreet sound for the new chat messages, unless the chat is visible in the window that has the focus. It can be changed in the preferences, and is turned off with the notifications of the chat. There is also an option to play only this sound.
 - Options in the _Telescope_ preferences to show RA in hours or degrees, and the coordinates and offsets of the telescope as sexagesimal or decimal, in the telescope status and slew windows. By default RA is now in sexagesimal degrees, instead of hours.
 - _Configuration_, a window with the configuration loaded in `jaeger`: its design and field, the number of fibres of each type, the cartons, and the target of each fibre, in a diagram or a table. It needs `jaeger` 2.1.0 or later, and is not in the menu with other versions.
 - The log windows can have several tabs, each one with its own actors, reply codes, and search. They can be renamed, are marked if there are new errors while they are hidden, and are restored when the window opens again.

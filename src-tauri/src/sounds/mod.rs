@@ -35,7 +35,7 @@ const MAX_SIZE: usize = 10 * 1024 * 1024;
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct AudioConfig {
-    /// `on`, `minimal`, or `off`.
+    /// `on`, `minimal`, `chat`, or `off`.
     mode: String,
     muted: bool,
     /// Percentage.
@@ -55,6 +55,7 @@ impl AudioConfig {
     fn sound(&self, event: SoundEvent) -> Option<&str> {
         let is_on = match self.mode.as_str() {
             "off" => false,
+            "chat" => event == SoundEvent::Message,
             "minimal" => self.minimal.iter().any(|name| name == event.name()),
             _ => true,
         };
@@ -283,11 +284,19 @@ mod tests {
         let c = Some("c.wav".to_string());
         assert_eq!(
             sounds(config("on", false)),
-            [a.clone(), b, None, c]
+            [a.clone(), b, None, c.clone()]
         );
         assert_eq!(
             sounds(config("minimal", false)),
             [a, None, None, None]
+        );
+        assert_eq!(
+            sounds(config("chat", false)),
+            [None, None, None, c]
+        );
+        assert_eq!(
+            sounds(config("chat", true)),
+            [None, None, None, None]
         );
         assert_eq!(
             sounds(config("off", false)),

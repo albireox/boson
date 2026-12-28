@@ -22,7 +22,13 @@ import BooleanOption from '../components/BooleanOption';
 import Pane from '../components/Pane';
 import { Section, SettingList, SettingRow } from '../components/Section';
 
-const MODES = { on: 'All', minimal: 'Errors', off: 'None' };
+const MODES = { on: 'All', minimal: 'Errors', chat: 'Chat', off: 'None' };
+const MODE_DESCRIPTIONS = {
+  on: 'All the events below',
+  minimal: 'Only the failed commands, from any user, and the new alerts',
+  chat: 'Only the new chat messages, if they are notified',
+  off: 'No sounds, including those of the chat',
+};
 
 /** The keys of `audio.sounds` in the configuration. */
 const EVENTS = {
@@ -170,13 +176,11 @@ export default function NotificationsPane() {
       </Section>
       <Section title='Sounds'>
         <SettingList>
-          <SettingRow
-            title='Play sounds'
-            description='Errors are the failed commands, from any user, and the alerts.'
-          >
+          <SettingRow title='Play sounds'>
             <SegmentedControl
               label='Play sounds'
               options={MODES}
+              descriptions={MODE_DESCRIPTIONS}
               value={mode}
               onChange={setMode}
             />
