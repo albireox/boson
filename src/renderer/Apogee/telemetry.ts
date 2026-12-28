@@ -137,10 +137,11 @@ export function getTelemetry(
     ...rows.map((row) => row.severity),
     consistent ? 'normal' : 'warning'
   );
-  // Without the alarms we cannot say that everything is fine.
+  // Without the alarms we cannot say that everything is fine. The array power only needs to
+  // be received, since `?` is its normal value (`TelemetryWdgSet.py`, in STUI).
   const known =
     names.length > 0 &&
-    power !== null &&
+    all('apogee.arrayPower').length > 0 &&
     vacuumAlarm !== null &&
     ln2Alarm !== null;
   const summary =

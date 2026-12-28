@@ -9,6 +9,8 @@
 ### 🔧 Fixed
 
 - The buttons do not change their height when they are highlighted or loading, such as _Load_ in the _HAL_ window.
+- At LCO the state of the TCC in the main window is not always shown as not known.
+- The state of APOGEE is not shown as not known if the actor does not know the array power, which is normal.
 
 ## 0.8.0-beta.1 - 2026-12-28
 

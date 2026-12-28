@@ -180,7 +180,7 @@ function joinNames(names: readonly string[], max = 3) {
   return extra > 0 ? `${shown}, and ${extra} more` : shown;
 }
 
-export function getTcc(keywords: Keywords): System {
+export function getTcc(keywords: Keywords, observatory: string): System {
   const states = keywords['tcc.AxisCmdState'];
   const axes = getAxes(keywords);
   // The telescope is often halted, which is not a problem unless the TCC says why. When it
@@ -213,11 +213,17 @@ export function getTcc(keywords: Keywords): System {
         : ('warning' as const),
     };
   });
+  // `lcotcc` does not send the errors of the axes (`getTCCKWDict` in `tcsDevice.py`, in
+  // lcoTCC), so at LCO this only means that its status is being received.
+  const needed =
+    observatory === 'LCO'
+      ? (['tcc.AxisCmdState', 'tcc.AxePos'] as const)
+      : (['tcc.AxisErrCode'] as const);
   return createSystem({
     name: 'TCC',
     window: 'status',
     state: getTelescopeState(states).text,
-    isKnown: keywords['tcc.AxisErrCode'] !== undefined,
+    isKnown: needed.every((name) => keywords[name] !== undefined),
     details: [
       ...details,
       keywords['tcc.AxePos'] &&

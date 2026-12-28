@@ -52,7 +52,7 @@ const toPositioners = (...states: Positioner['state'][]) =>
 describe('systems', () => {
   it('are unknown without keywords', () => {
     const systems = [
-      getTcc({}),
+      getTcc({}, 'APO'),
       getTelescope({}, getInterlocks({}), NOW),
       getEnclosure({}),
       getFps({}, new Map()),
@@ -119,7 +119,7 @@ describe('getTcc', () => {
   };
 
   it('shows the position', () => {
-    expect(getTcc(toKeywords(values))).toMatchObject({
+    expect(getTcc(toKeywords(values), 'APO')).toMatchObject({
       state: 'Tracking',
       tone: 'success',
       details: [{ text: 'Az 121.0°, Alt 60.0°, Rot 0.5°' }],
@@ -132,10 +132,28 @@ describe('getTcc', () => {
       'tcc.AxisCmdState': ['Halted', 'Halted', 'NotAvailable'],
       'tcc.AxisErrCode': ['HaltRequested', 'HaltRequested', 'NotAvailable'],
     });
-    expect(getTcc(keywords)).toMatchObject({
+    expect(getTcc(keywords, 'APO')).toMatchObject({
       state: 'Halted',
       tone: 'success',
     });
+  });
+
+  it('does not need the errors of the axes at LCO, which are not sent', () => {
+    const received = {
+      'tcc.AxePos': [0.1, 26.5, 180],
+      'tcc.AxisCmdState': ['Halted', 'Halted', 'Halted'],
+    };
+    const keywords = toKeywords(received);
+    expect(getTcc(keywords, 'LCO')).toMatchObject({
+      state: 'Halted',
+      tone: 'success',
+    });
+    expect(getTcc(keywords, 'APO').tone).toBe('unknown');
+
+    for (const name of Object.keys(received)) {
+      const incomplete = { ...keywords, [name]: undefined };
+      expect(getTcc(incomplete, 'LCO').tone).toBe('unknown');
+    }
   });
 
   it('has the errors of the axes first', () => {
@@ -144,7 +162,7 @@ describe('getTcc', () => {
       'tcc.AxisErrCode': ['OK', 'MaxPos', 'OK'],
       'tcc.AltStat': [0, 0, 0, 1 << 13],
     });
-    const tcc = getTcc(keywords);
+    const tcc = getTcc(keywords, 'APO');
     expect(tcc.tone).toBe('error');
     expect(tcc.details[0].text).toBe('Alt: MaxPos, Stop button');
   });
@@ -160,7 +178,7 @@ describe('getTcc', () => {
       'tcc.RotStat': stopped,
     };
     const get = (other: Record<string, unknown[]> = {}) =>
-      getTcc(toKeywords({ ...halted, ...other }));
+      getTcc(toKeywords({ ...halted, ...other }), 'APO');
 
     it('only has a warning if the telescope is halted', () => {
       expect(get()).toMatchObject({

@@ -106,7 +106,7 @@ function useSystems(): System[] {
   const areAlertsCurrent = isCurrent(useKeyword('alerts.activeAlerts'));
 
   return [
-    getTcc(keywords),
+    getTcc(keywords, observatory),
     ...(isApo
       ? [getTelescope(keywords, interlocks, now), getEnclosure(keywords)]
       : []),

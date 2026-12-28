@@ -77,5 +77,17 @@ describe('telemetry', () => {
       'Unknown'
     );
     expect(getTelemetry({}).summary).toBe('Unknown');
+
+    // This is its normal value, but it has to be received.
+    for (const power of ['?', null]) {
+      expect(
+        getTelemetry({ ...values, 'apogee.arrayPower': [power] }).summary
+      ).toBe('OK');
+    }
+    for (const power of [[], undefined]) {
+      expect(
+        getTelemetry({ ...values, 'apogee.arrayPower': power }).summary
+      ).toBe('Unknown');
+    }
   });
 });
