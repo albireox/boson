@@ -51,18 +51,29 @@ function HistoryMenu(props: HistoryMenuProps) {
 }
 
 interface CommandInputProps {
+  /** The selected tab. */
+  tabId: number;
+  /** The commands sent from that tab, newest first. */
+  history: readonly string[];
+  onSend: (command: string) => void;
   viewportRef?: React.RefObject<MessageViewportHandle | null>;
 }
 
+/** The input is the same for all the tabs, but each one has its own history. */
 export default function CommandInput(props: CommandInputProps) {
-  const { viewportRef } = props;
+  const { tabId, history, onSend, viewportRef } = props;
 
   const [value, setValue] = React.useState('');
 
   const [error, setError] = React.useState<string | null>(null);
 
+  // The position in the history, from one. Zero is the empty input after the last command.
   const [historyIndex, setHistoryIndex] = React.useState(0);
-  const [history, setHistory] = React.useState<string[]>(['']);
+  const [historyTab, setHistoryTab] = React.useState(tabId);
+  if (historyTab !== tabId) {
+    setHistoryTab(tabId);
+    setHistoryIndex(0);
+  }
 
   const textRef = React.useRef<HTMLInputElement>(null);
 
@@ -87,9 +98,7 @@ export default function CommandInput(props: CommandInputProps) {
 
   const sendCommand = React.useCallback(
     (command: string) => {
-      if (history[1] !== command) {
-        setHistory((current) => [current[0], command, ...current.slice(1)]);
-      }
+      onSend(command);
       setValue('');
       setError(null);
       // If the actor fails the command the reason is in the log.
@@ -107,7 +116,7 @@ export default function CommandInput(props: CommandInputProps) {
       setHistoryIndex(0);
       viewportRef?.current?.gotoBottom();
     },
-    [history, viewportRef]
+    [onSend, viewportRef]
   );
 
   const handleCommand = React.useCallback(() => {
@@ -124,14 +133,14 @@ export default function CommandInput(props: CommandInputProps) {
         handleCommand();
       } else if (event.key === 'ArrowUp') {
         const newIndex = historyIndex + 1;
-        if (history.length >= newIndex + 1) {
-          setValue(history[newIndex]);
+        if (newIndex <= history.length) {
+          setValue(history[newIndex - 1]);
           setHistoryIndex(newIndex);
         }
       } else if (event.key === 'ArrowDown') {
         if (historyIndex > 0) {
           const newIndex = historyIndex - 1;
-          setValue(history[newIndex]);
+          setValue(newIndex === 0 ? '' : history[newIndex - 1]);
           setHistoryIndex(newIndex);
         }
       }
@@ -204,7 +213,7 @@ export default function CommandInput(props: CommandInputProps) {
         anchorEl={historyMenuAnchor}
         onClose={closeHistoryMenu}
         onItemClick={handleMenuClick}
-        commands={history.slice(1, MAX_MENU_COMMANDS + 1).reverse()}
+        commands={history.slice(0, MAX_MENU_COMMANDS).reverse()}
       />
       <Snackbar
         open={error !== null}

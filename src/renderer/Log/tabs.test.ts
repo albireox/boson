@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { Reply, ReplyCode } from 'renderer/api';
 import {
   addTab,
+  addToHistory,
   clearTabs,
   closeTab,
   createTabs,
@@ -54,6 +55,26 @@ describe('tabs of the log', () => {
     // A new tab shows everything.
     expect(getCleared(addTab(state, {}))).toEqual([0, 10, 0, 0]);
     expect(getCleared(clearTabs(state, null, 20))).toEqual([20, 20, 20]);
+  });
+
+  it('has a history of commands in each tab', () => {
+    const getHistory = ({ tabs }: LogTabs) => tabs.map((tab) => tab.history);
+    let state = create(2);
+    const [first, second] = getIds(state);
+    state = addToHistory(state, first, 'hal status');
+    state = addToHistory(state, second, 'tcc status');
+    state = addToHistory(state, first, 'hal ping');
+    state = addToHistory(state, first, 'hal ping');
+    expect(getHistory(state)).toEqual([
+      ['hal ping', 'hal status'],
+      ['tcc status'],
+    ]);
+    expect(toStoredLog(state)).toEqual(toStoredLog(create(2)));
+
+    // A new tab can have the ID of one that was closed, but not its history.
+    state = addTab(closeTab(state, second), {});
+    expect(getIds(state)).toEqual([first, second]);
+    expect(getHistory(state)[1]).toEqual([]);
   });
 
   it('saves the tabs', () => {

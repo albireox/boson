@@ -25,6 +25,7 @@ import {
 } from './replies';
 import {
   addTab,
+  addToHistory,
   clearTabs,
   closeTab,
   createTabs,
@@ -193,7 +194,14 @@ export default function Log(props: LogProps) {
             </LogConfigContext.Provider>
           ))}
         </Box>
-        <CommandInput viewportRef={viewportRef} />
+        <CommandInput
+          tabId={selected}
+          history={tabs[selectedIndex].history}
+          onSend={(command) =>
+            setState((current) => addToHistory(current, selected, command))
+          }
+          viewportRef={viewportRef}
+        />
       </Stack>
     </Box>
   );

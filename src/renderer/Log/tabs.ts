@@ -20,6 +20,8 @@ export interface LogTab {
    * they are shown again if the window is opened again.
    */
   clearedId: number;
+  /** The commands sent from the tab, newest first. They are not saved either. */
+  history: readonly string[];
 }
 
 /** The tabs of a log window. There is always at least one. */
@@ -54,6 +56,7 @@ export function createTabs(
     id,
     name: tab?.name ?? null,
     clearedId: 0,
+    history: [],
     config: {
       ...defaultLogConfig,
       ...options,
@@ -85,7 +88,7 @@ export function addTab(
 ): LogTabs {
   const id = Math.max(...tabs.map((tab) => tab.id)) + 1;
   const config = { ...defaultLogConfig, ...options };
-  const tab = { id, name: null, config, clearedId: 0 };
+  const tab = { id, name: null, config, clearedId: 0, history: [] };
   return { tabs: [...tabs, tab], selected: id };
 }
 
@@ -115,6 +118,19 @@ export function updateTab(
     ...state,
     tabs: state.tabs.map((tab) => (tab.id === id ? update(tab) : tab)),
   };
+}
+
+/** Adds a command to the history of a tab, unless it is the same as the last one. */
+export function addToHistory(
+  state: LogTabs,
+  id: number,
+  command: string
+): LogTabs {
+  return updateTab(state, id, (tab) =>
+    tab.history[0] === command
+      ? tab
+      : { ...tab, history: [command, ...tab.history] }
+  );
 }
 
 /** Hides the replies up to `lastId` in one tab, or in all of them if `id` is `null`. */
