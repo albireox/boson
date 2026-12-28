@@ -120,7 +120,7 @@ The result is in `src-tauri/target/release/bundle`.
 
 The updates are the packages in the GitHub releases, and `latest.json`, which is also in the release, has their signatures. `boson` only installs those signed with the private key that matches the public one in `src-tauri/tauri.conf.json`. The release workflow reads it, and its password, from the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets. Keep a copy of both: without them the existing installations cannot be updated any more, and a new version has to be installed by hand.
 
-The versions up to 0.7.0, which are only for macOS, get the updates in a different way, from `boson-darwin-universal-<version>.zip`. It is the same application, but signed in the way that they expect (see `.github/scripts/create-electron-update.sh`). To not update them delete that file from the draft release before publishing it.
+The versions up to 0.7.0, which are only for macOS, get the updates in a different way, from `boson-darwin-universal-<version>.zip`. It is the same application, but signed in the way that they expect (see `.github/scripts/create-electron-update.sh`). The pre-releases do not have that file, so those versions are only updated to a stable one. To not update them to it either, delete the file from the draft release before publishing it.
 
 The stable channel uses the `latest.json` of the last release that is not a pre-release. The beta channel gets the list of releases from the API of GitHub, without a user, and uses that of the newest version between the stable ones and those with `-beta.X`.
 

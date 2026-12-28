@@ -14,7 +14,7 @@
   - Connect to the RabbitMQ exchange used by the CLU actors, or to Tron. The type of server is part of the connection profiles. Those included are for Tron, so create one to use RabbitMQ.
   - The passwords are stored in the system keychain.
   - Packages for Linux.
-- [#50](https://github.com/albireox/boson/pull/50): Automatic updates. The new versions are shown in the main window and are only installed when the user asks for it. Version 0.7.0 also updates to this one.
+- [#50](https://github.com/albireox/boson/pull/50): Automatic updates. The new versions are shown in the main window and are only installed when the user asks for it. Version 0.7.0 does not update to the beta versions, but will update to the stable one.
 - [#52](https://github.com/albireox/boson/pull/52): A window with the status of the FPS. It has a diagram of the robots, as seen from above, with their positions and those that are disabled or have errors, and the state and temperature of the GFAs, the power of each sextant, the values of the IEB, and the alerts of `jaeger`. The robots flash while they move, and their positions are updated after each movement. The mouse zooms and moves the diagram. It also has buttons to power the FPS on or off, with or without the GFAs.
 - [#56](https://github.com/albireox/boson/pull/56): Windows for APO, ported from STUI:
   - _MCP_, with a diagram of the flat field petals and lamps, buttons to control them, and the state of the axes, the counterweights, the windscreen, and the gang connector.
