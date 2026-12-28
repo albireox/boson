@@ -42,6 +42,7 @@ import {
   type PositionerState,
 } from './positioners';
 import SidePanel from './SidePanel';
+import StopButton from './StopButton';
 import useAnimation from './useAnimation';
 import useMovements from './useMovements';
 
@@ -200,6 +201,7 @@ function FpsView({ layout }: { layout: Layout }) {
     <>
       <BosonHeader>
         <WindowTitle sx={{ flexGrow: 1 }}>FPS</WindowTitle>
+        <StopButton isMoving={isMoving} />
         <CommandIconButton
           Icon={RefreshCw}
           label={
