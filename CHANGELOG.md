@@ -162,6 +162,7 @@
   - With Tron, the APOGEE window did not show the vacuum, LN2, and temperature alarms, or the power of the array.
   - The LN2 pressure in the BOSS monitor window was not visible if it was over 10.5 psi.
   - Many labels and notes were not grey as intended.
+- [#77](https://github.com/albireox/boson/pull/77): When every stage was selected, the _Goto field_ command in the HAL window sent no list and HAL did not start the macro. Now it names all the stages.
 - At LCO, the confirmations before something that can ruin an exposure ignored BOSS if it had a readout pending, and counted it as exposing while it was only being read.
 - The BOSS monitor, collimate, and mirror status windows are only available at APO, since they did not work, or were mostly empty, at LCO. The APOGEE dome flat is hidden from the HAL window at LCO, where HAL cannot run it, as are the values in the status window that the TCC there does not send.
 - The circle around the positioner that is being searched in a snapshot is centred on it.
