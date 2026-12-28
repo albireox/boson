@@ -29,6 +29,10 @@ const GOTO = {
   hartmann: false,
 };
 
+// The stages of the macro, as HAL names them in `-s`.
+const GOTO_STAGES =
+  'slew,reconfigure,fvc,reslew,lamps,boss_flat,boss_hartmann,boss_arcs,acquire,guide';
+
 const EXPOSE = {
   stages: [],
   autoTimes: true,
@@ -43,8 +47,9 @@ describe('gotoFieldCommand', () => {
     expect(getGotoFieldCommand(GOTO)).toBe(
       'hal goto-field --auto --keep-offsets'
     );
+    // #62: HAL does not start goto-field with no stages: all of them are named.
     expect(getGotoFieldCommand({ ...GOTO, stages: [] })).toBe(
-      'hal goto-field --keep-offsets'
+      `hal goto-field -s ${GOTO_STAGES} --keep-offsets`
     );
     expect(getGotoFieldCommand({ ...GOTO, stages: ['fvc', 'slew'] })).toBe(
       'hal goto-field -s fvc,slew --keep-offsets'
@@ -61,7 +66,7 @@ describe('gotoFieldCommand', () => {
         hartmann: true,
       })
     ).toBe(
-      'hal goto-field --guider-time 5 --fixed-altaz --no-keep-offsets --with-hartmann'
+      `hal goto-field -s ${GOTO_STAGES} --guider-time 5 --fixed-altaz --no-keep-offsets --with-hartmann`
     );
   });
 });

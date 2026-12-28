@@ -7,6 +7,8 @@
 
 // The commands that the window sends.
 
+import { MACROS } from './macros';
+
 export interface GotoFieldOptions {
   /** The selected stages. Empty means all. */
   stages: string[];
@@ -20,8 +22,14 @@ export function getGotoFieldCommand(options: GotoFieldOptions) {
   const { stages, guiderTime, fixedAltAz, keepOffsets, hartmann } = options;
 
   let command = 'hal goto-field';
-  if (stages.includes('auto')) command += ' --auto';
-  else if (stages.length > 0) command += ` -s ${stages.join(',')}`;
+  if (stages.includes('auto')) {
+    command += ' --auto';
+  } else {
+    // An empty selection is all the stages, and HAL does not start
+    // goto-field without a list: name every stage (#62).
+    const selected = stages.length > 0 ? stages : MACROS.goto_field.stages;
+    command += ` -s ${selected.join(',')}`;
+  }
 
   if (guiderTime.trim() !== '')
     command += ` --guider-time ${guiderTime.trim()}`;
