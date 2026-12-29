@@ -192,7 +192,10 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
         Err(error) => log::error!("The logs will not be recorded: {error}"),
     }
 
-    let scripts = Scripts::new(config_dir.join("scripts"));
+    let scripts = Scripts::new(
+        config_dir.join("scripts"),
+        menu::script_names().collect(),
+    );
     menu::add_scripts(app, scripts.list())?;
     app.manage(scripts);
     app.manage(store);

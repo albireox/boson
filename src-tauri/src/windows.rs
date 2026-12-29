@@ -31,7 +31,7 @@ use crate::store::Store;
 pub const MAIN: &str = "main";
 /// All the windows, except those of the log and the scripts. Used in the configuration, so
 /// do not change the existing ones. They also have to be in `capabilities/default.json`.
-const WINDOWS: [&str; 35] = [
+const WINDOWS: [&str; 36] = [
     MAIN,
     "preferences",
     "HAL",
@@ -50,6 +50,7 @@ const WINDOWS: [&str; 35] = [
     "focus_plot",
     "FPS",
     "function_log",
+    "gfa_focus_sweep",
     "guide_monitor",
     "guider",
     "interlocks",
@@ -91,6 +92,9 @@ const VERSION_WINDOWS: [(&str, &str, Version); 1] =
 /// Previous versions that are also valid, for testing, with their keyword.
 const TEST_VERSIONS: [(&str, &str); 2] =
     [("jaeger.version", "2.0.1a1"), ("jaeger.version", "2.0.2a1")];
+
+/// The windows that continue running while they are hidden, as those of the external scripts.
+const RUNNING_WINDOWS: [&str; 1] = ["gfa_focus_sweep"];
 
 /// Major, minor, and patch.
 type Version = [u32; 3];
@@ -363,11 +367,14 @@ pub fn open(app: &AppHandle, name: &str) -> Result<()> {
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true);
 
-    let builder = if scripts::is_script(&label) {
+    let is_script = scripts::is_script(&label);
+    let builder = if is_script || RUNNING_WINDOWS.contains(&label.as_str()) {
+        builder.background_throttling(BackgroundThrottlingPolicy::Disabled)
+    } else {
         builder
-            // They continue running while the window is hidden.
-            .background_throttling(BackgroundThrottlingPolicy::Disabled)
-            .on_navigation(is_application)
+    };
+    let builder = if is_script {
+        builder.on_navigation(is_application)
     } else {
         builder
     };

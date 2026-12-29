@@ -7,6 +7,8 @@
 
 //! The application menu.
 
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
 use serde_json::{Value, json};
 use tauri::menu::{
     CheckMenuItem, CheckMenuItemBuilder, Menu, MenuBuilder, MenuEvent, MenuItemBuilder,
@@ -15,7 +17,7 @@ use tauri::menu::{
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::connection::{Client, Keyword};
-use crate::scripts::MenuEntry;
+use crate::scripts::{MenuEntry, Scripts};
 use crate::store::Store;
 use crate::{CLEAR_REPLIES_EVENT, commands, download, scripts, updates, windows};
 
@@ -30,6 +32,7 @@ const NEW_LOG: &str = "new-log";
 const MAIN_WINDOW: &str = "main-window";
 const SCRIPTS: &str = "scripts";
 const STARTUP: &str = "startup";
+const ENGINEERING: &str = "engineering";
 const RELOAD: &str = "reload";
 #[cfg(debug_assertions)]
 const DEV_TOOLS: &str = "dev-tools";
@@ -81,12 +84,43 @@ const SHORTCUTS: &[(&str, &str)] = &[
     (MAIN_WINDOW, "CmdOrCtrl+0"),
 ];
 
+/// The windows in the _Scripts_ menu and its submenus, with their names. An external script
+/// with one of these names is not shown.
+const SCRIPT_WINDOWS: [(&str, &str); 2] = [
+    ("function_log", "Log function"),
+    ("loop_commands", "Loop commands"),
+];
+const ENGINEERING_WINDOWS: [(&str, &str); 1] = [("gfa_focus_sweep", "GFA focus sweep")];
+const STARTUP_WINDOWS: [(&str, &str); 5] = [
+    ("apogee_dark", "APOGEE short dark"),
+    ("boss_calibrations", "BOSS calibrations"),
+    ("versions", "Get versions"),
+    ("startup_status", "Status"),
+    ("test_actors", "Test actors"),
+];
+
+/// The names of the scripts that are part of boson.
+pub fn script_names() -> impl Iterator<Item = &'static str> {
+    SCRIPT_WINDOWS
+        .into_iter()
+        .chain(ENGINEERING_WINDOWS)
+        .chain(STARTUP_WINDOWS)
+        .map(|(_, name)| name)
+}
+
 /// The item to mute the sounds, which has to match the configuration.
 struct MuteItem(CheckMenuItem<tauri::Wry>);
 
 /// The submenus with windows, and all their items in order, including those that are not
 /// shown because they are for the other observatory, or for other version of an actor.
-struct WindowItems(Vec<(Submenu<tauri::Wry>, Vec<MenuItemKind<tauri::Wry>>)>);
+struct WindowItems(Mutex<Vec<SubmenuItems>>);
+type SubmenuItems = (Submenu<tauri::Wry>, Vec<MenuItemKind<tauri::Wry>>);
+
+impl WindowItems {
+    fn lock(&self) -> MutexGuard<'_, Vec<SubmenuItems>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
 
 fn shortcut(id: &str) -> Option<&'static str> {
     SHORTCUTS
@@ -193,25 +227,34 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 
     // The scripts of STUI are in submenus with the same names. As for the external ones,
     // the submenus go first.
-    let startup = SubmenuBuilder::with_id(app, STARTUP, "Startup")
-        .text("apogee_dark", "APOGEE short dark")
-        .text("boss_calibrations", "BOSS calibrations")
-        .text("versions", "Get versions")
-        .text("startup_status", "Status")
-        .text("test_actors", "Test actors")
-        .build()?;
-
-    let scripts = SubmenuBuilder::with_id(app, SCRIPTS, "Scripts")
-        .item(&startup)
-        .text("function_log", "Log function")
-        .text("loop_commands", "Loop commands")
-        .build()?;
+    let add = |submenu: SubmenuBuilder<'_, _, _>, windows: &[(&str, &str)]| {
+        windows
+            .iter()
+            .fold(submenu, |submenu, (id, name)| {
+                submenu.text(*id, *name)
+            })
+            .build()
+    };
+    let engineering = add(
+        SubmenuBuilder::with_id(app, ENGINEERING, "Engineering"),
+        &ENGINEERING_WINDOWS,
+    )?;
+    let startup = add(
+        SubmenuBuilder::with_id(app, STARTUP, "Startup"),
+        &STARTUP_WINDOWS,
+    )?;
+    let scripts = add(
+        SubmenuBuilder::with_id(app, SCRIPTS, "Scripts")
+            .item(&engineering)
+            .item(&startup),
+        &SCRIPT_WINDOWS,
+    )?;
 
     let mut window_items = Vec::new();
-    for submenu in [&tools, &tcc, &instruments, &scripts, &startup] {
+    for submenu in [&tools, &tcc, &instruments, &scripts, &engineering, &startup] {
         window_items.push((submenu.clone(), submenu.items()?));
     }
-    app.manage(WindowItems(window_items));
+    app.manage(WindowItems(Mutex::new(window_items)));
 
     let window = SubmenuBuilder::new(app, "Window").item(&item(MAIN_WINDOW, "Main window")?);
     #[cfg(target_os = "macos")]
@@ -281,39 +324,70 @@ pub fn add_scripts(app: &AppHandle, scripts: Vec<MenuEntry>) -> tauri::Result<()
         return Ok(());
     };
     let (others, mut groups) = scripts::group(scripts);
+    let to_items = |entries: Vec<MenuEntry>| {
+        entries
+            .into_iter()
+            .map(|MenuEntry { label, name, .. }| {
+                let item = MenuItemBuilder::with_id(label, name).build(app)?;
+                Ok(MenuItemKind::MenuItem(item))
+            })
+            .collect::<tauri::Result<Vec<_>>>()
+    };
+    let separator =
+        || PredefinedMenuItem::separator(app).map(|item| vec![MenuItemKind::Predefined(item)]);
+
+    let state = app.state::<WindowItems>();
+    let mut submenus = state.lock();
 
     // Those in a group with the name of a submenu of boson are added to it.
-    for item in menu.items()? {
-        let Some(submenu) = item.as_submenu() else {
+    for (submenu, items) in submenus.iter_mut() {
+        if ![ENGINEERING, STARTUP].contains(&submenu.id().as_ref()) {
             continue;
-        };
+        }
         let name = submenu.text()?;
         let position = groups
             .iter()
             .position(|(group, _)| is_same_group(group, &name));
         if let Some(position) = position {
-            submenu.append(&PredefinedMenuItem::separator(app)?)?;
-            for entry in groups.remove(position).1 {
-                submenu.append(&MenuItemBuilder::with_id(entry.label, entry.name).build(app)?)?;
-            }
+            append(submenu, items, separator()?)?;
+            append(
+                submenu,
+                items,
+                to_items(groups.remove(position).1)?,
+            )?;
         }
     }
 
+    let mut added = Vec::new();
     if !others.is_empty() || !groups.is_empty() {
-        menu.append(&PredefinedMenuItem::separator(app)?)?;
+        added = separator()?;
     }
     for (group, entries) in groups {
-        let submenu = entries
-            .into_iter()
-            .fold(
-                SubmenuBuilder::new(app, group),
-                |submenu, entry| submenu.text(entry.label, entry.name),
-            )
-            .build()?;
-        menu.append(&submenu)?;
+        let submenu = SubmenuBuilder::new(app, group).build()?;
+        let mut items = Vec::new();
+        append(&submenu, &mut items, to_items(entries)?)?;
+        added.push(MenuItemKind::Submenu(submenu.clone()));
+        submenus.push((submenu, items));
     }
-    for MenuEntry { label, name, .. } in others {
-        menu.append(&MenuItemBuilder::with_id(label, name).build(app)?)?;
+    added.extend(to_items(others)?);
+    let items = submenus
+        .iter_mut()
+        .find(|(submenu, _)| submenu.id() == menu.id());
+    if let Some((_, items)) = items {
+        append(menu, items, added)?;
+    }
+    Ok(())
+}
+
+/// Adds items at the end of a submenu, and to the list of all those that it can have.
+fn append(
+    submenu: &Submenu<tauri::Wry>,
+    items: &mut Vec<MenuItemKind<tauri::Wry>>,
+    added: Vec<MenuItemKind<tauri::Wry>>,
+) -> tauri::Result<()> {
+    for item in added {
+        submenu.append(&item)?;
+        items.push(item);
     }
     Ok(())
 }
@@ -364,6 +438,9 @@ fn update_windows(app: &AppHandle) {
         let observatory = get_observatory(&status.observatory, configured);
         let get_version = |name: &str| get_text(&client.keyword(name)?);
         let result = show_window_items(&handle.state::<WindowItems>(), |id| {
+            if scripts::is_script(id) {
+                return handle.state::<Scripts>().is_for(id, &observatory);
+            }
             is_available(id, &observatory) && windows::has_version(id, get_version)
         });
         if let Err(error) = result {
@@ -401,12 +478,33 @@ fn is_available(id: &str, observatory: &str) -> bool {
 
 /// The items cannot be hidden, so they are removed and added again.
 fn show_window_items(items: &WindowItems, can_show: impl Fn(&str) -> bool) -> tauri::Result<()> {
-    for (submenu, items) in &items.0 {
+    let submenus = items.lock();
+    // A submenu is shown if any of its items is.
+    let can_show_item = |item: &MenuItemKind<_>| match item {
+        MenuItemKind::Submenu(submenu) => submenus
+            .iter()
+            .find(|(other, _)| other.id() == submenu.id())
+            .is_none_or(|(_, items)| {
+                items.iter().any(|item| {
+                    !matches!(item, MenuItemKind::Predefined(_)) && can_show(item.id().as_ref())
+                })
+            }),
+        item => can_show(item.id().as_ref()),
+    };
+
+    for (submenu, items) in submenus.iter() {
+        let can_show: Vec<_> = items
+            .iter()
+            .map(|item| match item {
+                MenuItemKind::Predefined(_) => None,
+                item => Some(can_show_item(item)),
+            })
+            .collect();
         // The number of items shown before the current one.
         let mut position = 0;
-        for item in items {
+        for (item, can_show) in items.iter().zip(show_separators(&can_show)) {
             let is_shown = submenu.get(item.id()).is_some();
-            if can_show(item.id().as_ref()) {
+            if can_show {
                 if !is_shown {
                     submenu.insert(item, position)?;
                 }
@@ -417,6 +515,23 @@ fn show_window_items(items: &WindowItems, can_show: impl Fn(&str) -> bool) -> ta
         }
     }
     Ok(())
+}
+
+/// Which items are shown. The separators, which are `None`, need an item at both sides.
+fn show_separators(items: &[Option<bool>]) -> Vec<bool> {
+    let mut has_previous = false;
+    items
+        .iter()
+        .enumerate()
+        .map(|(index, item)| {
+            let is_shown = item.unwrap_or_else(|| {
+                let next = items[index + 1..].iter().map_while(|item| *item);
+                has_previous && next.into_iter().any(|is_shown| is_shown)
+            });
+            has_previous |= is_shown;
+            is_shown
+        })
+        .collect()
 }
 
 fn is_muted(app: &AppHandle) -> bool {
@@ -512,6 +627,7 @@ mod tests {
             "apogee_dark",
             "boss_calibrations",
             "function_log",
+            "gfa_focus_sweep",
             "loop_commands",
             "startup_status",
             "test_actors",
@@ -533,6 +649,39 @@ mod tests {
         assert_eq!(get_observatory("LCO", configured("APO")), "LCO");
         assert_eq!(get_observatory("", configured("LCO")), "LCO");
         assert_eq!(get_observatory("", None), "");
+    }
+
+    #[test]
+    fn the_windows_of_the_scripts_exist() {
+        for (id, _) in SCRIPT_WINDOWS
+            .into_iter()
+            .chain(ENGINEERING_WINDOWS)
+            .chain(STARTUP_WINDOWS)
+        {
+            assert!(windows::exists(id), "{id}");
+        }
+        assert!(script_names().any(|name| name == "GFA focus sweep"));
+    }
+
+    #[test]
+    fn hides_the_separators_without_items() {
+        let (yes, no) = (Some(true), Some(false));
+        assert_eq!(
+            show_separators(&[yes, None, no, yes]),
+            [true, true, false, true]
+        );
+        assert_eq!(
+            show_separators(&[yes, None, no]),
+            [true, false, false]
+        );
+        assert_eq!(
+            show_separators(&[no, None, yes]),
+            [false, false, true]
+        );
+        assert_eq!(
+            show_separators(&[yes, None, no, None, yes]),
+            [true, false, false, true, true]
+        );
     }
 
     #[test]

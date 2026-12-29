@@ -70,7 +70,7 @@ function getMessage(error: unknown) {
 }
 
 /**
- * Runs an external script. It never sends a command again, or any after the script has to
+ * Runs a script, external or not. It never sends a command again, or any after the script has to
  * stop.
  */
 export default class ScriptRunner {

@@ -4,7 +4,7 @@ The interface between `boson` and the external scripts, which are written and bu
 
 The scripts, the documentation to write them, and the tools and the skills for agents are in [boson-scripts](https://github.com/sdss/boson-scripts). Here is only what depends on the code of `boson`:
 
-- [index.d.ts](index.d.ts) has the types of what a script can use. `src/renderer/scripts/ExternalScript` implements it.
+- [index.d.ts](index.d.ts) has the types of what a script can use. `src/renderer/scripts/ExternalScript` and `ScriptWindow`, in the same directory, implement it.
 - [commands.txt](commands.txt) has examples of the commands that the scripts can and cannot send. The tests of `src-tauri/src/scripts/policy.rs` check it.
 
 boson-scripts has a copy of these two files. After changing them, and committing the change, run `npm run update-interface -- <path to this repository>` there.
@@ -16,13 +16,15 @@ boson-scripts has a copy of these two files. After changing them, and committing
 - A script, with `index.js` and `manifest.json`. The name of the entry is the ID of the script (lower case letters, numbers, `-`, and `_`).
 - A repository, with the scripts in `dist/<id>`. If there are two scripts with the same ID, the one that is not in a repository is used.
 
+A script with the same `name` as one of those included in `boson`, ignoring the case, is not shown, wherever it is.
+
 `manifest.json` has these keys, of which the first two are required:
 
 - `apiVersion`: the version of this interface, `1`.
 - `name`: the title of the window, also used in the menu.
 - `group`: the submenu of _Scripts_ in which it is shown, for example `"Engineering"`. By default, it is directly in the menu. The case does not matter, and there is only one level.
 - `actors`: the actors to which the script can send commands. By default, none.
-- `observatories`: where it can be used, for example `["APO"]`. By default, in both.
+- `observatories`: where it can be used, for example `["APO"]`. By default, in both. It is hidden from the menu in the other one.
 - `permissions`: `axes`, `robots`, or `semaphore`, for the commands that move the telescope, move the robots of the FPS, or take the semaphore of the MCP. For now `boson` does not grant them to any script.
 - `window`: its `width`, `height`, `minWidth`, `minHeight`, `maxWidth`, and `maxHeight`.
 

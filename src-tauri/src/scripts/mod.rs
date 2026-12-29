@@ -76,7 +76,7 @@ impl Manifest {
         Ok(serde_json::from_str(contents)?)
     }
 
-    fn is_for(&self, observatory: &str) -> bool {
+    pub fn is_for(&self, observatory: &str) -> bool {
         self.observatories.is_empty()
             || self
                 .observatories
@@ -131,15 +131,25 @@ pub fn group(entries: Vec<MenuEntry>) -> (Vec<MenuEntry>, Vec<(String, Vec<MenuE
 /// The scripts in a directory.
 pub struct Scripts {
     root: PathBuf,
+    /// The names of the scripts that are part of boson, which replace the external ones.
+    internal: Vec<&'static str>,
 }
 
 impl Scripts {
-    pub fn new(root: PathBuf) -> Self {
-        Self { root }
+    pub fn new(root: PathBuf, internal: Vec<&'static str>) -> Self {
+        Self { root, internal }
+    }
+
+    /// Whether boson has its own version of a script. The case does not matter.
+    fn is_replaced(&self, manifest: &Manifest) -> bool {
+        let name = manifest.name.trim().to_lowercase();
+        self.internal
+            .iter()
+            .any(|internal| internal.to_lowercase() == name)
     }
 
     /// All the scripts, sorted by name. Those that are not valid are included, since their
-    /// window explains the problem.
+    /// window explains the problem, but not those that are also part of boson.
     pub fn list(&self) -> Vec<MenuEntry> {
         let mut ids = HashSet::new();
         let mut scripts: Vec<_> = self
@@ -155,6 +165,10 @@ impl Scripts {
                     return None;
                 }
                 let (name, group) = match self.manifest(&id) {
+                    Ok(manifest) if self.is_replaced(&manifest) => {
+                        log::info!("Ignoring the script {id}: it is part of boson.");
+                        return None;
+                    }
                     Ok(manifest) => (manifest.name, manifest.group.trim().to_string()),
                     Err(error) => {
                         log::warn!("The script {id} is not valid: {error:#}");
@@ -173,7 +187,18 @@ impl Scripts {
     }
 
     pub fn exists(&self, label: &str) -> bool {
-        id_from_label(label).is_some_and(|id| self.find(id).is_ok())
+        id_from_label(label).is_some_and(|id| {
+            self.find(id).is_ok()
+                && !self
+                    .manifest(id)
+                    .is_ok_and(|manifest| self.is_replaced(&manifest))
+        })
+    }
+
+    /// Whether a script is shown at an observatory. Those that are not valid always are.
+    pub fn is_for(&self, label: &str, observatory: &str) -> bool {
+        self.get(label)
+            .map_or(true, |manifest| manifest.is_for(observatory))
     }
 
     /// The manifest of the script in a window. It is read each time, so that reloading the
@@ -333,7 +358,7 @@ mod tests {
         for id in ids {
             create(&dir.path().join(id), &format!("The {id}"));
         }
-        let scripts = Scripts::new(dir.path().to_path_buf());
+        let scripts = Scripts::new(dir.path().to_path_buf(), vec!["Internal"]);
         (dir, scripts)
     }
 
@@ -397,7 +422,39 @@ mod tests {
             scripts.list(),
             expected.map(|(label, name)| entry(label, name, ""))
         );
-        assert!(Scripts::new(dir.path().join("missing")).list().is_empty());
+        assert!(
+            Scripts::new(dir.path().join("missing"), Vec::new())
+                .list()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn the_scripts_of_boson_have_preference() {
+        let (dir, scripts) = scripts(&["a"]);
+        create(&dir.path().join("other"), " INTERNAL ");
+        assert_eq!(scripts.list(), [entry("script-a", "The a", "")]);
+        assert!(!scripts.exists("script-other"));
+        assert!(scripts.exists("script-a"));
+    }
+
+    #[test]
+    fn scripts_depend_on_the_observatory() {
+        let (dir, scripts) = scripts(&["both", "invalid", "lco"]);
+        fs::write(
+            dir.path().join("lco").join(MANIFEST),
+            r#"{ "apiVersion": 1, "name": "a", "observatories": ["LCO"] }"#,
+        )
+        .unwrap();
+        fs::write(dir.path().join("invalid").join(MANIFEST), "{").unwrap();
+        for observatory in ["APO", "LCO", ""] {
+            assert!(scripts.is_for("script-both", observatory));
+            assert!(scripts.is_for("script-invalid", observatory));
+            assert_eq!(
+                scripts.is_for("script-lco", observatory),
+                observatory == "LCO"
+            );
+        }
     }
 
     #[test]

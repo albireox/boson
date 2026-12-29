@@ -7,9 +7,11 @@
 - Themes with other colours, in the new _Appearance_ preferences, which also have the light, dark, or system mode. Each mode has its own theme, and by default they look as before. _Night Vision_ is dim and red, to keep the eyes adapted to the dark.
 - A button at the top of the _FPS_ window to stop the robots, no matter who moved them. It does not ask for confirmation.
 - The _Loop commands_ window can load the commands from a text file, and save them, as _Run Commands_ in STUI.
+- _GFA focus sweep_, in the new _Engineering_ submenu of _Scripts_, finds the best focus with the guide cameras, now at both observatories. It replaces the one in boson-scripts.
 
 ### ✨ Improved
 
+- The external scripts are only shown in the menu at the observatories for which they are, and not if `boson` has one with the same name.
 - The _Alerts_ window has a fixed width, and its height is always that of the tables.
 - The shutters in the _APOGEE_ window (cold, cal box, and FPI) have their state separated from the buttons to open and close them.
 

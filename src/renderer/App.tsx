@@ -31,6 +31,7 @@ const WINDOWS: Record<string, React.ComponentType> = {
   fiducials: React.lazy(() => import('./Fiducials')),
   focus_plot: React.lazy(() => import('./FocusPlot')),
   function_log: React.lazy(() => import('./scripts/LogFunction')),
+  gfa_focus_sweep: React.lazy(() => import('./scripts/GfaFocusSweep')),
   guide_monitor: React.lazy(() => import('./GuideMonitor')),
   guider: React.lazy(() => import('./Guider')),
   interlocks: React.lazy(() => import('./Interlocks')),
