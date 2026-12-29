@@ -182,6 +182,19 @@ export default function ScriptWindow(props: ScriptWindowProps) {
                     />
                   );
                 }
+                if (parameter.type === 'boolean') {
+                  return (
+                    <Field key={name} label={label}>
+                      <Checkbox
+                        size='small'
+                        checked={values.get(name) === true}
+                        disabled={!isIdle}
+                        onChange={(_, checked) => change(String(checked))}
+                        slotProps={{ input: { 'aria-label': label } }}
+                      />
+                    </Field>
+                  );
+                }
                 return (
                   <Field key={name} label={label}>
                     <OutlinedInput

@@ -87,20 +87,8 @@ const PARAMETERS = {
     max: 10,
     integer: true,
   },
-  mixed: {
-    label: 'Mixed order (0 to go from low to high)',
-    default: 0,
-    min: 0,
-    max: 1,
-    integer: true,
-  },
-  useBest: {
-    label: 'Go to the best focus (0 to go back)',
-    default: 1,
-    min: 0,
-    max: 1,
-    integer: true,
-  },
+  mixed: { type: 'boolean', label: 'Mixed order', default: false },
+  useBest: { type: 'boolean', label: 'Go to the best focus', default: true },
 } satisfies Script['parameters'];
 
 function getScript(observatory: string): Script {
@@ -113,7 +101,7 @@ function getScript(observatory: string): Script {
     ],
     parameters: PARAMETERS,
     View: Status,
-    // The window checks the parameters, which are all numbers.
+    // The window checks the parameters.
     run: (context, options) =>
       runSweep(context, observatory, options as unknown as SweepOptions),
   };

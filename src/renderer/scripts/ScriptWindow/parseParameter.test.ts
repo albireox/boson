@@ -19,6 +19,13 @@ test('accepts only valid values', () => {
   expect(parseParameter('1.5', { ...parameter, integer: true })).toBeNull();
 });
 
+test('converts the booleans', () => {
+  for (const value of [true, false]) {
+    const parameter = { type: 'boolean', label: '', default: value } as const;
+    expect(parseParameter(String(value), parameter)).toBe(value);
+  }
+});
+
 test('does not change the text', () => {
   const parameter = { type: 'text', label: '', default: '' } as const;
   for (const text of ['', ' tcc ping\n\n12 ', '1']) {

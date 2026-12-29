@@ -10,6 +10,7 @@
 - The _Loop commands_ window can load the commands from a text file, and save them, as _Run Commands_ in STUI.
 - _GFA focus sweep_, in the new _Engineering_ submenu of _Scripts_, finds the best focus with the guide cameras, now at both observatories. It replaces the one in boson-scripts.
 - _Scripts_ preferences, with the settings of the windows in the _Scripts_ menu. The external scripts can define theirs in the manifest.
+- The scripts can have boolean parameters, which are checkboxes in their windows. _GFA focus sweep_ uses them.
 
 ### ✨ Improved
 

@@ -21,8 +21,8 @@ const OPTIONS = {
   step: 50,
   exposureTime: 5,
   exposures: 1,
-  mixed: 0,
-  useBest: 1,
+  mixed: false,
+  useBest: true,
 };
 const EXPOSE = 'cherno acquire --no-apply --exposure-time 5';
 
@@ -183,7 +183,7 @@ describe.each([
 
   it('sweeps in mixed order if asked', async () => {
     const { telescope, run } = create({ focus: 100 });
-    await run({ ...OPTIONS, points: 7, exposures: 3, mixed: 1 });
+    await run({ ...OPTIONS, points: 7, exposures: 3, mixed: true });
     const moves = getMoves(telescope.sent);
     expect(moves.slice(0, 7)).toEqual(
       [100, 200, 50, 250, 0, 150, -50].map(
@@ -201,7 +201,7 @@ describe.each([
 
   it('goes back to the initial focus if asked', async () => {
     const { telescope, run } = create();
-    await run({ ...OPTIONS, useBest: 0 });
+    await run({ ...OPTIONS, useBest: false });
     expect(telescope.sent.at(-1)).toBe(`${tcc} set focus=100.0`);
   });
 
@@ -245,7 +245,7 @@ describe.each([
 
   it('does not send anything after it is stopped', async () => {
     for (let stopAt = 1; stopAt <= 14; stopAt += 1) {
-      for (const mixed of [0, 1]) {
+      for (const mixed of [false, true]) {
         const { telescope, run } = create({ stopAt });
         await expect(run({ ...OPTIONS, mixed })).rejects.toThrow(/by the user/);
         expect(telescope.sent).toHaveLength(stopAt);

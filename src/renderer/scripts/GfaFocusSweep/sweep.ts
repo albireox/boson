@@ -39,10 +39,10 @@ export interface SweepOptions {
   /** In seconds. */
   exposureTime: number;
   exposures: number;
-  /** 1 to mix the order of the positions, and 0 to go from the lowest to the highest. */
-  mixed: number;
-  /** 1 to go to the best focus at the end, and 0 to go back to the initial one. */
-  useBest: number;
+  /** Mix the order of the positions, instead of going from the lowest to the highest. */
+  mixed: boolean;
+  /** Go to the best focus at the end, instead of going back to the initial one. */
+  useBest: boolean;
 }
 
 /** The actor that moves the secondary mirror. */
@@ -132,14 +132,14 @@ export default async function runSweep(
 
   const initial = await prepare(context, observatory);
   const sorted = getPositions(initial + offset, points, step);
-  const positions = mixed === 1 ? getMixedOrder(sorted) : sorted;
+  const positions = mixed ? getMixedOrder(sorted) : sorted;
   if (positions.some((focus) => Math.abs(focus - initial) > MAX_CHANGE)) {
     throw new Error(
       `The sweep goes more than ${MAX_CHANGE} µm from the initial focus`
     );
   }
   log(`The initial focus is ${initial.toFixed(1)} µm`);
-  if (mixed === 1) log('The positions are in mixed order');
+  if (mixed) log('The positions are in mixed order');
   log(
     'If the script is stopped the focus stays where it is, and has to be set by hand'
   );
@@ -181,10 +181,6 @@ export default async function runSweep(
   log(
     `Best focus ${best.focus.toFixed(1)} µm, with a FWHM of ${best.fwhm.toFixed(2)} arcsec`
   );
-  log(
-    useBest === 1
-      ? 'Going to the best focus'
-      : 'Going back to the initial focus'
-  );
-  await setFocus(useBest === 1 ? best.focus : initial);
+  log(useBest ? 'Going to the best focus' : 'Going back to the initial focus');
+  await setFocus(useBest ? best.focus : initial);
 }

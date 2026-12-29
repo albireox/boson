@@ -31,12 +31,21 @@ export interface TextParameter {
   placeholder?: string;
 }
 
-export type Parameter = NumberParameter | TextParameter;
+/** Something that the user can turn on or off before running the script. */
+export interface BooleanParameter {
+  type: 'boolean';
+  label: string;
+  default: boolean;
+}
+
+export type Parameter = NumberParameter | TextParameter | BooleanParameter;
 
 /** What `run` receives for one parameter. */
 export type ParameterValue<Type extends Parameter> = Type extends TextParameter
   ? string
-  : number;
+  : Type extends BooleanParameter
+    ? boolean
+    : number;
 
 /** What `run` receives for all the parameters. */
 export type ParameterValues<Parameters extends Record<string, Parameter>> = {

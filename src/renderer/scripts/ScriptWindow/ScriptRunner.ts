@@ -108,7 +108,7 @@ export default class ScriptRunner {
 
   async start(
     script: Script,
-    parameters: Record<string, number | string>,
+    parameters: Record<string, number | string | boolean>,
     dryRun: boolean,
     settings: ScriptSettingValues = {}
   ) {
@@ -166,7 +166,7 @@ export default class ScriptRunner {
   private getContext(
     run: Run,
     script: Script,
-    parameters: Record<string, number | string>,
+    parameters: Record<string, number | string | boolean>,
     dryRun: boolean,
     settings: ScriptSettingValues
   ): ScriptContext {
