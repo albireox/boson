@@ -10,6 +10,7 @@
 
 - An alert that is over is not shown again for a moment, in the main and _Alerts_ windows, after connecting, opening the window, or changing to the _Status_ tab.
 - An alert that is over and is triggered again with the same severity has a sound.
+- _Check for updates_ does not fail with a beta version in the _Stable_ channel. It says that there are no stable updates, and how to get the beta versions.
 
 ## 0.8.0-beta.2 - 2026-12-29
 

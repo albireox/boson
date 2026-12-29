@@ -32,6 +32,8 @@ use crate::{UPDATE_STATUS_EVENT, commands, files};
 /// Whether boson looks for updates by itself.
 const AUTOMATIC_KEY: &str = "updates.automatic";
 const CHANNEL_KEY: &str = "updates.channel";
+/// The updates of the stable channel. The same as in `tauri.conf.json`.
+const STABLE_URL: &str = "https://github.com/albireox/boson/releases/latest/download/latest.json";
 /// The last releases. It does not include the drafts.
 const RELEASES_URL: &str = "https://api.github.com/repos/albireox/boson/releases?per_page=100";
 /// The file of a release with the addresses and signatures of its packages.
@@ -192,7 +194,10 @@ pub async fn check_manually(app: &AppHandle) {
     let mut must_install = false;
     // It is missing if an update is being installed, which is shown in the main window.
     if let Some(result) = check(app, true).await {
-        let dialog = describe_result(&result, &app.package_info().version.to_string());
+        let dialog = {
+            let channel = updates.lock().channel.unwrap_or_default();
+            describe_result(&result, &app.package_info().version, channel)
+        };
         must_install = show_dialog(app, dialog).await;
     }
     updates.is_manual_check.store(false, Ordering::Release);
@@ -210,7 +215,11 @@ pub async fn check_manually(app: &AppHandle) {
 }
 
 /// The dialog for the result of a check, which is the version of the update, if any.
-fn describe_result(result: &Result<Option<String>>, current: &str) -> ResultDialog {
+fn describe_result(
+    result: &Result<Option<String>>,
+    current: &Version,
+    channel: Channel,
+) -> ResultDialog {
     match result {
         Ok(Some(version)) => ResultDialog {
             level: MessageLevel::Info,
@@ -220,6 +229,16 @@ fn describe_result(result: &Result<Option<String>>, current: &str) -> ResultDial
                  again. If it is sending a sequence of commands, the rest will not be sent."
             ),
             can_install: true,
+        },
+        // There may be a newer beta version, which this channel does not offer.
+        Ok(None) if channel == Channel::Stable && !current.pre.is_empty() => ResultDialog {
+            level: MessageLevel::Info,
+            title: "There are no stable updates".to_string(),
+            description: format!(
+                "You have boson {current}, which is newer than the last stable version. To get \
+                 the new beta versions select the Beta channel in the Advanced preferences."
+            ),
+            can_install: false,
         },
         Ok(None) => ResultDialog {
             level: MessageLevel::Info,
@@ -369,11 +388,31 @@ async fn find_update(app: &AppHandle, channel: Channel) -> Result<Option<Update>
         let url = find_beta(&releases).context("there are no releases with updates")?;
         builder = builder.endpoints(vec![url.clone()])?;
     }
-    builder.build()?.check().await.map_err(|error| match error {
-        // Also when the last release does not have the file with the updates.
-        Error::ReleaseNotFound => anyhow::anyhow!("the list of updates is not available"),
-        error => error.into(),
-    })
+    match builder.build()?.check().await {
+        Ok(update) => Ok(update),
+        // Any response that is not valid, and not only if the file does not exist.
+        Err(Error::ReleaseNotFound) => {
+            let is_beta = !app.package_info().version.pre.is_empty();
+            // Until the first stable version with Tauri the last release does not have the
+            // file. With a stable version installed it must exist, so then it is an error.
+            if channel == Channel::Stable && is_beta && is_missing(STABLE_URL).await? {
+                return Ok(None);
+            }
+            bail!("the list of updates is not available")
+        }
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Whether the server says that a file does not exist, and not that it has other problem.
+async fn is_missing(url: &str) -> Result<bool> {
+    let response = files::client(CHECK_TIMEOUT)?
+        .get(url)
+        .header(USER_AGENT, "boson")
+        .send()
+        .await
+        .context("failed to get the list of updates")?;
+    Ok(response.status() == StatusCode::NOT_FOUND)
 }
 
 async fn get_releases() -> Result<Vec<Release>> {
@@ -508,12 +547,23 @@ mod tests {
 
     #[test]
     fn describes_the_result_of_a_check() {
-        let dialog = describe_result(&Ok(Some("0.9.0".to_string())), "0.8.0");
+        let describe = |result, current: &str, channel| {
+            describe_result(
+                &result,
+                &Version::parse(current).unwrap(),
+                channel,
+            )
+        };
+        let dialog = describe(
+            Ok(Some("0.9.0".to_string())),
+            "0.8.0",
+            Channel::Stable,
+        );
         assert_eq!(dialog.title, "boson 0.9.0 is available");
         assert!(dialog.description.starts_with("You have boson 0.8.0."));
         assert!(dialog.can_install);
 
-        let dialog = describe_result(&Ok(None), "0.8.0");
+        let dialog = describe(Ok(None), "0.8.0", Channel::Stable);
         assert_eq!(
             dialog.description,
             "boson 0.8.0 is the latest version."
@@ -521,13 +571,42 @@ mod tests {
         assert!(!dialog.can_install);
 
         let error = anyhow::anyhow!("timeout").context("failed to get the list of releases");
-        let dialog = describe_result(&Err(error), "0.8.0");
+        let dialog = describe(Err(error), "0.8.0", Channel::Stable);
         assert!(matches!(dialog.level, MessageLevel::Error));
         assert_eq!(
             dialog.description,
             "failed to get the list of releases: timeout"
         );
         assert!(!dialog.can_install);
+    }
+
+    #[test]
+    fn explains_the_beta_channel_if_there_are_no_stable_updates() {
+        let describe = |channel| {
+            describe_result(
+                &Ok(None),
+                &Version::parse("0.8.0-beta.1").unwrap(),
+                channel,
+            )
+        };
+        let dialog = describe(Channel::Stable);
+        assert_eq!(dialog.title, "There are no stable updates");
+        assert!(dialog.description.contains("Beta channel"));
+        assert!(!dialog.can_install);
+        assert_eq!(
+            describe(Channel::Beta).description,
+            "boson 0.8.0-beta.1 is the latest version."
+        );
+    }
+
+    #[test]
+    fn stable_channel_uses_the_configured_address() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(
+            config["plugins"]["updater"]["endpoints"],
+            json!([STABLE_URL])
+        );
     }
 
     #[test]
