@@ -35,6 +35,28 @@ export function getPositions(center: number, points: number, step: number) {
 }
 
 /**
+ * Changes the order of the positions, which must be sorted, so that the focus does not follow
+ * the time. Otherwise a change in the seeing during the sweep looks like a change in focus.
+ * Starts in the centre and then goes to each side in turn. For example, with seven positions
+ * and a step of 50, the order is 0, 100, -50, 150, -100, 50, and -150 from the centre.
+ */
+export function getMixedOrder(positions: readonly number[]) {
+  const center = Math.floor((positions.length - 1) / 2);
+  const below = positions.slice(0, center).reverse();
+  const above = positions.slice(center + 1);
+  // One side starts halfway. If not, both would go away from the centre with time.
+  const half = Math.floor(above.length / 2);
+  const shifted = [...above.slice(half), ...above.slice(0, half)];
+  return [
+    positions[center],
+    ...shifted.flatMap((focus, index) => [
+      focus,
+      ...below.slice(index, index + 1),
+    ]),
+  ];
+}
+
+/**
  * The median FWHM of the cameras. The values of `cherno.focus_data` are `exposure, camera,
  * fwhm, offset, camera, fwhm, offset...`, only with the cameras that could measure it.
  */

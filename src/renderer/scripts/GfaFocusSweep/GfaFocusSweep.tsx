@@ -87,6 +87,13 @@ const PARAMETERS = {
     max: 10,
     integer: true,
   },
+  mixed: {
+    label: 'Mixed order (0 to go from low to high)',
+    default: 0,
+    min: 0,
+    max: 1,
+    integer: true,
+  },
   useBest: {
     label: 'Go to the best focus (0 to go back)',
     default: 1,
