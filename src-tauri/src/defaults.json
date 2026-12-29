@@ -363,8 +363,8 @@
   "guider": {
     "xpaset": "/usr/local/bin/xpaset",
     "colormap": "heat",
-    "scale": "linear",
-    "scalelim": "zscale",
+    "scale": "log",
+    "scalelim": "dataminmax",
     "showRmsLimits": false,
     "exposureTime": 15,
     "limits": {
