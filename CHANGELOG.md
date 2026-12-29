@@ -2,6 +2,10 @@
 
 ## Next release
 
+### 🚀 New
+
+- _What’s new_, next to the notice of an update in the main window, shows the changes in all the versions after the installed one.
+
 ### ✨ Improved
 
 - _Check for updates_, in the _boson_ menu, shows the result in a dialog, from which the update can be installed, instead of in the main window.

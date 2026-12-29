@@ -27,7 +27,7 @@ use crate::scripts::{self, ScriptInfo, ScriptSettings, Scripts};
 use crate::secrets::Secrets;
 use crate::sounds::Sounds;
 use crate::store::Store;
-use crate::updates::{UpdateStatus, Updates};
+use crate::updates::{ReleaseNotes, UpdateStatus, Updates};
 use crate::{STORE_CHANGED_EVENT, chat, download, files, menu, tunnels, updates, windows};
 
 /// An error whose message is sent to the front-end.
@@ -317,6 +317,12 @@ pub async fn save_text(
 #[tauri::command]
 pub fn update_status(updates: State<Updates>) -> UpdateStatus {
     updates.status()
+}
+
+/// What has changed until the last update that was found.
+#[tauri::command]
+pub async fn release_notes(app: AppHandle) -> Result<Vec<ReleaseNotes>> {
+    Ok(updates::release_notes(&app).await?)
 }
 
 /// Installs the last update that was found, and starts the application again.

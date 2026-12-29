@@ -38,5 +38,6 @@ export {
 export { default as StatusBadge, type StatusColor } from './StatusBadge';
 export { default as ToneSwatch } from './ToneSwatch';
 export { default as Value, getValueColor, type Severity } from './Value';
+export { default as WebLink } from './WebLink';
 export { default as WindowContent } from './WindowContent';
 export { default as WindowTitle } from './WindowTitle';

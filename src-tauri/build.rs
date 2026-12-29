@@ -29,6 +29,7 @@ const COMMANDS: &[&str] = &[
     "add_sound",
     "save_text",
     "update_status",
+    "release_notes",
     "install_update",
     "script_info",
     "script_settings",

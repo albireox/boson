@@ -5,10 +5,9 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Avatar, Box, Link, Stack, Tooltip, Typography } from '@mui/material';
+import { Avatar, Box, Stack, Tooltip, Typography } from '@mui/material';
 import React from 'react';
-import { openLink } from 'renderer/api';
-import { useFeedback } from 'renderer/hooks';
+import { WebLink } from 'renderer/components';
 import {
   formatMessageTime,
   type GroupedMessage,
@@ -19,27 +18,6 @@ import {
 
 /** Closer to the bottom than this the user is following the chat, in pixels. */
 const SCROLL_MARGIN = 20;
-
-/** It is not an `<a>`, so that the page can never be opened in the window. */
-function MessageLink({ url }: { url: string }) {
-  const { showError } = useFeedback();
-  const open = () => openLink(url).catch(showError);
-
-  return (
-    <Link
-      component='span'
-      role='link'
-      tabIndex={0}
-      color='inherit'
-      underline='always'
-      onClick={open}
-      onKeyDown={(event) => event.key === 'Enter' && void open()}
-      sx={{ cursor: 'pointer' }}
-    >
-      {url}
-    </Link>
-  );
-}
 
 const Bubble = React.memo(function Bubble({
   text,
@@ -108,7 +86,9 @@ const Bubble = React.memo(function Bubble({
           >
             {splitLinks(text).map((part, index) =>
               part.isLink ? (
-                <MessageLink key={index} url={part.text} />
+                <WebLink key={index} url={part.text}>
+                  {part.text}
+                </WebLink>
               ) : (
                 part.text
               )

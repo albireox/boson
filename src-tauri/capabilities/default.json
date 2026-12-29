@@ -74,6 +74,7 @@
     "allow-save-text",
     "allow-script-settings",
     "allow-update-status",
+    "allow-release-notes",
     "allow-install-update"
   ]
 }

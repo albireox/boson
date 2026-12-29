@@ -18,6 +18,7 @@ import type {
   ConnectionStatus,
   Keyword,
   KeywordChanges,
+  ReleaseNotes,
   Reply,
   ScriptInfo,
   ScriptSettings,
@@ -106,6 +107,11 @@ export function watchConnectionStatus(
 /** Calls the handler with the current status and then each time that it changes. */
 export function watchUpdateStatus(handler: (status: UpdateStatus) => void) {
   return watchStatus('update_status', 'update-status', handler);
+}
+
+/** What has changed between this version and the available update, newest first. */
+export async function getReleaseNotes() {
+  return invoke<ReleaseNotes[]>('release_notes');
 }
 
 /** Installs the available update, and opens boson again. */

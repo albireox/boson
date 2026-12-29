@@ -59,7 +59,17 @@ enum Channel {
 struct Release {
     tag_name: String,
     draft: bool,
+    /// The section of the changelog for this version, in Markdown.
+    body: Option<String>,
     assets: Vec<Asset>,
+}
+
+/// What has changed in a version.
+#[derive(Debug, PartialEq, Serialize)]
+pub struct ReleaseNotes {
+    version: String,
+    /// In Markdown.
+    notes: String,
 }
 
 #[derive(Deserialize)]
@@ -225,8 +235,9 @@ fn describe_result(
             level: MessageLevel::Info,
             title: format!("boson {version} is available"),
             description: format!(
-                "You have boson {current}. To install the update boson will close and open \
-                 again. If it is sending a sequence of commands, the rest will not be sent."
+                "You have boson {current}. To see the changes use What's new, in the main \
+                 window.\n\nTo install the update boson will close and open again. If it is \
+                 sending a sequence of commands, the rest will not be sent."
             ),
             can_install: true,
         },
@@ -436,14 +447,56 @@ async fn get_releases() -> Result<Vec<Release>> {
     serde_json::from_slice(&data).context("the list of releases is not valid")
 }
 
+/// What has changed between this version and the update that was found, newest first.
+pub async fn release_notes(app: &AppHandle) -> Result<Vec<ReleaseNotes>> {
+    let update = {
+        let updates = app.state::<Updates>();
+        let state = updates.lock();
+        state.update.as_ref().map(|update| update.version.clone())
+    };
+    let update = Version::parse(&update.context("there is no update")?)?;
+    let releases = get_releases().await?;
+    Ok(select_notes(
+        &releases,
+        &app.package_info().version,
+        &update,
+    ))
+}
+
+/// The notes of the versions after the current one, up to the update. Those of the beta
+/// versions are always included, since a stable one does not repeat their changes.
+fn select_notes(releases: &[Release], current: &Version, update: &Version) -> Vec<ReleaseNotes> {
+    let mut selected: Vec<_> = releases
+        .iter()
+        .filter(|release| !release.draft)
+        .filter_map(|release| {
+            let version = parse_tag(&release.tag_name)?;
+            let is_new = version > *current && version <= *update && is_in_beta_channel(&version);
+            let notes = release.body.as_deref().unwrap_or_default().trim();
+            (is_new && !notes.is_empty()).then_some((version, notes))
+        })
+        .collect();
+    selected.sort_by(|(a, _), (b, _)| b.cmp(a));
+    selected
+        .into_iter()
+        .map(|(version, notes)| ReleaseNotes {
+            version: version.to_string(),
+            notes: notes.to_string(),
+        })
+        .collect()
+}
+
+fn parse_tag(tag: &str) -> Option<Version> {
+    Version::parse(tag.strip_prefix('v').unwrap_or(tag)).ok()
+}
+
 /// The address of the file with the updates of the newest version in the beta channel.
 fn find_beta(releases: &[Release]) -> Option<&Url> {
     releases
         .iter()
         .filter(|release| !release.draft)
         .filter_map(|release| {
-            let tag = &release.tag_name;
-            let version = Version::parse(tag.strip_prefix('v').unwrap_or(tag)).ok()?;
+            let version = parse_tag(&release.tag_name)?;
             // The releases that used Electron do not have it.
             let file = release
                 .assets
@@ -683,6 +736,51 @@ mod tests {
             find_tag(&[draft, electron, release("v0.8.0-beta.1")]).unwrap(),
             "v0.8.0-beta.1"
         );
+    }
+
+    #[test]
+    fn selects_the_notes_of_the_new_versions() {
+        let with_notes = |tag: &str, notes: serde_json::Value| {
+            let mut release = release(tag);
+            release["body"] = notes;
+            release
+        };
+        let mut draft = with_notes("v0.9.0-beta.2", json!("Draft"));
+        draft["draft"] = json!(true);
+        let releases: Vec<Release> = serde_json::from_value(json!([
+            draft,
+            with_notes("v0.8.0-beta.2", json!("Second\n")),
+            with_notes("v0.8.0-beta.10", json!("Tenth")),
+            with_notes("v0.9.0-alpha.1", json!("Alpha")),
+            with_notes("v0.9.0", json!("Too new")),
+            with_notes("v0.8.0", json!("Stable")),
+            with_notes("v0.8.0-beta.3", json!(null)),
+            with_notes("v0.8.0-beta.1", json!("First")),
+            with_notes("nightly", json!("Nightly")),
+        ]))
+        .unwrap();
+        let select = |current: &str, update: &str| -> Vec<_> {
+            let parse = |version| Version::parse(version).unwrap();
+            select_notes(&releases, &parse(current), &parse(update))
+                .into_iter()
+                .map(|release| (release.version, release.notes))
+                .collect()
+        };
+        let notes = |version: &str, notes: &str| (version.to_string(), notes.to_string());
+
+        assert_eq!(
+            select("0.8.0-beta.1", "0.8.0"),
+            [
+                notes("0.8.0", "Stable"),
+                notes("0.8.0-beta.10", "Tenth"),
+                notes("0.8.0-beta.2", "Second"),
+            ]
+        );
+        assert_eq!(
+            select("0.8.0-beta.1", "0.8.0-beta.2"),
+            [notes("0.8.0-beta.2", "Second")]
+        );
+        assert_eq!(select("0.8.0-beta.2", "0.8.0-beta.3"), []);
     }
 
     #[test]

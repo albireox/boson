@@ -61,6 +61,12 @@ export type UpdateStatus =
   /** The update could not be installed. */
   | { state: 'failed'; message: string };
 
+/** What has changed in a version of boson. The notes are Markdown. */
+export interface ReleaseNotes {
+  version: string;
+  notes: string;
+}
+
 /** A reply from an actor. It does not depend on the type of server. */
 export interface Reply {
   /** Increases with each reply. */

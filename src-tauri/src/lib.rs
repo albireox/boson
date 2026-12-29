@@ -103,6 +103,7 @@ pub fn run() {
             commands::add_sound,
             commands::save_text,
             commands::update_status,
+            commands::release_notes,
             commands::install_update,
             commands::script_info,
             commands::script_settings,
