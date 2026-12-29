@@ -23,6 +23,7 @@ use tauri::{
     WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, WindowSizeConstraints,
 };
 
+use crate::arrange::{self, Limits, Size};
 use crate::chat;
 use crate::fit::Fit;
 use crate::scripts::{self, Scripts};
@@ -162,6 +163,39 @@ impl WindowParams {
             }))),
             max_width: self.max_width.map(unit),
             max_height: max_height.map(unit),
+        }
+    }
+}
+
+impl WindowParams {
+    /// The sizes that the window can have when arranging all of them, including its frame.
+    /// The preferred one is the default, and not the current one, so that the result does not
+    /// depend on the previous arrangements.
+    fn limits(&self, content: Option<f64>, current_height: f64, frame: Size) -> Limits {
+        let max_height = min_option(self.max_height, content).unwrap_or(f64::INFINITY);
+        let (min_height, height, max_height) = if self.fixed_height {
+            let height = content.unwrap_or(current_height);
+            (height, height, height)
+        } else {
+            let min_height = self.min_height.unwrap_or(MIN_SIZE).min(max_height);
+            let height = self.height.unwrap_or(600.0);
+            (
+                min_height,
+                height.clamp(min_height, max_height),
+                max_height,
+            )
+        };
+        let size = |width: f64, height: f64| Size {
+            width: width + frame.width,
+            height: height + frame.height,
+        };
+        Limits {
+            min: size(self.min_width.unwrap_or(MIN_SIZE), min_height),
+            preferred: size(initial_width(self, self), height),
+            max: size(
+                self.max_width.unwrap_or(f64::INFINITY),
+                max_height,
+            ),
         }
     }
 }
@@ -431,6 +465,111 @@ pub fn save_all(app: &AppHandle) {
     }
     labels.sort();
     store.set("windows.openWindows", json!(labels));
+}
+
+/// Arranges the windows to use as much of the screen as possible without overlapping. They
+/// only change their sizes if the user has allowed it. With several screens each window stays
+/// in its own.
+pub fn arrange_all(app: &AppHandle) -> Result<()> {
+    let can_resize = app
+        .state::<Store>()
+        .get_as("interface.resizeOnArrange")
+        .unwrap_or(false);
+    let mut windows: Vec<_> = app.webview_windows().into_values().collect();
+    // The main window goes first, and the order of the others has to be always the same.
+    windows.sort_by_key(|window| (window.label() != MAIN, window.label().to_string()));
+
+    let mut screens: Vec<(Monitor, Vec<WebviewWindow>)> = Vec::new();
+    for window in windows {
+        if !window.is_visible()? || window.is_minimized()? || window.is_fullscreen()? {
+            continue;
+        }
+        // It cannot be moved without changing its size.
+        if !can_resize && fills_screen(&window) {
+            continue;
+        }
+        let monitor = match window.current_monitor()? {
+            Some(monitor) => Some(monitor),
+            None => app.primary_monitor()?,
+        };
+        let Some(monitor) = monitor else {
+            continue;
+        };
+        let screen = screens
+            .iter_mut()
+            .find(|(other, _)| other.position() == monitor.position());
+        match screen {
+            Some((_, windows)) => windows.push(window),
+            None => screens.push((monitor, vec![window])),
+        }
+    }
+
+    for (monitor, windows) in screens {
+        arrange_screen(&monitor, &windows, can_resize)?;
+    }
+    Ok(())
+}
+
+fn arrange_screen(monitor: &Monitor, windows: &[WebviewWindow], can_resize: bool) -> Result<()> {
+    let scale = monitor.scale_factor();
+    let area = monitor.work_area();
+    let origin: LogicalPosition<f64> = area.position.to_logical(scale);
+    let size: LogicalSize<f64> = area.size.to_logical(scale);
+    let screen = Size {
+        width: size.width,
+        height: size.height,
+    };
+
+    let mut limits = Vec::new();
+    let mut frames = Vec::new();
+    for window in windows {
+        let scale = window.scale_factor()?;
+        let inner: LogicalSize<f64> = window.inner_size()?.to_logical(scale);
+        let outer: LogicalSize<f64> = window.outer_size()?.to_logical(scale);
+        if !can_resize {
+            limits.push(Limits::fixed(Size {
+                width: outer.width,
+                height: outer.height,
+            }));
+            frames.push(None);
+            continue;
+        }
+        let frame = Size {
+            width: (outer.width - inner.width).max(0.0),
+            height: (outer.height - inner.height).max(0.0),
+        };
+        let content = window
+            .state::<Fits>()
+            .lock()
+            .get(window.label())
+            .and_then(|state| state.fit.max());
+        let params = default_params(window.app_handle(), window.label()).unwrap_or_default();
+        limits.push(params.limits(content, inner.height, frame));
+        frames.push(Some(frame));
+    }
+
+    let has_main = windows.first().is_some_and(|window| window.label() == MAIN);
+    let rects = arrange::arrange(&limits, screen, has_main);
+    for ((window, rect), frame) in windows.iter().zip(rects).zip(frames) {
+        // Only if the window can be resized.
+        if let Some(frame) = frame {
+            let height = rect.height - frame.height;
+            if let Some(state) = window.state::<Fits>().lock().get_mut(window.label()) {
+                state.fit.select(height);
+            }
+            // Otherwise the window manager can ignore the changes.
+            if !cfg!(target_os = "macos") && window.is_maximized()? {
+                window.unmaximize()?;
+            }
+            window.set_size(LogicalSize::new(rect.width - frame.width, height))?;
+        }
+        // The last one, since changing the size can move the window.
+        window.set_position(LogicalPosition::new(
+            origin.x + rect.x,
+            origin.y + rect.y,
+        ))?;
+    }
+    Ok(())
 }
 
 /// Sets the height needed to show all the contents of a window, which cannot be taller.
@@ -854,6 +993,42 @@ mod tests {
         assert_ne!(constraints.min_height, constraints.max_height);
         let constraints = params.constraints(Some(900.0), true);
         assert_eq!(constraints.min_height, constraints.max_height);
+    }
+
+    #[test]
+    fn limits_to_arrange_the_windows() {
+        let frame = Size {
+            width: 2.0,
+            height: 30.0,
+        };
+        let size = |width, height| Size { width, height };
+        let mut params = WindowParams {
+            width: Some(800.0),
+            height: Some(700.0),
+            min_width: Some(500.0),
+            min_height: Some(400.0),
+            ..Default::default()
+        };
+        let limits = params.limits(None, 650.0, frame);
+        assert_eq!(limits.min, size(502.0, 430.0));
+        assert_eq!(limits.preferred, size(802.0, 730.0));
+        assert_eq!(limits.max, size(f64::INFINITY, f64::INFINITY));
+
+        // They are never taller than their contents, which can be under the minimum.
+        let limits = params.limits(Some(600.0), 600.0, frame);
+        assert_eq!(limits.preferred.height, 630.0);
+        assert_eq!(limits.max.height, 630.0);
+        let limits = params.limits(Some(300.0), 300.0, frame);
+        assert_eq!(limits.min.height, 330.0);
+        assert_eq!(limits.max.height, 330.0);
+
+        params.fixed_height = true;
+        for (content, expected) in [(Some(900.0), 930.0), (None, 680.0)] {
+            let limits = params.limits(content, 650.0, frame);
+            assert_eq!(limits.min.height, expected);
+            assert_eq!(limits.preferred.height, expected);
+            assert_eq!(limits.max.height, expected);
+        }
     }
 
     #[test]

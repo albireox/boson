@@ -24,6 +24,7 @@ use crate::{CLEAR_REPLIES_EVENT, commands, download, scripts, updates, windows};
 const PREFERENCES: &str = "preferences";
 const CHECK_UPDATES: &str = "check-updates";
 const MUTE_SOUNDS: &str = "mute-sounds";
+const ARRANGE_WINDOWS: &str = "arrange-windows";
 const SAVE_WINDOWS: &str = "save-windows";
 const MUTED_KEY: &str = "audio.muted";
 const DOWNLOAD_LOGS: &str = "download-logs";
@@ -50,6 +51,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     (PREFERENCES, "CmdOrCtrl+,"),
     (CHECK_UPDATES, "CmdOrCtrl+Alt+U"),
     (MUTE_SOUNDS, "CmdOrCtrl+Shift+M"),
+    (ARRANGE_WINDOWS, "CmdOrCtrl+Alt+R"),
     (SAVE_WINDOWS, "CmdOrCtrl+Alt+S"),
     (CLEAR_LOGS, "CmdOrCtrl+K"),
     (RELOAD, "CmdOrCtrl+R"),
@@ -155,6 +157,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .item(&item(CHECK_UPDATES, "Check for updates ...")?)
         .separator()
         .item(&mute)
+        .item(&item(ARRANGE_WINDOWS, "Arrange windows")?)
         .item(&item(SAVE_WINDOWS, "Save window positions")?)
         .item(&item(DOWNLOAD_LOGS, "Download logs ...")?)
         .item(&item(CLEAR_LOGS, "Clear logs")?);
@@ -555,6 +558,7 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
             commands::notify_store_change(app, MUTED_KEY, None);
             Ok(())
         }
+        ARRANGE_WINDOWS => windows::arrange_all(app),
         SAVE_WINDOWS => {
             windows::save_all(app);
             Ok(())

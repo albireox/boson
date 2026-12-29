@@ -18,6 +18,7 @@
 //! - `tunnels`: the tunnel to the other observatory, used if the current one fails.
 //! - `commands`: functions that the front-end can call.
 
+mod arrange;
 mod chat;
 mod clock;
 mod commands;

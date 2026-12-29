@@ -351,7 +351,8 @@
     "raUnits": "degrees",
     "angleStyle": "sexagesimal",
     "saveWindows": true,
-    "saveOnlyOnRequest": false
+    "saveOnlyOnRequest": false,
+    "resizeOnArrange": false
   },
   "log": {
     "wrap": false,

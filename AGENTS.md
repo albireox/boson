@@ -31,6 +31,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `src/secrets.rs` — Passwords, stored in the system keychain.
   - `src/windows.rs`, `src/menu.rs` — Window management and the application menu.
   - `src/scripts/` — The external scripts. `mod.rs` finds them and serves their files, `policy.rs` decides which commands they can send, and `settings.rs` checks the settings in their manifests.
+  - `src/arrange.rs` — The positions and sizes of the windows for _Arrange windows_. `windows.rs` gets their limits and applies the result.
   - `src/fit.rs` — The height of the windows that follow the size of their contents.
   - `sounds/` — The sound files included in the application.
   - `tests/broker.rs` — Tests of the client against a RabbitMQ broker.

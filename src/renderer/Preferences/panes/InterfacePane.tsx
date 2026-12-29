@@ -29,6 +29,11 @@ function WindowManagement() {
           description='Windows will be saved only when manually requested.'
           param='interface.saveOnlyOnRequest'
         />
+        <BooleanOption
+          title='Resize when arranging'
+          description='Arrange windows also changes their sizes, to fill the screen and reduce the overlap.'
+          param='interface.resizeOnArrange'
+        />
         <SettingRow
           title='Delete window positions'
           description='Removes all saved window positions.'

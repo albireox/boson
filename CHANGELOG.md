@@ -1,5 +1,11 @@
 # Changelog
 
+## Next release
+
+### 🚀 New
+
+- _Arrange windows_, in the _boson_ menu, moves the windows to use as much of the screen as possible with the minimum overlap. The main window goes to the top left corner. By default the windows keep their sizes. With _Resize when arranging_, in the _Interface_ preferences, they are also resized.
+
 ## 0.8.0-beta.3 - 2026-12-29
 
 ### 🚀 New

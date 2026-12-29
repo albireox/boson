@@ -71,6 +71,14 @@ impl Fit {
         self.wanted = None;
     }
 
+    /// Sets the height selected by the user, as if they had resized the window to it. If all
+    /// the contents are visible the window still follows them.
+    pub fn select(&mut self, height: f64) {
+        if !self.is_fixed && self.content.is_some() {
+            self.wanted = Some(height);
+        }
+    }
+
     /// The maximum height, if it is known.
     pub fn max(&self) -> Option<f64> {
         self.content
@@ -257,6 +265,21 @@ mod tests {
             assert_eq!(window.resize(550.0), 550.0);
             assert_eq!(window.set_content(900.0), 550.0);
         }
+    }
+
+    #[test]
+    fn keeps_the_selected_height_if_the_contents_change_with_the_width() {
+        let mut window = Window::new(800.0, false);
+        window.set_content(800.0);
+        window.fit.select(800.0);
+        assert_eq!(window.set_content(900.0), 800.0);
+        assert_eq!(window.set_content(700.0), 700.0);
+
+        // It has no effect if the window always shows everything.
+        let mut fit = Fit::fixed(300.0);
+        fit.set_content(400.0);
+        fit.select(300.0);
+        assert_eq!(fit.settle(300.0, SCREEN), Some(400.0));
     }
 
     #[test]
