@@ -20,6 +20,7 @@ import React from 'react';
 import { checkCommand, keywords, sendCommand, sleep } from 'renderer/api';
 import { BosonHeader, Field, Panel, WindowTitle } from 'renderer/components';
 import { useConnectionStatus, useObservatory } from 'renderer/hooks';
+import groupCheckboxes from './groupCheckboxes';
 import parseParameter from './parseParameter';
 import ScriptLog from './ScriptLog';
 import ScriptRunner, { type ScriptSettingValues } from './ScriptRunner';
@@ -72,6 +73,7 @@ export default function ScriptWindow(props: ScriptWindowProps) {
   );
 
   const parameters = Object.entries(script.parameters ?? {});
+  const rows = groupCheckboxes(parameters);
   const [texts, setTexts] = React.useState<Record<string, string>>(() =>
     Object.fromEntries(
       parameters.map(([name, { default: value }]) => [name, String(value)])
@@ -164,10 +166,45 @@ export default function ScriptWindow(props: ScriptWindowProps) {
         {parameters.length > 0 && (
           <Panel title='Parameters'>
             <Stack spacing={0.5}>
-              {parameters.map(([name, parameter]) => {
+              {rows.map((row) => {
+                const [name, parameter] = row[0];
                 const { label } = parameter;
                 const change = (text: string) =>
                   setTexts({ ...texts, [name]: text });
+                if (parameter.type === 'boolean') {
+                  return (
+                    // The outer stack sets the margins of its children.
+                    <Box key={name}>
+                      <Stack
+                        direction='row'
+                        // The boxes, without their padding, are aligned with the labels.
+                        sx={{ flexWrap: 'wrap', columnGap: 2, ml: -0.75 }}
+                      >
+                        {row.map(([option, { label: text }]) => (
+                          <FormControlLabel
+                            key={option}
+                            label={text}
+                            disabled={!isIdle}
+                            control={
+                              <Checkbox
+                                size='small'
+                                checked={values.get(option) === true}
+                                onChange={(_, checked) =>
+                                  setTexts({
+                                    ...texts,
+                                    [option]: String(checked),
+                                  })
+                                }
+                              />
+                            }
+                            slotProps={{ typography: { variant: 'body2' } }}
+                            sx={{ m: 0 }}
+                          />
+                        ))}
+                      </Stack>
+                    </Box>
+                  );
+                }
                 if (parameter.type === 'text') {
                   return (
                     <TextInput
@@ -180,19 +217,6 @@ export default function ScriptWindow(props: ScriptWindowProps) {
                       current={name in lines ? lines[name] - 1 : null}
                       onChange={change}
                     />
-                  );
-                }
-                if (parameter.type === 'boolean') {
-                  return (
-                    <Field key={name} label={label}>
-                      <Checkbox
-                        size='small'
-                        checked={values.get(name) === true}
-                        disabled={!isIdle}
-                        onChange={(_, checked) => change(String(checked))}
-                        slotProps={{ input: { 'aria-label': label } }}
-                      />
-                    </Field>
                   );
                 }
                 return (
