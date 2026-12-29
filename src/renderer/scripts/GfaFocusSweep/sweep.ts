@@ -13,6 +13,7 @@ import {
   getBestFocus,
   getFwhm,
   getMedian,
+  getMixedOrder,
   getPositions,
   type Point,
 } from './fit';
@@ -38,6 +39,8 @@ export interface SweepOptions {
   /** In seconds. */
   exposureTime: number;
   exposures: number;
+  /** 1 to mix the order of the positions, and 0 to go from the lowest to the highest. */
+  mixed: number;
   /** 1 to go to the best focus at the end, and 0 to go back to the initial one. */
   useBest: number;
 }
@@ -120,20 +123,23 @@ export default async function runSweep(
   options: SweepOptions
 ) {
   const { send, log } = context;
-  const { offset, points, step, exposureTime, exposures, useBest } = options;
+  const { offset, points, step, exposureTime, exposures, mixed, useBest } =
+    options;
   // It replaces the previous focus at both observatories, and is done when the mirror has
   // moved. See `setFocus.py` in tcc and lcoTCC.
   const setFocus = (focus: number) =>
     send(`${getTcc(observatory)} set focus=${focus.toFixed(1)}`);
 
   const initial = await prepare(context, observatory);
-  const positions = getPositions(initial + offset, points, step);
+  const sorted = getPositions(initial + offset, points, step);
+  const positions = mixed === 1 ? getMixedOrder(sorted) : sorted;
   if (positions.some((focus) => Math.abs(focus - initial) > MAX_CHANGE)) {
     throw new Error(
       `The sweep goes more than ${MAX_CHANGE} µm from the initial focus`
     );
   }
   log(`The initial focus is ${initial.toFixed(1)} µm`);
+  if (mixed === 1) log('The positions are in mixed order');
   log(
     'If the script is stopped the focus stays where it is, and has to be set by hand'
   );

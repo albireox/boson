@@ -261,9 +261,9 @@
     },
     "gfa_focus_sweep": {
       "width": 560,
-      "height": 760,
+      "height": 800,
       "minWidth": 520,
-      "minHeight": 660
+      "minHeight": 700
     },
     "loop_commands": {
       "width": 640,

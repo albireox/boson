@@ -6,7 +6,13 @@
  */
 
 import { describe, expect, it } from 'vite-plus/test';
-import { getBestFocus, getFwhm, getMedian, getPositions } from './fit';
+import {
+  getBestFocus,
+  getFwhm,
+  getMedian,
+  getMixedOrder,
+  getPositions,
+} from './fit';
 import runSweep from './sweep';
 
 const OPTIONS = {
@@ -15,6 +21,7 @@ const OPTIONS = {
   step: 50,
   exposureTime: 5,
   exposures: 1,
+  mixed: 0,
   useBest: 1,
 };
 const EXPOSE = 'cherno acquire --no-apply --exposure-time 5';
@@ -97,6 +104,34 @@ it('calculates the positions and the FWHM', () => {
   expect(getFwhm([])).toBeUndefined();
 });
 
+it('mixes the order of the positions', () => {
+  expect(getMixedOrder(getPositions(0, 7, 50))).toEqual([
+    0, 100, -50, 150, -100, 50, -150,
+  ]);
+  expect(getMixedOrder(getPositions(0, 5, 50))).toEqual([
+    0, 100, -50, 50, -100,
+  ]);
+
+  // All the numbers of positions that the window accepts.
+  for (let points = 5; points <= 15; points += 1) {
+    const sorted = getPositions(10, points, 20);
+    const mixed = getMixedOrder(sorted);
+    expect([...mixed].sort((a, b) => a - b)).toEqual(sorted);
+
+    // The focus goes up and down in turn, and does not follow the time.
+    const moves = mixed.slice(1).map((focus, index) => focus - mixed[index]);
+    moves.forEach((move, index) => expect(move > 0).toBe(index % 2 === 0));
+    const middle = (points - 1) / 2;
+    const covariance = mixed.reduce(
+      (total, focus, index) => total + ((index - middle) * (focus - 10)) / 20,
+      0
+    );
+    const variance = (points * (points ** 2 - 1)) / 12;
+    // It would be 1 from the lowest to the highest. The worst case is 0.5, with five.
+    expect(Math.abs(covariance / variance)).toBeLessThan(0.51);
+  }
+});
+
 it('finds the minimum of the parabola', () => {
   const getPoints = (focus: number[], getValue: (x: number) => number) =>
     focus.map((x) => ({ focus: x, fwhm: getValue(x) }));
@@ -146,6 +181,24 @@ describe.each([
     expect(Math.abs(telescope.focus - 130)).toBeLessThan(0.2);
   });
 
+  it('sweeps in mixed order if asked', async () => {
+    const { telescope, run } = create({ focus: 100 });
+    await run({ ...OPTIONS, points: 7, exposures: 3, mixed: 1 });
+    const moves = getMoves(telescope.sent);
+    expect(moves.slice(0, 7)).toEqual(
+      [100, 200, 50, 250, 0, 150, -50].map(
+        (focus) => `${tcc} set focus=${focus.toFixed(1)}`
+      )
+    );
+    // Only moves again to go to the best focus.
+    expect(moves).toHaveLength(8);
+    expect(telescope.sent.filter((command) => command === EXPOSE)).toHaveLength(
+      21
+    );
+    expect(Math.abs(telescope.focus - 130)).toBeLessThan(0.2);
+    expect(telescope.logged).toContain('The positions are in mixed order');
+  });
+
   it('goes back to the initial focus if asked', async () => {
     const { telescope, run } = create();
     await run({ ...OPTIONS, useBest: 0 });
@@ -192,9 +245,11 @@ describe.each([
 
   it('does not send anything after it is stopped', async () => {
     for (let stopAt = 1; stopAt <= 14; stopAt += 1) {
-      const { telescope, run } = create({ stopAt });
-      await expect(run()).rejects.toThrow(/by the user/);
-      expect(telescope.sent).toHaveLength(stopAt);
+      for (const mixed of [0, 1]) {
+        const { telescope, run } = create({ stopAt });
+        await expect(run({ ...OPTIONS, mixed })).rejects.toThrow(/by the user/);
+        expect(telescope.sent).toHaveLength(stopAt);
+      }
     }
   });
 });
