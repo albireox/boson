@@ -22,33 +22,73 @@ function getPair(keyword: Keyword | undefined, index = 0) {
   return text && /^[01]{2}$/.test(text) ? text : undefined;
 }
 
-export type PetalState = 'open' | 'closed' | 'moving' | 'invalid' | 'unknown';
+export type PetalState =
+  | 'open'
+  | 'closed'
+  | 'moving'
+  /** It has been moving for too long. */
+  | 'stuck'
+  /** Neither of its two bits is on. */
+  | 'noSignal'
+  | 'unknown';
 
+/**
+ * The bits for open and closed. Both are on while a petal moves, although actorkeys says
+ * that this is not valid. Both are off in all the petals at once when they seem to lose the
+ * power, such as after the emergency stops, and never in a normal move. This is what the
+ * logs of the MCP have (2026-12-20 to 2026-12-29).
+ */
 const PETAL_STATES: Record<string, PetalState> = {
-  '00': 'moving',
+  '00': 'noSignal',
   '01': 'closed',
   '10': 'open',
-  '11': 'invalid',
+  '11': 'moving',
 };
+
+/**
+ * Maximum time that the petals move, in milliseconds. In the same logs each one usually
+ * takes 7 seconds, and the slowest one, in almost 400 moves of the eight, took 40.
+ */
+const MOVE_LIMIT = 60_000;
+
+const PETAL_LABELS: Record<PetalState, string> = {
+  open: 'open',
+  closed: 'closed',
+  moving: 'moving',
+  stuck: 'stuck',
+  noSignal: 'no signal',
+  unknown: 'unknown',
+};
+
+export function getPetalLabel(state: PetalState) {
+  return PETAL_LABELS[state];
+}
 
 export const PETALS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
-export function getPetals(keyword: Keyword | undefined): PetalState[] {
-  return PETALS.map(
-    (petal) => PETAL_STATES[getPair(keyword, petal - 1) ?? ''] ?? 'unknown'
-  );
+/** The MCP sends the state when it changes. The time is that of this computer. */
+export function getPetals(
+  keyword: Keyword | undefined,
+  now: number
+): PetalState[] {
+  const isLate = keyword !== undefined && now - keyword.date > MOVE_LIMIT;
+  return PETALS.map((petal) => {
+    const state = PETAL_STATES[getPair(keyword, petal - 1) ?? ''] ?? 'unknown';
+    return state === 'moving' && isLate ? 'stuck' : state;
+  });
 }
 
 /** For example, `Closed` or `6 open, 2 moving`. */
 export function describePetals(petals: readonly PetalState[]) {
   const states = [...new Set(petals)];
   if (states.length === 1) {
-    return `${states[0].charAt(0).toUpperCase()}${states[0].slice(1)}`;
+    const label = getPetalLabel(states[0]);
+    return `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
   }
   return states
     .map((state) => {
       const count = petals.filter((petal) => petal === state).length;
-      return `${count} ${state}`;
+      return `${count} ${getPetalLabel(state)}`;
     })
     .join(', ');
 }
@@ -58,7 +98,7 @@ export function getPetalsTone(
   petals: readonly PetalState[],
   commandedOpen: boolean | undefined
 ): Tone {
-  if (petals.includes('invalid')) return 'error';
+  if (petals.includes('stuck') || petals.includes('noSignal')) return 'warning';
   if (petals.includes('unknown')) return 'unknown';
   if (petals.includes('moving')) return 'info';
   if (petals.includes('open') && petals.includes('closed')) return 'warning';

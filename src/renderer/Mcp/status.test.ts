@@ -34,39 +34,53 @@ const keyword = (...values: unknown[]): Keyword => ({
 describe('petals', () => {
   it('reads their state as numbers or text', () => {
     // Tron converts `01` to a number.
-    expect(getPetals(keyword(1, 10, 0, 11, '01', '10', '00', 'x'))).toEqual([
+    const values = keyword(1, 10, 0, 11, '01', '10', '00', 'x');
+    expect(getPetals(values, 1000)).toEqual([
       'closed',
       'open',
+      'noSignal',
       'moving',
-      'invalid',
       'closed',
       'open',
-      'moving',
+      'noSignal',
       'unknown',
     ]);
-    expect(new Set(getPetals(undefined))).toEqual(new Set(['unknown']));
+    expect(new Set(getPetals(undefined, 1000))).toEqual(new Set(['unknown']));
   });
 
   it('describes them', () => {
-    expect(describePetals(getPetals(keyword(1, 1, 1, 1, 1, 1, 1, 1)))).toBe(
-      'Closed'
-    );
-    expect(describePetals(getPetals(keyword(10, 0, 0, 1, 1, 1, 1, 1)))).toBe(
-      '1 open, 2 moving, 5 closed'
-    );
+    expect(
+      describePetals(getPetals(keyword(1, 1, 1, 1, 1, 1, 1, 1), 1000))
+    ).toBe('Closed');
+    expect(
+      describePetals(getPetals(keyword(10, 11, 11, 1, 1, 1, 1, 1), 1000))
+    ).toBe('1 open, 2 moving, 5 closed');
+    // After the emergency stops, from the logs of the MCP.
+    const off = getPetals(keyword(0, 0, 0, 0, 0, 0, 0, 0), 1000);
+    expect(describePetals(off)).toBe('No signal');
+    expect(getPetalsTone(off, false)).toBe('warning');
+  });
+
+  it('knows if they take too long to move', () => {
+    const values = keyword(11, 10, 10, 10, 10, 10, 10, 10);
+    // The slowest one in the logs took 40 seconds.
+    expect(getPetals(values, 1000 + 45_000)[0]).toBe('moving');
+    const petals = getPetals(values, 1000 + 61_000);
+    expect(describePetals(petals)).toBe('1 stuck, 7 open');
+    expect(getPetalsTone(petals, true)).toBe('warning');
   });
 
   it('warns if they are not where they should', () => {
-    const closed = getPetals(keyword(1, 1, 1, 1, 1, 1, 1, 1));
-    const open = getPetals(keyword(10, 10, 10, 10, 10, 10, 10, 10));
+    const closed = getPetals(keyword(1, 1, 1, 1, 1, 1, 1, 1), 1000);
+    const open = getPetals(keyword(10, 10, 10, 10, 10, 10, 10, 10), 1000);
     expect(getPetalsTone(closed, false)).toBe('off');
     expect(getPetalsTone(closed, undefined)).toBe('off');
     expect(getPetalsTone(closed, true)).toBe('warning');
     expect(getPetalsTone(open, true)).toBe('success');
     expect(getPetalsTone([...open.slice(1), 'closed'], true)).toBe('warning');
     expect(getPetalsTone([...open.slice(1), 'moving'], true)).toBe('info');
-    expect(getPetalsTone([...open.slice(1), 'invalid'], true)).toBe('error');
-    expect(getPetalsTone(getPetals(undefined), true)).toBe('unknown');
+    expect(getPetalsTone([...open.slice(1), 'noSignal'], true)).toBe('warning');
+    expect(getPetalsTone(getPetals(undefined, 1000), true)).toBe('unknown');
   });
 });
 
@@ -113,7 +127,7 @@ describe('other devices', () => {
   });
 
   it('explains why the petals cannot be opened', () => {
-    const closed = getPetals(keyword(...Array(8).fill('01')));
+    const closed = getPetals(keyword(...Array(8).fill('01')), 1000);
     const get = (bits: Record<string, boolean>, petals = closed) =>
       getPetalsBlockedReason(
         petals,

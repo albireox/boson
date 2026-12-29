@@ -9,7 +9,7 @@ import { Box } from '@mui/material';
 import type { CSSObject, Theme } from '@mui/material/styles';
 import { getToneColor, getToneStyle } from 'renderer/components/ToneSwatch';
 import type { Tone } from 'renderer/components/tones';
-import { type Lamp, PETALS, type PetalState } from './status';
+import { getPetalLabel, type Lamp, PETALS, type PetalState } from './status';
 
 /** The distance between the centre and the hinges of the petals. */
 const HINGE = 118;
@@ -20,7 +20,9 @@ const SCALES: Record<PetalState, number> = {
   closed: 1,
   open: -0.42,
   moving: 0.4,
-  invalid: 1,
+  stuck: 0.4,
+  // It is not known where they are.
+  noSignal: 1,
   unknown: 1,
 };
 
@@ -63,7 +65,11 @@ function getStyles(theme: Theme): CSSObject {
       '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
       '&.closed': { fill: palette.action.selected },
       '&.moving': { stroke: palette.info.main, strokeWidth: 2 },
-      '&.invalid': { ...getToneStyle(theme, 'error'), fillOpacity: 0.4 },
+      '&.stuck': { stroke: palette.warning.main, strokeWidth: 2 },
+      '&.noSignal': {
+        stroke: palette.warning.main,
+        strokeDasharray: '4 3',
+      },
       '&.unknown': { stroke: palette.text.disabled, strokeDasharray: '4 3' },
     },
     '& .number': {
@@ -132,7 +138,7 @@ export default function Diagram({ petals, lamps }: DiagramProps) {
         const radius = state === 'open' ? HINGE + 17 : HINGE - 22;
         return (
           <g key={petal}>
-            <title>{`Petal ${petal}: ${state}`}</title>
+            <title>{`Petal ${petal}: ${getPetalLabel(state)}`}</title>
             {/* The origin is the hinge, and the petal reaches the centre when closed. */}
             <g transform={`rotate(${angle}) translate(0 ${-HINGE})`}>
               <path

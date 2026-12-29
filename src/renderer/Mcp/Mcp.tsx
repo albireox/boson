@@ -66,6 +66,9 @@ const KEYWORDS = [
   'tcc.AxisCmdState',
 ];
 
+/** How often it checks if the petals take too long to move, in milliseconds. */
+const PETALS_INTERVAL = 5000;
+
 const AXES = [
   { title: 'Azimuth', name: 'azimuth', brake: 'az_brake' },
   { title: 'Altitude', name: 'altitude', brake: 'alt_brake' },
@@ -210,7 +213,11 @@ function McpView() {
       isCurrent(keyword) ? keyword : undefined,
     ])
   );
-  const petals = getPetals(current['mcp.ffsStatus']);
+  const petalsKeyword = current['mcp.ffsStatus'];
+  // Only to know if they take too long.
+  const isMoving = getPetals(petalsKeyword, 0).includes('moving');
+  const now = useNow(isMoving ? PETALS_INTERVAL : null);
+  const petals = getPetals(petalsKeyword, now);
   const lamps = LAMP_IDS.map((id) => getLamp(id, current));
   const needsAcknowledge = getFlag(current['mcp.needIack']) === true;
 

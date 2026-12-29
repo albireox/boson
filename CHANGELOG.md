@@ -11,6 +11,7 @@
 - An alert that is over is not shown again for a moment, in the main and _Alerts_ windows, after connecting, opening the window, or changing to the _Status_ tab.
 - An alert that is over and is triggered again with the same severity has a sound.
 - _Check for updates_ does not fail with a beta version in the _Stable_ channel. It says that there are no stable updates, and how to get the beta versions.
+- The petals in the _MCP_ window are shown as moving while they move, instead of as invalid. If they do not finish after one minute they are shown as stuck, and as without signal, instead of as moving, if the MCP does not know whether they are open or closed, such as after an emergency stop.
 
 ## 0.8.0-beta.2 - 2026-12-29
 
