@@ -19,6 +19,7 @@ export { default as useContentHeight } from './useContentHeight';
 export { default as useCopy } from './useCopy';
 export { default as useDelayed } from './useDelayed';
 export { default as useFeedback } from './useFeedback';
+export { default as useGfaExposure } from './useGfaExposure';
 export { default as useIsCurrent } from './useIsCurrent';
 export { default as useIsExposing } from './useIsExposing';
 export { default as useIsMacroRunning } from './useIsMacroRunning';

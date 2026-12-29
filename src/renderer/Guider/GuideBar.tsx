@@ -19,15 +19,16 @@ import { CommandButton, StatusBadge } from 'renderer/components';
 import type { Keyword } from 'renderer/api';
 import {
   useFeedback,
+  useGfaExposure,
   useIsCurrent,
   useKeywords,
   useStore,
 } from 'renderer/hooks';
+import { areCamerasBusy } from 'renderer/gfaExposure';
 import { isGuiding, isIdle, type Limits } from 'renderer/guiderStatus';
 import { getNumber } from 'renderer/keywords';
 import { getExposeCommand, getGuideCommand, STOP_COMMAND } from './commands';
 import {
-  areCamerasBusy,
   type Badge,
   describeFit,
   describeStatus,
@@ -68,6 +69,7 @@ export default function GuideBar() {
   const isCurrent = useIsCurrent();
   // With an old one it would not be possible to stop, or to start again.
   const status = isCurrent(lastStatus) ? lastStatus : undefined;
+  const exposure = useGfaExposure();
   const exposureState = isCurrent(lastExposureState)
     ? lastExposureState
     : undefined;
@@ -203,7 +205,9 @@ export default function GuideBar() {
             tooltip='Take a single exposure, without guiding'
             startIcon={<Camera size={15} />}
             command={getExposeCommand(exposureTime)}
-            disabled={guiding || areCamerasBusy(exposureState) || !isValid}
+            disabled={
+              guiding || areCamerasBusy(exposure, exposureState) || !isValid
+            }
           >
             Expose
           </CommandButton>

@@ -14,6 +14,7 @@
 ### ✨ Improved
 
 - The _Log function_ window shows the results of the FVC loops, the collisions and deadlocks of the robots, the overheads between designs, how long each stage of the macros took, all the results of the Hartmanns, and those that fail.
+- The progress of the exposures in the _Guider_ and _Collimate_ windows has the time left, and during the readout the bar stays full, with a label, instead of being animated.
 - The external scripts are only shown in the menu at the observatories for which they are, and not if `boson` has one with the same name.
 - The _Alerts_ window has a fixed width, and its height is always that of the tables.
 - The shutters in the _APOGEE_ window (cold, cal box, and FPI) have their state separated from the buttons to open and close them.
@@ -22,6 +23,8 @@
 
 - The _Log function_ window shows the APOGEE exposures and, at LCO, the moves of the collimator and the BOSS exposures that are aborted.
 - The _Log function_ window highlights the exposures, the Hartmanns, and the moves of the collimator, as in STUI. It can be disabled, or change the background of the rows instead of the text, in the preferences.
+- The progress of the exposures in the _Guider_ and _Collimate_ windows does not go back in each image of a stack, or stay there if a camera fails.
+- _Expose_, in the _Guider_ window, is not disabled after a camera fails.
 - The buttons do not change their height when they are highlighted or loading, such as _Load_ in the _HAL_ window.
 - At LCO the state of the TCC in the main window is not always shown as not known.
 - The state of APOGEE is not shown as not known if the actor does not know the array power, which is normal.

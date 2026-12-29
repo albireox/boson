@@ -9,16 +9,13 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
 import { isGuiding, isIdle } from 'renderer/guiderStatus';
 import {
-  areCamerasBusy,
   describeFit,
   describeStatus,
-  type Exposure,
   getCameraRows,
   getExposureNumber,
   getFieldOffset,
   getGuideRows,
   parseNumber,
-  updateExposure,
 } from './logic';
 
 function keyword(values: unknown[], id = 1): Keyword {
@@ -100,34 +97,6 @@ it('reads the number of the exposure', () => {
   expect(getExposureNumber(path('gimg-gfa1n-0012.fits'))).toBe(12);
   expect(getExposureNumber(path('fvc-fvc1n-0012.fits'))).toBe(null);
   expect(getExposureNumber(undefined)).toBe(null);
-});
-
-it('follows the exposures', () => {
-  const state = (camera: string, phase: string, id = 1) =>
-    keyword([camera, camera, phase, 'object', 15, 0, 1, 2], id);
-  const idle: Exposure = { phase: 'idle' };
-
-  expect(updateExposure(idle, state('fvc1n', 'integrating'))).toBe(idle);
-  const integrating = updateExposure(idle, state('gfa1n', 'integrating', 5));
-  expect(integrating).toEqual({
-    phase: 'integrating',
-    start: 5000,
-    duration: 30,
-  });
-  // The other cameras do not restart it.
-  expect(updateExposure(integrating, state('gfa2n', 'integrating', 6))).toBe(
-    integrating
-  );
-  expect(updateExposure(integrating, state('gfa1n', 'reading')).phase).toBe(
-    'reading'
-  );
-  expect(updateExposure(integrating, state('gfa1n', 'idle')).phase).toBe(
-    'idle'
-  );
-
-  expect(areCamerasBusy(state('gfa1n', 'reading'))).toBe(true);
-  expect(areCamerasBusy(state('gfa1n', 'idle'))).toBe(false);
-  expect(areCamerasBusy(state('fvc1n', 'reading'))).toBe(false);
 });
 
 it('only shows the corrections of the last fit', () => {

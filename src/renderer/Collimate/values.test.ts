@@ -15,8 +15,6 @@ import {
   getRotatorPosition,
   getStateColor,
   isSlewing,
-  NO_EXPOSURE,
-  updateExposure,
 } from './values';
 
 const keyword = (values: unknown[], date = 1000): Keyword => ({
@@ -78,29 +76,5 @@ describe('images', () => {
   it('gets the number of the exposure', () => {
     expect(getExposureNumber(keyword(['/d/gimg-gfa2n-0042.fits']))).toBe(42);
     expect(getExposureNumber(keyword(['/d/other-0042.fits']))).toBeUndefined();
-  });
-});
-
-describe('exposure progress', () => {
-  const state = (name: string, camera = 'gfa2') =>
-    keyword([null, camera, name, null, 5, null, null, 2], 2000);
-
-  it('follows the states of the cameras', () => {
-    const idle = updateExposure(NO_EXPOSURE, state('idle'));
-    const integrating = updateExposure(idle, state('integrating'));
-    expect(integrating).toMatchObject({
-      phase: 'integrating',
-      seenIdle: true,
-      duration: 10,
-      start: 2000,
-    });
-    expect(updateExposure(integrating, state('reading')).phase).toBe('reading');
-    expect(updateExposure(integrating, state('idle')).phase).toBe('idle');
-  });
-
-  it('ignores other cameras', () => {
-    expect(updateExposure(NO_EXPOSURE, state('integrating', 'fvc'))).toBe(
-      NO_EXPOSURE
-    );
   });
 });

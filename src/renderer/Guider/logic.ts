@@ -95,43 +95,6 @@ export function getExposureNumber(bundle: Keyword | undefined) {
   return match ? parseInt(match[1], 10) : null;
 }
 
-/** Whether the guide cameras are exposing or reading. */
-export function areCamerasBusy(exposureState: Keyword | undefined) {
-  if (!getString(exposureState)?.startsWith('gfa')) return false;
-  return getString(exposureState, 2) !== 'idle';
-}
-
-export type Exposure =
-  | { phase: 'idle' | 'reading' }
-  /** `start` is the UNIX time, and `duration` is in seconds. */
-  | { phase: 'integrating'; start: number; duration: number };
-
-/**
- * Updates the state of the exposure with `fliswarm.exposure_state`, which has the
- * camera, its name, the state, the type of image, the exposure time, the remaining time,
- * and the current and total number of images in the stack. All the cameras send it.
- */
-export function updateExposure(current: Exposure, keyword: Keyword): Exposure {
-  if (!getString(keyword, 1)?.startsWith('gfa')) return current;
-
-  const phase = getString(keyword, 2);
-  if (phase === current.phase) return current;
-
-  switch (phase) {
-    case 'integrating':
-      return {
-        phase,
-        start: keyword.date,
-        duration: (getNumber(keyword, 4) ?? 0) * (getNumber(keyword, 7) ?? 1),
-      };
-    case 'reading':
-    case 'idle':
-      return { phase };
-    default:
-      return current;
-  }
-}
-
 export interface GuideRow {
   /** The name in the commands, or `null` if it is never corrected. */
   axis: string | null;

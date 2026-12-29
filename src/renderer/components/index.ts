@@ -23,6 +23,7 @@ export { default as DrawerListItem } from './DrawerListItem';
 export { default as ErrorBoundary } from './ErrorBoundary';
 export { default as FeedbackProvider } from './FeedbackProvider';
 export { default as Field } from './Field';
+export { default as GfaExposureProgress } from './GfaExposureProgress';
 export { default as HeaderIconButton } from './HeaderIconButton';
 export { default as LineEditor } from './LineEditor';
 export { default as ObservatoryWindow } from './ObservatoryWindow';

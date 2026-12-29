@@ -5,47 +5,15 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import { Box, LinearProgress, Typography } from '@mui/material';
-import React from 'react';
+import { Box, Typography } from '@mui/material';
 import type { Keyword } from 'renderer/api';
-import { BosonHeader, WindowTitle } from 'renderer/components';
+import {
+  BosonHeader,
+  GfaExposureProgress,
+  WindowTitle,
+} from 'renderer/components';
 import { ImageToolbar, type ImageToolbarProps } from 'renderer/FitsFrame';
-import { useKeywordListener } from 'renderer/hooks';
-import { getExposureNumber, NO_EXPOSURE, updateExposure } from './values';
-
-function Progress() {
-  const [exposure, setExposure] = React.useState(NO_EXPOSURE);
-  const [now, setNow] = React.useState(() => Date.now());
-
-  useKeywordListener(['fliswarm.exposure_state'], (keyword) =>
-    setExposure((previous) => updateExposure(previous, keyword))
-  );
-
-  const integrating = exposure.phase === 'integrating';
-  React.useEffect(() => {
-    if (!integrating) return undefined;
-    const timer = window.setInterval(() => setNow(Date.now()), 200);
-    return () => window.clearInterval(timer);
-  }, [integrating]);
-
-  const elapsed = Math.max(0, now - exposure.start) / 1000;
-
-  return (
-    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-      {exposure.phase !== 'idle' && (
-        <LinearProgress
-          aria-label='Exposure progress'
-          variant={
-            integrating && exposure.seenIdle && exposure.duration > 0
-              ? 'determinate'
-              : 'indeterminate'
-          }
-          value={Math.min(100, (elapsed / exposure.duration) * 100) || 0}
-        />
-      )}
-    </Box>
-  );
-}
+import { getExposureNumber } from './values';
 
 interface HeaderProps extends ImageToolbarProps {
   bundle: Keyword | undefined;
@@ -68,8 +36,8 @@ export default function Header({ bundle, ...toolbar }: HeaderProps) {
           Exposure #{number ?? '?'}
         </Typography>
       )}
-      <Box sx={{ flexGrow: 1, minWidth: 0, px: 3 }}>
-        <Progress />
+      <Box sx={{ flex: '1 1 0', minWidth: 0, px: 2 }}>
+        <GfaExposureProgress />
       </Box>
       <ImageToolbar {...toolbar} />
     </BosonHeader>

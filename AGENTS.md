@@ -71,6 +71,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `keywords.ts` — Functions to read the values of the keywords.
   - `version.ts` — Compares the versions of the actors.
   - `profile.ts` — The connection profiles, with `hooks/useProfiles.ts`, used by the main window and the preferences.
+  - `gfaExposure.ts` — The exposures of the guide cameras, with `hooks/useGfaExposure.ts` and `components/GfaExposureProgress.tsx`, used by the guider and collimate windows.
   - `panZoom.ts` — The part that is visible of something that can be zoomed and moved with the mouse, with `hooks/usePanZoom.ts`. Used by the FPS and snapshots windows. The FITS images have their own in `fits-viewer`.
   - `theme/` — The style of the application. `colors.ts` has the colours of the default theme for each mode, `themes.ts` the rest of the themes that the user can choose, and `theme.ts` the MUI theme.
   - `components/`, `hooks/` — Shared components and hooks.
