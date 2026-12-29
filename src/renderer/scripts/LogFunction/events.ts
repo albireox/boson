@@ -22,6 +22,15 @@ export function filterEvents(
   });
 }
 
+/** The colour of an event, if any. The warnings and errors always have one. */
+export function getEventColor(
+  { severity, highlight }: Pick<NightEvent, 'severity' | 'highlight'>,
+  highlightEvents: boolean
+) {
+  if (severity !== 'normal') return severity;
+  return highlightEvents ? highlight : undefined;
+}
+
 /** The time in UTC. */
 export function formatTime(date: number) {
   return new Date(date).toISOString().slice(11, 19);

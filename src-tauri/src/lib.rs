@@ -105,6 +105,7 @@ pub fn run() {
             commands::update_status,
             commands::install_update,
             commands::script_info,
+            commands::script_settings,
             commands::check_command,
             commands::sleep,
         ])

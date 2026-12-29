@@ -477,6 +477,7 @@ dependencies = [
  "anyhow",
  "futures-util",
  "gtk",
+ "indexmap 2.15.0",
  "keyring",
  "lapin",
  "log",
@@ -2152,6 +2153,8 @@ checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
 dependencies = [
  "equivalent",
  "hashbrown 0.17.2",
+ "serde",
+ "serde_core",
 ]
 
 [[package]]

@@ -7,7 +7,7 @@
 
 import { expect, it } from 'vite-plus/test';
 import type { NightEvent } from './EventTracker';
-import { filterEvents, formatEvents } from './events';
+import { filterEvents, formatEvents, getEventColor } from './events';
 
 const EVENTS: NightEvent[] = [
   {
@@ -35,6 +35,18 @@ it('filters the events', () => {
   expect(getIds('field', '')).toEqual([1]);
   expect(getIds('all', ' started BOSS ')).toEqual([2]);
   expect(getIds('field', 'boss')).toEqual([]);
+});
+
+it('always highlights the warnings and errors', () => {
+  const started = { severity: 'normal', highlight: 'info' } as const;
+  expect(getEventColor(started, true)).toBe('info');
+  expect(getEventColor(started, false)).toBeUndefined();
+  expect(getEventColor({ severity: 'normal' }, true)).toBeUndefined();
+  for (const isEnabled of [true, false]) {
+    const warning = { severity: 'warning', highlight: 'info' } as const;
+    expect(getEventColor(warning, isEnabled)).toBe('warning');
+    expect(getEventColor({ severity: 'error' }, isEnabled)).toBe('error');
+  }
 });
 
 it('formats them as text', () => {

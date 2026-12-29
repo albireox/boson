@@ -6,6 +6,7 @@
  */
 
 import {
+  alpha,
   Box,
   Table,
   TableBody,
@@ -18,7 +19,6 @@ import { Copy } from 'lucide-react';
 import React from 'react';
 import {
   BosonHeader,
-  getValueColor,
   HeaderIconButton,
   Panel,
   SearchBox,
@@ -26,22 +26,46 @@ import {
   WindowTitle,
 } from 'renderer/components';
 import { useFeedback } from 'renderer/hooks';
-import { filterEvents, formatEvents, formatTime } from './events';
+import { useSettings } from 'renderer/scripts/settings';
+import {
+  filterEvents,
+  formatEvents,
+  formatTime,
+  getEventColor,
+} from './events';
 import { CATEGORIES, type Category, type NightEvent } from './EventTracker';
+import SETTINGS from './settings';
 import useNightEvents from './useNightEvents';
 
 const OPTIONS = { all: 'All', ...CATEGORIES };
 
-const Row = React.memo(function Row({ event }: { event: NightEvent }) {
-  const { date, category, text, detail, severity } = event;
+interface RowProps {
+  event: NightEvent;
+  highlightEvents: boolean;
+  /** Instead of the text. */
+  highlightBackground: boolean;
+}
+
+const Row = React.memo(function Row(props: RowProps) {
+  const { event, highlightEvents, highlightBackground } = props;
+  const { date, category, text, detail } = event;
   // They separate what was done in each field.
   const isConfiguration = text.startsWith('Configuration');
+  // Also the exposures and the changes in the focus, as in STUI, to find them quickly.
+  const highlight = getEventColor(event, highlightEvents);
+  const color =
+    highlight && !highlightBackground ? `${highlight}.main` : 'text.primary';
 
   return (
     <TableRow
       sx={[
         { '& td': { verticalAlign: 'top' } },
         isConfiguration && { bgcolor: 'action.selected' },
+        highlight !== undefined &&
+          highlightBackground &&
+          ((theme) => ({
+            bgcolor: alpha(theme.palette[highlight].main, 0.12),
+          })),
       ]}
     >
       <TableCell
@@ -53,12 +77,8 @@ const Row = React.memo(function Row({ event }: { event: NightEvent }) {
       <TableCell sx={{ color: 'text.secondary' }}>
         {CATEGORIES[category]}
       </TableCell>
-      <TableCell
-        sx={{ whiteSpace: 'nowrap', color: getValueColor(true, severity) }}
-      >
-        {text}
-      </TableCell>
-      <TableCell sx={{ width: '100%', overflowWrap: 'anywhere' }}>
+      <TableCell sx={{ whiteSpace: 'nowrap', color }}>{text}</TableCell>
+      <TableCell sx={{ width: '100%', overflowWrap: 'anywhere', color }}>
         {detail}
       </TableCell>
     </TableRow>
@@ -68,6 +88,7 @@ const Row = React.memo(function Row({ event }: { event: NightEvent }) {
 /** A summary of the night: fields, exposures, guiding, and changes in the instruments. */
 export default function LogFunction() {
   const events = useNightEvents();
+  const settings = useSettings('function_log', SETTINGS);
   const [category, setCategory] = React.useState<Category | 'all'>('all');
   const [search, setSearch] = React.useState('');
   const { showError } = useFeedback();
@@ -136,7 +157,7 @@ export default function LogFunction() {
               </TableHead>
               <TableBody>
                 {shown.map((event) => (
-                  <Row key={event.id} event={event} />
+                  <Row key={event.id} event={event} {...settings} />
                 ))}
               </TableBody>
             </Table>

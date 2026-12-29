@@ -5,8 +5,9 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import type { Script, ScriptContext } from 'boson-script';
+import type { Script, ScriptContext, SettingValue } from 'boson-script';
 import type { CommandResult } from 'renderer/api';
+import { getSetting } from 'renderer/scripts/settings';
 
 export interface ScriptMessage {
   id: number;
@@ -25,6 +26,9 @@ export interface ScriptState {
   /** The line highlighted in each parameter with text, from one. */
   lines: Readonly<Record<string, number>>;
 }
+
+/** The values of the settings of a script. */
+export type ScriptSettingValues = Readonly<Record<string, SettingValue>>;
 
 interface Backend {
   send: (command: string) => Promise<CommandResult>;
@@ -105,7 +109,8 @@ export default class ScriptRunner {
   async start(
     script: Script,
     parameters: Record<string, number | string>,
-    dryRun: boolean
+    dryRun: boolean,
+    settings: ScriptSettingValues = {}
   ) {
     if (this.current) return;
     const run = new Run();
@@ -115,7 +120,13 @@ export default class ScriptRunner {
 
     let error: string | null = null;
     try {
-      const context = this.getContext(run, script, parameters, dryRun);
+      const context = this.getContext(
+        run,
+        script,
+        parameters,
+        dryRun,
+        settings
+      );
       await script.run(context, parameters);
     } catch (problem) {
       error = getMessage(problem);
@@ -156,7 +167,8 @@ export default class ScriptRunner {
     run: Run,
     script: Script,
     parameters: Record<string, number | string>,
-    dryRun: boolean
+    dryRun: boolean,
+    settings: ScriptSettingValues
   ): ScriptContext {
     return {
       dryRun,
@@ -189,6 +201,10 @@ export default class ScriptRunner {
           throw new Error(`${name} is not in the keywords of the script`);
         }
         return this.backend.getValues(name);
+      },
+      setting: <Type extends SettingValue>(name: string) => {
+        run.check();
+        return getSetting<Type>(settings, name);
       },
       highlightLine: (name, line) => {
         run.check();

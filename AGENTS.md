@@ -30,7 +30,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `src/updates.rs` — Updates of the application, from the GitHub releases, in the stable and beta channels.
   - `src/secrets.rs` — Passwords, stored in the system keychain.
   - `src/windows.rs`, `src/menu.rs` — Window management and the application menu.
-  - `src/scripts/` — The external scripts. `mod.rs` finds them and serves their files, and `policy.rs` decides which commands they can send.
+  - `src/scripts/` — The external scripts. `mod.rs` finds them and serves their files, `policy.rs` decides which commands they can send, and `settings.rs` checks the settings in their manifests.
   - `src/fit.rs` — The height of the windows that follow the size of their contents.
   - `sounds/` — The sound files included in the application.
   - `tests/broker.rs` — Tests of the client against a RabbitMQ broker.
@@ -60,6 +60,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
     - `ApogeeDark/`, `BossCalibrations/`, `StartupStatus/` — The rest of the windows in the _Startup_ submenu, which also has `TestActors/` and `Versions/`.
     - `CommandSequence/` — The window of a script that sends a list of commands once, with `LoopRunner`, and stops if one fails. Used by `ApogeeDark/` and `BossCalibrations/`. The commands to clean up after a failure are only sent if the user asks for it.
     - `ScriptWindow/` — The contents of the window of a script with the interface of the external ones: its parameters, the dry run (`GfaFocusSweep/` does not have it), and the log. `ScriptRunner.ts` runs it. Used by `ExternalScript/` and `GfaFocusSweep/`.
+    - `settings/` — The settings that the scripts, external or not, define, which are shown in the preferences. `settings.ts` reads their values.
     - `ExternalScript/` — The window of an external script. `loadScript.ts` loads its code.
     - `GfaFocusSweep/` — Finds the best focus with the guide cameras. `sweep.ts` has the steps, and `fit.ts` the calculations. Copied from boson-scripts, but for both observatories and without the dry run.
   - `AxisError/` — The offsets measured by the guider in RA and declination. It uses the plots and the exposures of `GuideMonitor/`.
@@ -129,6 +130,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Use `useClock` for the UTC time, and not `Date.now()`, when it is shown or used to calculate something, since the clock of the computer may be in TAI. The dates of the keywords and the replies are those of the computer, so compare them with `useNow`.
 - Use `useStore` for the configuration. The changes are shared with the other windows.
 - When adding or changing a feature, evaluate whether any of its parameters or behaviours should be an option in the preferences. Not everything should be one: add only those that a user may care about, such as a default value that they would change each time or a matter of preference, and choose a good value for the rest. Mention in the final response the options added, or those considered if it is not clear.
+- The options of the windows in the _Scripts_ menu are the exception to the next rule. Define them, with their default values, in `settings.ts` in the directory of the window, add them to `SCRIPTS` in `Preferences/panes/windows/ScriptsPane.tsx`, and read them with `useSettings`. The external scripts define theirs in the manifest, and can read them but not change them. The values of both are in `scripts.<label of the window>`, in the configuration. Do not change the names of the existing ones.
 - Each option needs its default value in `defaults.json` and a control in a pane of `Preferences/`, which can be the one of a related window. Do not make configurable the limits of the hardware, or disable with an option the confirmations before moving the telescope.
 - The windows are independent web pages and do not share memory. The state that they have in common belongs in the back-end.
 - Use the MUI 9 API: `sx` instead of system props, `slotProps` instead of `PaperProps` and similar, and `<Grid size={...}>`.

@@ -5,6 +5,8 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
+import type { Setting } from 'boson-script';
+
 // Types exchanged with the backend. See src-tauri/src/connection/types.rs.
 
 export type ConnectionState =
@@ -123,8 +125,17 @@ export interface ScriptInfo {
   name: string;
   /** Where it can be used. Empty if it is in all of them. */
   observatories: string[];
+  settings: Record<string, Setting>;
   /** The address of the code. */
   url: string;
+}
+
+/** The settings of an external script. */
+export interface ScriptSettings {
+  /** The label of its window. */
+  label: string;
+  name: string;
+  settings: Record<string, Setting>;
 }
 
 export interface ChatStatus {

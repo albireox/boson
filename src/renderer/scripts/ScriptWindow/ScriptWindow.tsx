@@ -22,7 +22,7 @@ import { BosonHeader, Field, Panel, WindowTitle } from 'renderer/components';
 import { useConnectionStatus, useObservatory } from 'renderer/hooks';
 import parseParameter from './parseParameter';
 import ScriptLog from './ScriptLog';
-import ScriptRunner from './ScriptRunner';
+import ScriptRunner, { type ScriptSettingValues } from './ScriptRunner';
 import TextInput from './TextInput';
 
 const STOP_REASON = 'by the user';
@@ -32,6 +32,8 @@ interface ScriptWindowProps {
   /** Where it can be used. Empty if it is in all of them. */
   observatories?: readonly string[];
   script: Script;
+  /** The current values of its settings. */
+  settings?: ScriptSettingValues;
   /** Whether it can show the commands without sending them, which is the default. */
   hasDryRun?: boolean;
 }
@@ -41,7 +43,13 @@ interface ScriptWindowProps {
  * the user asks for it.
  */
 export default function ScriptWindow(props: ScriptWindowProps) {
-  const { name: title, observatories = [], script, hasDryRun = true } = props;
+  const {
+    name: title,
+    observatories = [],
+    script,
+    settings,
+    hasDryRun = true,
+  } = props;
   const [runner] = React.useState(
     () =>
       new ScriptRunner({
@@ -105,7 +113,7 @@ export default function ScriptWindow(props: ScriptWindowProps) {
         value === null ? [] : [[name, value]]
       )
     );
-    void runner.start(script, valid, wantsDryRun);
+    void runner.start(script, valid, wantsDryRun, settings);
   };
 
   return (

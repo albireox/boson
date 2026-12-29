@@ -8,19 +8,28 @@
 import type * as Api from 'boson-script';
 import React from 'react';
 import * as jsxRuntime from 'react/jsx-runtime';
+import type { ScriptInfo } from 'renderer/api';
 import { Field, Panel, Value } from 'renderer/components';
 import { useKeyword } from 'renderer/hooks';
+import {
+  getSetting,
+  type Settings,
+  useSettings,
+} from 'renderer/scripts/settings';
 
 const NO_VALUES: readonly unknown[] = [];
 
-/** What the scripts can import from `boson-script`. */
-const api: typeof Api = {
-  defineScript: (script) => script,
-  useKeyword: (name) => useKeyword(name)?.values ?? NO_VALUES,
-  Field,
-  Panel,
-  Value,
-};
+/** What the script in a window can import from `boson-script`. */
+function createApi(label: string, settings: Settings): typeof Api {
+  return {
+    defineScript: (script) => script,
+    useKeyword: (name) => useKeyword(name)?.values ?? NO_VALUES,
+    useSetting: (name) => getSetting(useSettings(label, settings), name),
+    Field,
+    Panel,
+    Value,
+  };
+}
 
 declare global {
   interface Window {
@@ -41,7 +50,11 @@ function isScript(value: unknown): value is Api.Script {
 }
 
 /** Loads the script of this window. There is only one, so call it only once. */
-export default async function loadScript(url: string): Promise<Api.Script> {
+export default async function loadScript(
+  label: string,
+  { url, settings }: ScriptInfo
+): Promise<Api.Script> {
+  const api = createApi(label, settings);
   window.bosonHost = { react: React, jsxRuntime, api };
 
   let problem = '';

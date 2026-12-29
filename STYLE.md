@@ -145,6 +145,7 @@ See AGENTS.md for how to choose the size of a window and the area to move it.
 - Align the numbers and their header to the right (`align='right'`), and the text to the left.
 - The states are plain text, with colour only if there is a problem. If the colour is also in a plot or diagram add the same mark next to the text.
 - Do not set the font, size, or borders of the cells: they come from the theme. If the columns do not fit, reduce the `px` of all the cells and use `whiteSpace: 'nowrap'`.
+- To make some rows easy to find although nothing is wrong, such as the exposures in the _Log function_ window, use `info` or `success` for their text or, if the user prefers it, for the background with an opacity of 0.12. The warnings and errors have priority over them.
 - If there are no rows show a message instead of an empty table, in `body2` and `textSecondary`, with `px: 2, pb: 1.5`.
 - If the texts of a column change often, such as a state, use `tableLayout: 'fixed'` and set the widths, so that the columns do not move.
 - In tables with many rows, or that change often, use `React.memo` in the rows. See [Signals](src/renderer/Signals/Signals.tsx).

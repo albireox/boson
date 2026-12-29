@@ -187,6 +187,23 @@ test('reads only the keywords of the script', async () => {
   expect(getTexts().at(-1)).toContain('tcc.other is not in the keywords');
 });
 
+test('reads only the settings of the script', async () => {
+  const { runner, getTexts } = createRunner();
+  const start = (name: string) =>
+    runner.start(
+      { run: async ({ setting, log }) => log(`${setting<number>(name) + 1}`) },
+      {},
+      false,
+      { times: 2 }
+    );
+  await start('times');
+  expect(getTexts()).toContain('3');
+  await start('other');
+  expect(getTexts().at(-1)).toBe(
+    'Stopped: other is not in the settings of the script'
+  );
+});
+
 test('highlights the lines of the parameters with text', async () => {
   const { runner, getTexts } = createRunner();
   const seen: unknown[] = [];

@@ -35,7 +35,11 @@ function createActor() {
     });
     return tracker
       .read(replies)
-      .map(({ text, detail, severity }) => [text, detail, severity]);
+      .map(({ text, detail, severity, highlight }) => [
+        text,
+        detail,
+        severity === 'normal' ? (highlight ?? severity) : severity,
+      ]);
   };
 }
 
@@ -192,9 +196,9 @@ describe('EventTracker', () => {
         ['exposureState', ['IDLE', 0, 0]],
       ])
     ).toEqual([
-      ['Exposure started', '900 s', 'normal'],
-      ['Exposure finished', '408843', 'normal'],
-      ['Exposure started', '4 s', 'normal'],
+      ['Exposure started', '900 s', 'info'],
+      ['Exposure finished', '408843', 'success'],
+      ['Exposure started', '4 s', 'info'],
       ['Exposure aborted', '', 'warning'],
     ]);
   });
@@ -209,8 +213,8 @@ describe('EventTracker', () => {
         ['filenames', ['/data/60000/sdR-b2-1.fit.gz', '/data/sdR-r2-1.fit.gz']],
       ])
     ).toEqual([
-      ['Exposure started', '', 'normal'],
-      ['Exposure finished', 'sdR-b2-1.fit.gz, sdR-r2-1.fit.gz', 'normal'],
+      ['Exposure started', '', 'info'],
+      ['Exposure finished', 'sdR-b2-1.fit.gz, sdR-r2-1.fit.gz', 'success'],
     ]);
   });
 
@@ -222,7 +226,7 @@ describe('EventTracker', () => {
     ];
     const exposing = status('EXPOSING', 'READOUT_PENDING');
     const pending = status('IDLE', 'READOUT_PENDING');
-    const started = ['Exposure started', '', 'normal'];
+    const started = ['Exposure started', '', 'info'];
 
     // It is read normally.
     expect(
@@ -254,8 +258,8 @@ describe('EventTracker', () => {
         ['motor_positions', [1603, 1400, 1500]],
       ])
     ).toEqual([
-      ['Collimator moved', 'A +3, B 0, C 0 µm', 'normal'],
-      ['Collimator moved', 'A +100, B -100, C 0 µm', 'normal'],
+      ['Collimator moved', 'A +3, B 0, C 0 µm', 'info'],
+      ['Collimator moved', 'A +100, B -100, C 0 µm', 'info'],
     ]);
   });
 
@@ -268,7 +272,7 @@ describe('EventTracker', () => {
         ['motorPosition', [-100, 0]],
         ['motorPosition', [-90, -10, 50]],
       ])
-    ).toEqual([['Collimator moved', 'A +10, B -10, C 0 steps', 'normal']]);
+    ).toEqual([['Collimator moved', 'A +10, B -10, C 0 steps', 'info']]);
   });
 
   it('shows the result of the Hartmanns', () => {
@@ -290,7 +294,7 @@ describe('EventTracker', () => {
         'average move 115 steps, r1 piston 120 steps, b1 ring 3.2°, residuals r 5 steps, b 1.2°, Bad angle',
         'warning',
       ],
-      ['Hartmann sp1', 'average move 3 steps', 'normal'],
+      ['Hartmann sp1', 'average move 3 steps', 'info'],
     ]);
   });
 
@@ -309,9 +313,9 @@ describe('EventTracker', () => {
         ['exposureState', ['Failed', 'DARK', 10, 'apR-3']],
       ])
     ).toEqual([
-      ['Exposure started', 'apR-2, object, 47 reads, dither B', 'normal'],
+      ['Exposure started', 'apR-2, object, 47 reads, dither B', 'info'],
       ['Exposure stopped', 'apR-2', 'warning'],
-      ['Exposure started', 'apR-3, dark, 10 reads', 'normal'],
+      ['Exposure started', 'apR-3, dark, 10 reads', 'info'],
       ['Exposure failed', 'apR-3', 'error'],
     ]);
   });
@@ -329,9 +333,9 @@ describe('EventTracker', () => {
         ['exposureState', ['failed', 'Dark', 3, 'apRaw-4']],
       ])
     ).toEqual([
-      ['Exposure started', 'apRaw-2, arclamp, 12 reads', 'normal'],
-      ['Exposure finished', 'apRaw-2', 'normal'],
-      ['Exposure started', 'apRaw-3, dark, 3 reads', 'normal'],
+      ['Exposure started', 'apRaw-2, arclamp, 12 reads', 'info'],
+      ['Exposure finished', 'apRaw-2', 'success'],
+      ['Exposure started', 'apRaw-3, dark, 3 reads', 'info'],
       ['Exposure stopped', 'apRaw-3', 'warning'],
       ['Exposure failed', 'apRaw-4', 'error'],
     ]);

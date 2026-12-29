@@ -9,6 +9,8 @@
 - The _Loop commands_ window can load the commands from a text file, and save them, as _Run Commands_ in STUI.
 - _GFA focus sweep_, in the new _Engineering_ submenu of _Scripts_, finds the best focus with the guide cameras, now at both observatories. It replaces the one in boson-scripts.
 
+- _Scripts_ preferences, with the settings of the windows in the _Scripts_ menu. The external scripts can define theirs in the manifest.
+
 ### ✨ Improved
 
 - The external scripts are only shown in the menu at the observatories for which they are, and not if `boson` has one with the same name.
@@ -18,6 +20,7 @@
 ### 🔧 Fixed
 
 - The _Log function_ window shows the APOGEE exposures and, at LCO, the moves of the collimator and the BOSS exposures that are aborted.
+- The _Log function_ window highlights the exposures, the Hartmanns, and the moves of the collimator, as in STUI. It can be disabled, or change the background of the rows instead of the text, in the preferences.
 - The buttons do not change their height when they are highlighted or loading, such as _Load_ in the _HAL_ window.
 - At LCO the state of the TCC in the main window is not always shown as not known.
 - The state of APOGEE is not shown as not known if the actor does not know the array power, which is normal.

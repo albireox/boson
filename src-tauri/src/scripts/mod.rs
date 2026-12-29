@@ -19,6 +19,7 @@
 //! and `policy` decides which commands they can send.
 
 mod policy;
+mod settings;
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
@@ -28,6 +29,8 @@ use anyhow::{Context, Result, ensure};
 pub use policy::Permission;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+pub use settings::ScriptSettings;
+use settings::Settings;
 use tauri::http::{Response, StatusCode, header};
 use tauri::{Manager, UriSchemeContext, Wry};
 
@@ -55,6 +58,9 @@ pub struct Manifest {
     pub actors: Vec<String>,
     #[serde(default)]
     pub permissions: Vec<Permission>,
+    /// What the user can change in the preferences.
+    #[serde(default)]
+    settings: Settings,
     /// The size of the window, as in `defaults.json`.
     #[serde(default)]
     pub window: Value,
@@ -73,7 +79,9 @@ impl Manifest {
             api_version == API_VERSION,
             "the script needs version {api_version} of the interface, and this boson has {API_VERSION}"
         );
-        Ok(serde_json::from_str(contents)?)
+        let manifest: Self = serde_json::from_str(contents)?;
+        settings::validate(&manifest.settings)?;
+        Ok(manifest)
     }
 
     pub fn is_for(&self, observatory: &str) -> bool {
@@ -96,6 +104,7 @@ impl Manifest {
 pub struct ScriptInfo {
     name: String,
     observatories: Vec<String>,
+    settings: Settings,
     /// The address of the code.
     url: String,
 }
@@ -186,6 +195,21 @@ impl Scripts {
         scripts
     }
 
+    /// The settings of the scripts that have them, sorted by the name of the script.
+    pub fn settings(&self) -> Vec<ScriptSettings> {
+        self.list()
+            .into_iter()
+            .filter_map(|MenuEntry { label, name, .. }| {
+                let settings = self.get(&label).ok()?.settings;
+                (!settings.is_empty()).then_some(ScriptSettings {
+                    label,
+                    name,
+                    settings,
+                })
+            })
+            .collect()
+    }
+
     pub fn exists(&self, label: &str) -> bool {
         id_from_label(label).is_some_and(|id| {
             self.find(id).is_ok()
@@ -213,6 +237,7 @@ impl Scripts {
         Ok(ScriptInfo {
             name: manifest.name,
             observatories: manifest.observatories,
+            settings: manifest.settings,
             url: format!("{PROTOCOL}://localhost/{id}/index.js"),
         })
     }
@@ -554,6 +579,35 @@ mod tests {
             scripts
                 .check_command("script-b", "APO", "tcc offset arc 1,1")
                 .is_err()
+        );
+    }
+
+    #[test]
+    fn lists_the_settings_of_the_scripts() {
+        let (dir, scripts) = scripts(&["a", "b", "c", "other"]);
+        let write = |id: &str, name: &str, default: &str| {
+            let manifest = format!(
+                r#"{{ "apiVersion": 1, "name": "{name}", "settings": {{ "beep": {{ "type": "boolean", "label": "Beep", "default": {default} }} }} }}"#
+            );
+            fs::write(dir.path().join(id).join(MANIFEST), manifest).unwrap();
+        };
+        write("b", "The b", "true");
+        write("c", "The c", "1");
+        write("other", "Internal", "true");
+
+        let settings = scripts.settings();
+        assert_eq!(settings.len(), 1);
+        assert_eq!(settings[0].label, "script-b");
+        assert_eq!(settings[0].name, "The b");
+        assert_eq!(
+            scripts.info("script-b").unwrap().settings,
+            settings[0].settings
+        );
+        // Its window explains the problem.
+        let error = scripts.get("script-c").unwrap_err();
+        assert!(
+            format!("{error:#}").contains("not valid"),
+            "{error:#}"
         );
     }
 

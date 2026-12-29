@@ -6,12 +6,16 @@
  */
 
 import { Alert, Box } from '@mui/material';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { Script } from 'boson-script';
 import React from 'react';
 import { getScriptInfo, type ScriptInfo } from 'renderer/api';
 import { BosonHeader, WindowTitle } from 'renderer/components';
 import ScriptWindow from 'renderer/scripts/ScriptWindow';
+import { type Settings, useSettings } from 'renderer/scripts/settings';
 import loadScript from './loadScript';
+
+const NO_SETTINGS: Settings = {};
 
 interface LoadedScript {
   info: ScriptInfo;
@@ -22,16 +26,18 @@ interface LoadedScript {
 export default function ExternalScript() {
   const [loaded, setLoaded] = React.useState<LoadedScript | null>(null);
   const [error, setError] = React.useState('');
+  const { label } = getCurrentWindow();
+  const settings = useSettings(label, loaded?.info.settings ?? NO_SETTINGS);
 
   React.useEffect(() => {
     getScriptInfo()
       .then(async (info) => {
-        setLoaded({ info, script: await loadScript(info.url) });
+        setLoaded({ info, script: await loadScript(label, info) });
       })
       .catch((reason: unknown) => {
         setError(reason instanceof Error ? reason.message : String(reason));
       });
-  }, []);
+  }, [label]);
 
   return (
     <Box
@@ -48,6 +54,7 @@ export default function ExternalScript() {
           name={loaded.info.name}
           observatories={loaded.info.observatories}
           script={loaded.script}
+          settings={settings}
         />
       ) : (
         <>

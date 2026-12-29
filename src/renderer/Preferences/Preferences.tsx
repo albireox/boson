@@ -26,6 +26,7 @@ import GuiderPane from './panes/windows/GuiderPane';
 import HalPane from './panes/windows/HalPane';
 import InstrumentsPane from './panes/windows/InstrumentsPane';
 import LogPane from './panes/windows/LogPane';
+import ScriptsPane from './panes/windows/ScriptsPane';
 import TelescopePane from './panes/windows/TelescopePane';
 
 const PANES = {
@@ -41,6 +42,7 @@ const PANES = {
     HAL: HalPane,
     Instruments: InstrumentsPane,
     Log: LogPane,
+    Scripts: ScriptsPane,
     Telescope: TelescopePane,
   },
 };

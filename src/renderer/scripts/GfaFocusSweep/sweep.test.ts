@@ -70,6 +70,9 @@ function getTelescope(observatory: string, changes = {}) {
         'hal.running_macros': telescope.macros,
       }[name]!;
     },
+    setting: () => {
+      throw new Error('it does not have settings');
+    },
     highlightLine: check,
     log: (message: string) => {
       check();

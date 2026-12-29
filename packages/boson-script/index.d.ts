@@ -43,6 +43,54 @@ export type ParameterValues<Parameters extends Record<string, Parameter>> = {
   [Name in keyof Parameters]: ParameterValue<Parameters[Name]>;
 };
 
+interface SettingBase {
+  label: string;
+  /** Shown below the label. */
+  description?: string;
+}
+
+export interface BooleanSetting extends SettingBase {
+  type: 'boolean';
+  default: boolean;
+}
+
+export interface NumberSetting extends SettingBase {
+  type: 'number';
+  default: number;
+  min?: number;
+  max?: number;
+  /** Only accept whole numbers. */
+  integer?: boolean;
+  unit?: string;
+}
+
+/** Text in one line. */
+export interface TextSetting extends SettingBase {
+  type: 'text';
+  default: string;
+  placeholder?: string;
+}
+
+/** One of several options. */
+export interface ChoiceSetting extends SettingBase {
+  type: 'choice';
+  /** The `value` of one of the options. */
+  default: string;
+  options: readonly { value: string; label: string }[];
+}
+
+/**
+ * Something that the user can change in the preferences of boson, and is kept. The external
+ * scripts define them in `settings`, in `manifest.json`, by their names.
+ */
+export type Setting =
+  | BooleanSetting
+  | NumberSetting
+  | TextSetting
+  | ChoiceSetting;
+
+export type SettingValue = boolean | number | string;
+
 /**
  * What a script can do while it runs. All the functions fail once the script has to stop,
  * so do not catch their errors unless you throw them again.
@@ -62,6 +110,12 @@ export interface ScriptContext {
    * if it is not known.
    */
   keyword: (name: string) => readonly unknown[];
+  /**
+   * The value of a setting, which must be in the manifest. It is the one when the script
+   * started, even if the user changes it later. The type is that of its default value, and
+   * is not checked: `setting<boolean>('confirm')`.
+   */
+  setting: <Type extends SettingValue = SettingValue>(name: string) => Type;
   /**
    * Highlights a line, counting from 1, in the box of a parameter with `type: 'text'`, and
    * scrolls to it. For example, the command that is running. It replaces the previous one of
@@ -94,6 +148,14 @@ export function defineScript<
 
 /** The last values of a keyword, `<actor>.<keyword>`. Only for components. */
 export function useKeyword(name: string): readonly unknown[];
+
+/**
+ * The current value of a setting, which must be in the manifest. Only for components. The
+ * type is that of its default value, and is not checked.
+ */
+export function useSetting<Type extends SettingValue = SettingValue>(
+  name: string
+): Type;
 
 /** A part of the window, in a box with a title. */
 export const Panel: ComponentType<{ title: string; children: ReactNode }>;

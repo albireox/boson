@@ -31,6 +31,7 @@ const COMMANDS: &[&str] = &[
     "update_status",
     "install_update",
     "script_info",
+    "script_settings",
     "check_command",
     "sleep",
 ];

@@ -32,6 +32,9 @@ export const CATEGORIES = {
 
 export type Category = keyof typeof CATEGORIES;
 
+/** The colour of the events that must be easy to find although nothing is wrong. */
+export type Highlight = 'info' | 'success';
+
 export interface NightEvent {
   id: number;
   /** UNIX time, in milliseconds. */
@@ -40,11 +43,14 @@ export interface NightEvent {
   text: string;
   detail: string;
   severity: Severity;
+  /** Only used if the severity is normal. */
+  highlight?: Highlight;
 }
 
 interface Extra {
   detail?: string;
   severity?: Severity;
+  highlight?: Highlight;
 }
 
 type Handler = (keyword: WithValues, reply: Reply) => void;
@@ -242,10 +248,12 @@ export default class EventTracker {
         const total = getNumber(keyword, 1);
         this.add(reply, 'boss', 'Exposure started', {
           detail: total === undefined ? '' : `${Math.round(total * 10) / 10} s`,
+          highlight: 'info',
         });
       } else if (state === 'IDLE' && wasActive) {
         this.add(reply, 'boss', 'Exposure finished', {
           detail: this.bossId === undefined ? '' : `${this.bossId}`,
+          highlight: 'success',
         });
       } else if (state === 'ABORTED' && wasActive) {
         this.add(reply, 'boss', 'Exposure aborted', { severity: 'warning' });
@@ -265,7 +273,7 @@ export default class EventTracker {
       if (names.length === 0) return;
       const isExposing = names.includes('EXPOSING');
       if (this.hasChanged('yao', `${isExposing}`) && isExposing) {
-        this.add(reply, 'boss', 'Exposure started');
+        this.add(reply, 'boss', 'Exposure started', { highlight: 'info' });
       }
 
       // At the end of the exposure, also if it is aborted, the readout is pending. If it
@@ -284,6 +292,7 @@ export default class EventTracker {
       const files = getStrings(keyword).map((path) => path.split('/').at(-1));
       this.add(reply, 'boss', 'Exposure finished', {
         detail: files.join(', '),
+        highlight: 'success',
       });
     },
     'apogee.ditherPosition': (keyword) => {
@@ -305,6 +314,7 @@ export default class EventTracker {
             reads !== undefined && `${reads} reads`,
             dither !== undefined && dither !== '?' && `dither ${dither}`,
           ]),
+          highlight: 'info',
         });
       } else if (state !== 'stopping') {
         const texts: Record<string, string> = {
@@ -321,6 +331,7 @@ export default class EventTracker {
               : state === 'stopped'
                 ? 'warning'
                 : 'normal',
+          highlight: state === 'done' ? 'success' : undefined,
         });
       }
     },
@@ -362,11 +373,19 @@ export default class EventTracker {
     { date }: Reply,
     category: Category,
     text: string,
-    { detail = '', severity = 'normal' }: Extra = {}
+    { detail = '', severity = 'normal', highlight }: Extra = {}
   ) {
     this.lastId += 1;
     const id = this.lastId;
-    this.events.push({ id, date, category, text, detail, severity });
+    this.events.push({
+      id,
+      date,
+      category,
+      text,
+      detail,
+      severity,
+      highlight,
+    });
   }
 
   /** Keeps a value. Returns whether it is different from the previous one, if any. */
@@ -397,6 +416,7 @@ export default class EventTracker {
     const [a, b, c] = move.map(getSigned);
     this.add(reply, 'boss', 'Collimator moved', {
       detail: `A ${a}, B ${b}, C ${c} ${unit}`,
+      highlight: 'info',
     });
   }
 
@@ -493,6 +513,7 @@ export default class EventTracker {
         getString(residuals, 2),
       ]),
       severity: residuals?.failed ? 'warning' : 'normal',
+      highlight: 'info',
     });
   }
 }

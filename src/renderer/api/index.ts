@@ -20,6 +20,7 @@ import type {
   KeywordChanges,
   Reply,
   ScriptInfo,
+  ScriptSettings,
   UpdateStatus,
 } from './types';
 
@@ -303,6 +304,11 @@ export function openWindow(name: string) {
 /** The external script of this window. */
 export function getScriptInfo() {
   return invoke<ScriptInfo>('script_info');
+}
+
+/** The settings of all the external scripts that have them. */
+export function getScriptSettings() {
+  return invoke<ScriptSettings[]>('script_settings');
 }
 
 /** Fails if the external script of this window cannot send a command. */

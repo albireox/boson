@@ -23,7 +23,7 @@ use crate::clock::Clock;
 use crate::connection::{
     Client, CommandResult, ConnectionSettings, ConnectionStatus, Keyword, KeywordChanges, Reply,
 };
-use crate::scripts::{self, ScriptInfo, Scripts};
+use crate::scripts::{self, ScriptInfo, ScriptSettings, Scripts};
 use crate::secrets::Secrets;
 use crate::sounds::Sounds;
 use crate::store::Store;
@@ -329,6 +329,12 @@ pub async fn install_update(app: AppHandle) -> Result<()> {
 #[tauri::command]
 pub fn script_info(window: WebviewWindow, scripts: State<Scripts>) -> Result<ScriptInfo> {
     Ok(scripts.info(window.label())?)
+}
+
+/// The settings of all the external scripts, for the preferences.
+#[tauri::command]
+pub fn script_settings(scripts: State<Scripts>) -> Vec<ScriptSettings> {
+    scripts.settings()
 }
 
 /// Fails if this window cannot send a command. Used in the dry runs of the scripts.
