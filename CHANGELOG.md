@@ -1,5 +1,11 @@
 # Changelog
 
+## Next release
+
+### ✨ Improved
+
+- _Check for updates_, in the _boson_ menu, shows the result in a dialog, from which the update can be installed, instead of in the main window.
+
 ## 0.8.0-beta.2 - 2026-12-29
 
 ### 🚀 New

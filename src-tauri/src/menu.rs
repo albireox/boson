@@ -544,9 +544,9 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
         NEW_LOG => windows::open(app, "log"),
         MAIN_WINDOW => windows::open(app, "main"),
         CHECK_UPDATES => {
-            // The result is shown in the main window.
+            // The result is shown in a dialog over the main window.
             let handle = app.clone();
-            tauri::async_runtime::spawn(async move { updates::check(&handle, true).await });
+            tauri::async_runtime::spawn(async move { updates::check_manually(&handle).await });
             windows::open(app, "main")
         }
         MUTE_SOUNDS => {

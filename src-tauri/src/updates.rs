@@ -12,16 +12,19 @@
 //! a fixed address. The beta channel also includes the beta versions, so it has to look for
 //! the newest one in the list of releases.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use reqwest::StatusCode;
 use reqwest::header::{ACCEPT, USER_AGENT};
+use rfd::{AsyncMessageDialog, MessageButtons, MessageDialogResult, MessageLevel};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Url};
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
+use tokio::sync::oneshot;
 
 use crate::store::Store;
 use crate::{UPDATE_STATUS_EVENT, commands, files};
@@ -36,6 +39,8 @@ const UPDATES_FILE: &str = "latest.json";
 const CHECK_INTERVAL: Duration = Duration::from_secs(3600);
 /// Maximum time to find out if there is an update, but not to download it.
 const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
+/// The button of the dialog that installs the update.
+const INSTALL: &str = "Install";
 
 /// Which versions are offered.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
@@ -68,9 +73,6 @@ pub enum UpdateStatus {
     #[default]
     Idle,
     Checking,
-    UpToDate {
-        version: String,
-    },
     Available {
         version: String,
     },
@@ -79,9 +81,19 @@ pub enum UpdateStatus {
         version: String,
         progress: Option<u8>,
     },
+    /// The update could not be installed.
     Failed {
         message: String,
     },
+}
+
+/// The result of a check that the user asked for.
+struct ResultDialog {
+    level: MessageLevel,
+    title: String,
+    description: String,
+    /// Whether there is an update that can be installed.
+    can_install: bool,
 }
 
 #[derive(Default)]
@@ -94,11 +106,15 @@ struct State {
 }
 
 #[derive(Default)]
-pub struct Updates(Mutex<State>);
+pub struct Updates {
+    state: Mutex<State>,
+    /// Whether the user has asked for a check and has not closed its result yet.
+    is_manual_check: AtomicBool,
+}
 
 impl Updates {
     fn lock(&self) -> MutexGuard<'_, State> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     pub fn status(&self) -> UpdateStatus {
@@ -165,9 +181,111 @@ pub fn update_channel(app: &AppHandle) {
     }
 }
 
-/// Looks for an update. If the user did not ask for it (`is_manual`), only an update that
-/// they do not know about is reported.
-pub async fn check(app: &AppHandle, is_manual: bool) {
+/// Looks for an update because the user asked for it, and shows the result in a dialog, from
+/// which it can be installed.
+pub async fn check_manually(app: &AppHandle) {
+    let updates = app.state::<Updates>();
+    // Only one dialog at the same time.
+    if updates.is_manual_check.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let mut must_install = false;
+    // It is missing if an update is being installed, which is shown in the main window.
+    if let Some(result) = check(app, true).await {
+        let dialog = describe_result(&result, &app.package_info().version.to_string());
+        must_install = show_dialog(app, dialog).await;
+    }
+    updates.is_manual_check.store(false, Ordering::Release);
+
+    if must_install && let Err(error) = install(app).await {
+        log::error!("Failed installing the update: {error:#}");
+        let dialog = ResultDialog {
+            level: MessageLevel::Error,
+            title: "Could not install the update".to_string(),
+            description: format!("{error:#}"),
+            can_install: false,
+        };
+        show_dialog(app, dialog).await;
+    }
+}
+
+/// The dialog for the result of a check, which is the version of the update, if any.
+fn describe_result(result: &Result<Option<String>>, current: &str) -> ResultDialog {
+    match result {
+        Ok(Some(version)) => ResultDialog {
+            level: MessageLevel::Info,
+            title: format!("boson {version} is available"),
+            description: format!(
+                "You have boson {current}. To install the update boson will close and open \
+                 again. If it is sending a sequence of commands, the rest will not be sent."
+            ),
+            can_install: true,
+        },
+        Ok(None) => ResultDialog {
+            level: MessageLevel::Info,
+            title: "There are no updates".to_string(),
+            description: format!("boson {current} is the latest version."),
+            can_install: false,
+        },
+        Err(error) => ResultDialog {
+            level: MessageLevel::Error,
+            title: "Could not check for updates".to_string(),
+            description: format!("{error:#}"),
+            can_install: false,
+        },
+    }
+}
+
+/// Shows a dialog over the main window, and waits until the user closes it. Returns whether
+/// the user wants to install the update.
+async fn show_dialog(app: &AppHandle, content: ResultDialog) -> bool {
+    let (sender, receiver) = oneshot::channel();
+    let handle = app.clone();
+    let can_install = content.can_install;
+    // The dialogs can only be created there.
+    let result = app.run_on_main_thread(move || {
+        let buttons = if content.can_install {
+            MessageButtons::OkCancelCustom(INSTALL.to_string(), "Later".to_string())
+        } else {
+            MessageButtons::Ok
+        };
+        let mut dialog = AsyncMessageDialog::new()
+            .set_level(content.level)
+            .set_title(content.title)
+            .set_description(content.description)
+            .set_buttons(buttons);
+        if let Some(window) = handle.get_webview_window("main") {
+            dialog = dialog.set_parent(&window);
+        }
+        // It is only closed if boson is closing.
+        let _ = sender.send(dialog.show());
+    });
+    if let Err(error) = result {
+        log::error!("Failed showing the result of the check for updates: {error}");
+        return false;
+    }
+    let Ok(choice) = receiver.await else {
+        return false;
+    };
+    // Wait also for the dialogs that only have an OK button, or they could be closed.
+    let choice = choice.await;
+    can_install && is_accepted(&choice)
+}
+
+/// Whether the user chose to install the update. The result has the name of the button in
+/// macOS, but not in Linux.
+fn is_accepted(choice: &MessageDialogResult) -> bool {
+    match choice {
+        MessageDialogResult::Ok => true,
+        MessageDialogResult::Custom(button) => button == INSTALL,
+        _ => false,
+    }
+}
+
+/// Looks for an update, and returns its version, if there is one. Returns `None` if it did
+/// not finish because of another check or an installation. If the user did not ask for it
+/// (`is_manual`), an update that they do not know about is notified.
+async fn check(app: &AppHandle, is_manual: bool) -> Option<Result<Option<String>>> {
     let updates = app.state::<Updates>();
     {
         let mut state = updates.lock();
@@ -175,7 +293,7 @@ pub async fn check(app: &AppHandle, is_manual: bool) {
             state.status,
             UpdateStatus::Checking | UpdateStatus::Installing { .. }
         ) {
-            return;
+            return None;
         }
         if is_manual {
             state.status = UpdateStatus::Checking;
@@ -207,26 +325,26 @@ pub async fn check(app: &AppHandle, is_manual: bool) {
                 UpdateStatus::Checking | UpdateStatus::Installing { .. }
             );
         if is_busy {
-            return;
+            return None;
         }
-        match result {
+        match &result {
             Ok(Some(update)) => {
                 let version = update.version.clone();
                 if !is_manual && previous.as_ref() != Some(&version) {
                     new_version = Some(version.clone());
                 }
-                state.update = Some(update);
+                state.update = Some(update.clone());
                 state.status = UpdateStatus::Available { version };
             }
             Ok(None) if is_manual => {
                 state.update = None;
-                state.status = UpdateStatus::UpToDate {
-                    version: app.package_info().version.to_string(),
-                };
+                state.status = UpdateStatus::Idle;
             }
-            Err(error) if is_manual => {
-                state.status = UpdateStatus::Failed {
-                    message: format!("Could not check for updates: {error:#}"),
+            // The update that was found before, if any, can still be installed.
+            Err(_) if is_manual => {
+                state.status = match previous {
+                    Some(version) => UpdateStatus::Available { version },
+                    None => UpdateStatus::Idle,
                 };
             }
             _ => {}
@@ -240,6 +358,8 @@ pub async fn check(app: &AppHandle, is_manual: bool) {
             log::warn!("Failed showing a notification: {error:?}");
         }
     }
+
+    Some(result.map(|update| update.map(|update| update.version)))
 }
 
 async fn find_update(app: &AppHandle, channel: Channel) -> Result<Option<Update>> {
@@ -384,6 +504,39 @@ mod tests {
         assert_eq!(percentage(300, Some(200)), Some(100));
         assert_eq!(percentage(10, Some(0)), None);
         assert_eq!(percentage(10, None), None);
+    }
+
+    #[test]
+    fn describes_the_result_of_a_check() {
+        let dialog = describe_result(&Ok(Some("0.9.0".to_string())), "0.8.0");
+        assert_eq!(dialog.title, "boson 0.9.0 is available");
+        assert!(dialog.description.starts_with("You have boson 0.8.0."));
+        assert!(dialog.can_install);
+
+        let dialog = describe_result(&Ok(None), "0.8.0");
+        assert_eq!(
+            dialog.description,
+            "boson 0.8.0 is the latest version."
+        );
+        assert!(!dialog.can_install);
+
+        let error = anyhow::anyhow!("timeout").context("failed to get the list of releases");
+        let dialog = describe_result(&Err(error), "0.8.0");
+        assert!(matches!(dialog.level, MessageLevel::Error));
+        assert_eq!(
+            dialog.description,
+            "failed to get the list of releases: timeout"
+        );
+        assert!(!dialog.can_install);
+    }
+
+    #[test]
+    fn only_installs_if_accepted() {
+        let custom = |button: &str| MessageDialogResult::Custom(button.to_string());
+        assert!(is_accepted(&custom(INSTALL)));
+        assert!(is_accepted(&MessageDialogResult::Ok));
+        assert!(!is_accepted(&custom("Later")));
+        assert!(!is_accepted(&MessageDialogResult::Cancel));
     }
 
     fn release(tag: &str) -> serde_json::Value {

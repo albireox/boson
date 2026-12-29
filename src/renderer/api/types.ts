@@ -55,10 +55,10 @@ export type ReplyCode = 's' | '>' | 'd' | 'i' | 'w' | 'e' | '!' | 'f' | ':';
 export type UpdateStatus =
   | { state: 'idle' }
   | { state: 'checking' }
-  | { state: 'upToDate'; version: string }
   | { state: 'available'; version: string }
   /** The progress is a percentage, or `null` if it is not known. */
   | { state: 'installing'; version: string; progress: number | null }
+  /** The update could not be installed. */
   | { state: 'failed'; message: string };
 
 /** A reply from an actor. It does not depend on the type of server. */

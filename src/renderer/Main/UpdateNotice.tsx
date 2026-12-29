@@ -16,8 +16,6 @@ function getText(status: UpdateStatus) {
       return null;
     case 'checking':
       return 'Checking for updates';
-    case 'upToDate':
-      return `boson ${status.version} is the latest version`;
     case 'available':
       return `boson ${status.version} is available`;
     case 'installing':
@@ -29,7 +27,10 @@ function getText(status: UpdateStatus) {
   }
 }
 
-/** Shows if there is an update of boson, with a button to install it. */
+/**
+ * Shows if there is an update of boson, with a button to install it. The result of a check
+ * that the user asks for is also shown by the back-end, in a dialog.
+ */
 export default function UpdateNotice() {
   const status = useUpdateStatus();
   const { confirm, showError } = useFeedback();
