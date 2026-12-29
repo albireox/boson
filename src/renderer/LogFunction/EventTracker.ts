@@ -58,6 +58,12 @@ const BOSS_ACTIVE = [
   'LEGIBLE',
 ];
 
+/** The default tolerance of `yao mech move`, in microns. */
+const YAO_MOTOR_TOLERANCE = 2;
+
+/** What `yao` sends if it cannot read the positions of the motors. */
+const YAO_NOT_AVAILABLE = -999;
+
 const HARTMANN_CAMERAS = [
   { spectrograph: 'sp1', number: 1 },
   { spectrograph: 'sp2', number: 2 },
@@ -102,6 +108,11 @@ export default class EventTracker {
   private readonly stageStatus = new Map<string, [string, string][]>();
 
   private motors: number[] | null = null;
+
+  private wasYaoExposing = false;
+
+  /** Whether an exposure of `yao` has ended but has not been read. */
+  private isYaoPending = false;
 
   private bossId: number | undefined;
 
@@ -240,26 +251,33 @@ export default class EventTracker {
         this.add(reply, 'boss', 'Exposure aborted', { severity: 'warning' });
       }
     },
-    'boss.motorPosition': (keyword, reply) => {
-      const position = [0, 1, 2].map((index) => getNumber(keyword, index));
-      if (!position.every((value) => value !== undefined)) return;
-      const previous = this.motors;
-      this.motors = position;
-      const move = position.map((value, i) => value - (previous?.[i] ?? value));
-      if (move.some((value) => value !== 0)) {
-        const [a, b, c] = move.map(getSigned);
-        this.add(reply, 'boss', 'Collimator moved', {
-          detail: `A ${a}, B ${b}, C ${c} steps`,
-        });
-      }
+    'boss.motorPosition': (keyword, reply) =>
+      this.trackMotors(keyword, reply, 'steps'),
+    'yao.motor_positions': (keyword, reply) => {
+      if (keyword.values.includes(YAO_NOT_AVAILABLE)) return;
+      this.trackMotors(keyword, reply, 'µm', YAO_MOTOR_TOLERANCE);
     },
     // The spectrograph at LCO. See `ControllerStatus` in archon.
     'yao.sp2_status_names': (keyword, reply) => {
-      const names = getStrings(keyword).join(' ').toUpperCase();
-      if (!names) return;
+      const names = getStrings(keyword).map((name) =>
+        name.trim().toUpperCase()
+      );
+      if (names.length === 0) return;
       const isExposing = names.includes('EXPOSING');
       if (this.hasChanged('yao', `${isExposing}`) && isExposing) {
         this.add(reply, 'boss', 'Exposure started');
+      }
+
+      // At the end of the exposure, also if it is aborted, the readout is pending. If it
+      // is aborted the controller is then reset, without reading. If the pending state
+      // was not received it is not known what happened.
+      const isPending = !isExposing && names.includes('READOUT_PENDING');
+      const wasPending = this.isYaoPending;
+      this.isYaoPending = isPending && (wasPending || this.wasYaoExposing);
+      this.wasYaoExposing = isExposing;
+      const isRead = names.includes('READING') || names.includes('FETCHING');
+      if (wasPending && !isPending && !isExposing && !isRead) {
+        this.add(reply, 'boss', 'Exposure aborted', { severity: 'warning' });
       }
     },
     'yao.filenames': (keyword, reply) => {
@@ -272,12 +290,13 @@ export default class EventTracker {
       this.dither = getString(keyword, 1);
     },
     'apogee.exposureState': (keyword, reply) => {
-      const state = getString(keyword) ?? '';
+      // The actor sends it in lower case, but actorkeys has it capitalised.
+      const state = getString(keyword)?.toLowerCase() ?? '';
       const reads = getNumber(keyword, 2);
       const name = getString(keyword, 3);
       if (!this.hasChanged('apogee', `${state} ${name}`)) return;
 
-      if (state === 'Exposing') {
+      if (state === 'exposing') {
         const { dither } = this;
         this.add(reply, 'apogee', 'Exposure started', {
           detail: joinTexts([
@@ -287,19 +306,19 @@ export default class EventTracker {
             dither !== undefined && dither !== '?' && `dither ${dither}`,
           ]),
         });
-      } else if (state !== 'Stopping') {
+      } else if (state !== 'stopping') {
         const texts: Record<string, string> = {
-          Done: 'finished',
-          Stopped: 'stopped',
-          Failed: 'failed',
+          done: 'finished',
+          stopped: 'stopped',
+          failed: 'failed',
         };
         if (!texts[state]) return;
         this.add(reply, 'apogee', `Exposure ${texts[state]}`, {
           detail: name,
           severity:
-            state === 'Failed'
+            state === 'failed'
               ? 'error'
-              : state === 'Stopped'
+              : state === 'stopped'
                 ? 'warning'
                 : 'normal',
         });
@@ -355,6 +374,30 @@ export default class EventTracker {
     const previous = this.last.get(key);
     this.last.set(key, value);
     return previous !== undefined && previous !== value;
+  }
+
+  /** Compares the positions of the motors of the collimator with the previous ones. */
+  private trackMotors(
+    keyword: WithValues,
+    reply: Reply,
+    unit: string,
+    tolerance = 0
+  ) {
+    const position = [0, 1, 2].map((index) => getNumber(keyword, index));
+    if (!position.every((value) => value !== undefined)) return;
+
+    const previous = this.motors ?? position;
+    const move = position.map((value, i) => value - previous[i]);
+    if (move.every((value) => Math.abs(value) <= tolerance)) {
+      // Keeps the previous position, so that several small changes are not missed.
+      this.motors = previous;
+      return;
+    }
+    this.motors = position;
+    const [a, b, c] = move.map(getSigned);
+    this.add(reply, 'boss', 'Collimator moved', {
+      detail: `A ${a}, B ${b}, C ${c} ${unit}`,
+    });
   }
 
   private takeElapsed(key: string, { date }: Reply) {

@@ -30,10 +30,10 @@ describe('UTR reads', () => {
     let utr = [read(3), read(2)].reduce(utrReducer, initialUtrState);
     expect(utr.read?.readNum).toBe(3);
 
-    utr = utrReducer(utr, keyword('exposureState', 'Stopping'));
+    utr = utrReducer(utr, keyword('exposureState', 'stopping'));
     expect(utrReducer(utr, read(1)).read?.readNum).toBe(3);
 
-    utr = utrReducer(utr, keyword('exposureState', 'Exposing'));
+    utr = utrReducer(utr, keyword('exposureState', 'exposing'));
     expect(utrReducer(utr, read(1)).read?.readNum).toBe(1);
   });
 

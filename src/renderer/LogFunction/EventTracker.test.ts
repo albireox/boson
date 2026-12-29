@@ -214,6 +214,51 @@ describe('EventTracker', () => {
     ]);
   });
 
+  it('shows the exposures aborted at LCO', () => {
+    const send = createActor();
+    const status = (...names: string[]): [string, unknown[]] => [
+      'sp2_status_names',
+      [...names, 'POWERON'],
+    ];
+    const exposing = status('EXPOSING', 'READOUT_PENDING');
+    const pending = status('IDLE', 'READOUT_PENDING');
+    const started = ['Exposure started', '', 'normal'];
+
+    // It is read normally.
+    expect(
+      send('yao', [
+        status('IDLE'),
+        exposing,
+        pending,
+        status('READING'),
+        status('IDLE'),
+        status('FETCHING'),
+        status('IDLE'),
+      ])
+    ).toEqual([started]);
+    expect(
+      send('yao', [exposing, pending, pending, status('IDLE'), status('IDLE')])
+    ).toEqual([started, ['Exposure aborted', '', 'warning']]);
+    // The connection was lost during the exposure.
+    expect(send('yao', [exposing, status('IDLE')])).toEqual([started]);
+  });
+
+  it('shows the movement of the collimator at LCO', () => {
+    const send = createActor();
+    expect(
+      send('yao', [
+        ['motor_positions', [1500, 1500, 1500]],
+        ['motor_positions', [1502, 1499, 1500]],
+        ['motor_positions', [-999, -999, -999]],
+        ['motor_positions', [1503, 1500, 1500]],
+        ['motor_positions', [1603, 1400, 1500]],
+      ])
+    ).toEqual([
+      ['Collimator moved', 'A +3, B 0, C 0 µm', 'normal'],
+      ['Collimator moved', 'A +100, B -100, C 0 µm', 'normal'],
+    ]);
+  });
+
   it('shows the movement of the collimator', () => {
     const send = createActor();
     expect(
@@ -268,6 +313,27 @@ describe('EventTracker', () => {
       ['Exposure stopped', 'apR-2', 'warning'],
       ['Exposure started', 'apR-3, dark, 10 reads', 'normal'],
       ['Exposure failed', 'apR-3', 'error'],
+    ]);
+  });
+
+  it('accepts the APOGEE states in lower case, as the actor sends them', () => {
+    const send = createActor();
+    expect(
+      send('apogee', [
+        ['exposureState', ['done', 'ArcLamp', 12, 'apRaw-1']],
+        ['exposureState', ['exposing', 'ArcLamp', 12, 'apRaw-2']],
+        ['exposureState', ['done', 'ArcLamp', 12, 'apRaw-2']],
+        ['exposureState', ['exposing', 'Dark', 3, 'apRaw-3']],
+        ['exposureState', ['stopping', 'Dark', 3, 'apRaw-3']],
+        ['exposureState', ['stopped', 'Dark', 3, 'apRaw-3']],
+        ['exposureState', ['failed', 'Dark', 3, 'apRaw-4']],
+      ])
+    ).toEqual([
+      ['Exposure started', 'apRaw-2, arclamp, 12 reads', 'normal'],
+      ['Exposure finished', 'apRaw-2', 'normal'],
+      ['Exposure started', 'apRaw-3, dark, 3 reads', 'normal'],
+      ['Exposure stopped', 'apRaw-3', 'warning'],
+      ['Exposure failed', 'apRaw-4', 'error'],
     ]);
   });
 

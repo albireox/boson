@@ -26,7 +26,7 @@ export const initialUtrState: UtrState = { currentRead: -1, read: null };
 /** Takes each value of `apogee.exposureState` and `apogee.utrReadState`. */
 export function utrReducer(state: UtrState, keyword: Keyword): UtrState {
   if (keyword.name === 'apogee.exposureState') {
-    return keyword.values[0] === 'Stopping'
+    return toText(keyword.values[0]).toLowerCase() === 'stopping'
       ? state
       : { ...state, currentRead: -1 };
   }
