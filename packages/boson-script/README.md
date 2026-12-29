@@ -4,7 +4,7 @@ The interface between `boson` and the external scripts, which are written and bu
 
 The scripts, the documentation to write them, and the tools and the skills for agents are in [boson-scripts](https://github.com/sdss/boson-scripts). Here is only what depends on the code of `boson`:
 
-- [index.d.ts](index.d.ts) has the types of what a script can use. `src/renderer/ExternalScript` implements it.
+- [index.d.ts](index.d.ts) has the types of what a script can use. `src/renderer/scripts/ExternalScript` implements it.
 - [commands.txt](commands.txt) has examples of the commands that the scripts can and cannot send. The tests of `src-tauri/src/scripts/policy.rs` check it.
 
 boson-scripts has a copy of these two files. After changing them, and committing the change, run `npm run update-interface -- <path to this repository>` there.

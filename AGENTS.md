@@ -42,7 +42,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `api/` — The only interface with the back-end.
     - `keywords.ts` — The keywords used in the window.
   - `App.tsx` — The theme, and which component is shown in each window. The window label (`main`, `preferences`, `log1`, etc.) selects it.
-  - `Main/`, `Log/`, `Hal/`, `Guider/`, etc. — One directory per window.
+  - `Main/`, `Log/`, `Hal/`, `Guider/`, etc. — One directory per window, except those in `scripts/`.
   - `Main/` — The main window. `systems.ts` has the state of each system in the overview (`Overview.tsx`), only with the values that are current. It uses the functions of the window of each one, so that both agree on what is a problem. A system is only fine if everything needed to know it has been received.
   - `Log/` — The log windows. `ReplyStore.ts` has the replies, which are the same for all the tabs of the window, and `tabs.ts` the tabs and how they are saved. Only the selected tab filters the new replies.
   - `Fps/layouts/` — The positions of the robots, fiducials, and GFAs at each observatory. Do not edit them: use `scripts/create-fps-layouts.mjs`.
@@ -50,19 +50,20 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `tcc/` — The values of the keywords of the TCC, and the conversions of coordinates and times, used by the status and slew windows.
   - `Chat/` — The chat. `ChatTab.tsx` is the tab in the main window, and `Chat.tsx` its own window. Only one of them exists at the same time.
   - `Configuration/` — The configuration loaded in `jaeger`. `useConfiguration.ts` gets its file, `files.ts` knows where it is, `fibres.ts` reads it, and `status.ts` decides whether it may still be the one loaded.
-  - `ExternalScript/` — The window of an external script. `loadScript.ts` loads its code, and `ScriptRunner.ts` runs it.
   - `Boss/` — The BOSS spectrograph, which is controlled by `boss` at APO (`ApoBoss.tsx`, with the exposures in `bossIcc.ts`, whose syntax depends on the version of the actor) and by `yao` at LCO (`LcoBoss.tsx`, with the logic in `yao.ts`, and that of the collimator moves in `collimatorMove.ts`). `ExposeForm.tsx` and `expose.ts` do not depend on the observatory.
   - `Lamps/` — The calibration lamps at LCO, from `lcolamps` and `lcotcc`.
   - `GuideMonitor/` — The RMS and corrections of the guider over time. `iterations.ts` joins the keywords of each exposure, by their order, and calculates the ranges of the plots.
   - `KeywordViewer/` — The window with all the keywords. It is the only one that asks for the changes periodically, with `getKeywordChanges`, instead of using `useKeywords`. The directory cannot be `Keywords/`, since in macOS it would be the same name as `keywords.ts`.
   - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
-  - `LogFunction/`, `LoopCommands/`, `TestActors/`, `Versions/` — The windows in the _Scripts_ menu, based on scripts of STUI. `LogFunction/EventTracker.ts` finds the events in the replies, and `LoopCommands/LoopRunner.ts` sends the commands of a loop.
-  - `ApogeeDark/`, `BossCalibrations/`, `StartupStatus/` — The rest of the windows in the _Startup_ submenu of _Scripts_, which also has `TestActors/` and `Versions/`.
-  - `CommandSequence/` — The window of a script that sends a list of commands once, with `LoopRunner`, and stops if one fails. Used by `ApogeeDark/` and `BossCalibrations/`. The commands to clean up after a failure are only sent if the user asks for it.
+  - `scripts/` — The windows in the _Scripts_ menu, and what only they use. A new one goes here.
+    - `LogFunction/`, `LoopCommands/`, `TestActors/`, `Versions/` — Windows based on scripts of STUI. `LogFunction/EventTracker.ts` finds the events in the replies, and `LoopCommands/LoopRunner.ts` sends the commands of a loop.
+    - `ApogeeDark/`, `BossCalibrations/`, `StartupStatus/` — The rest of the windows in the _Startup_ submenu, which also has `TestActors/` and `Versions/`.
+    - `CommandSequence/` — The window of a script that sends a list of commands once, with `LoopRunner`, and stops if one fails. Used by `ApogeeDark/` and `BossCalibrations/`. The commands to clean up after a failure are only sent if the user asks for it.
+    - `ExternalScript/` — The window of an external script. `loadScript.ts` loads its code, and `ScriptRunner.ts` runs it.
   - `AxisError/` — The offsets measured by the guider in RA and declination. It uses the plots and the exposures of `GuideMonitor/`.
   - `TelescopeControls/` — Moves the telescope to fixed positions at APO. `positions.ts` has them, and when they are blocked. It uses the bar and the warnings of `Slew/`, but always asks for confirmation before moving.
   - `Ephemeris/` — The time and the Sun and the Moon at the observatory. `bodies.ts` has their positions, and `night.ts` what happens in a night. The tests compare them with astropy.
-  - `Weather/` — What `apo` sends at APO. `status.ts` reads it, and also decides whether the enclosure is open in the overview. The limits, and which sensors are used for the overview and the startup status, are in `StartupStatus/status.ts`: the temperature and humidity are those of the site, since the sensors of the telescope are not reliable.
+  - `Weather/` — What `apo` sends at APO. `status.ts` reads it, and also decides whether the enclosure is open in the overview. The limits, and which sensors are used for the overview and the startup status, are in `scripts/StartupStatus/status.ts`: the temperature and humidity are those of the site, since the sensors of the telescope are not reliable.
   - `Preferences/` — The preferences. `panes/` has the general ones, and `panes/windows/` those of the windows, grouped by subject.
   - `keywords.ts` — Functions to read the values of the keywords.
   - `version.ts` — Compares the versions of the actors.
@@ -156,7 +157,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 
 ### Names in the front-end
 
-- Directories: `PascalCase` for a window or a feature, with the name of its main component (`Guider/`, `FitsFrame/`), and `camelCase` for those that only group files (`components/`, `hooks/`, `Log/viewports/`).
+- Directories: `PascalCase` for a window or a feature, with the name of its main component (`Guider/`, `FitsFrame/`), and `camelCase` for those that only group files (`components/`, `scripts/`, `Log/viewports/`).
 - Files: the same name, and capitalisation, as what they export by default. `PascalCase` for components and classes (`MirrorPlot.tsx`, `ReplyStore.ts`), and `camelCase` for hooks and functions (`useStore.ts`, `isExposing.ts`). A module with several functions has a `camelCase` name for its subject (`commands.ts`, `status.ts`). The tests have the name of the module that they test (`status.test.ts`). The linter checks the case of the file names, but not the rest.
 - Each directory of a window has an `index.ts` that only exports what is used outside it.
 - Acronyms are written as words: `Hal`, `openInDs9`, `useTccKeywords`, `alertId`. This does not apply to names defined elsewhere, such as the keywords, the labels of the windows (`HAL`), or the keys of the configuration, or to the text in the interface.

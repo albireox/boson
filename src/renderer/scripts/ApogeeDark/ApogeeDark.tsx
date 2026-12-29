@@ -6,7 +6,7 @@
  */
 
 import { getExposureText } from 'renderer/Apogee/status';
-import SequenceWindow from 'renderer/CommandSequence';
+import SequenceWindow from 'renderer/scripts/CommandSequence';
 import { Field, Panel, Value } from 'renderer/components';
 import { getGang } from 'renderer/gangStatus';
 import { useIsCurrent, useKeywords, useObservatory } from 'renderer/hooks';

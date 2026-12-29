@@ -5,7 +5,7 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import type { LoopEntry } from 'renderer/LoopCommands/LoopRunner';
+import type { LoopEntry } from 'renderer/scripts/LoopCommands/LoopRunner';
 
 export interface SequenceRow {
   text: string;

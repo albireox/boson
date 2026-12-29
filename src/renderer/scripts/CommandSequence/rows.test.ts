@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vite-plus/test';
-import type { LoopEntry } from 'renderer/LoopCommands/LoopRunner';
+import type { LoopEntry } from 'renderer/scripts/LoopCommands/LoopRunner';
 import { getRows } from './rows';
 
 const entry = (text: string, values: Partial<LoopEntry> = {}): LoopEntry => ({

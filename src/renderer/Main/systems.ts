@@ -38,7 +38,7 @@ import {
   getWindNames,
   readValue,
   WEATHER_SEVERITY,
-} from 'renderer/StartupStatus/status';
+} from 'renderer/scripts/StartupStatus/status';
 import { getAxes, isOnlyStopButton } from 'renderer/tcc';
 import { isEnclosureOpen } from 'renderer/Weather/status';
 

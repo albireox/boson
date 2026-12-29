@@ -16,7 +16,7 @@ import {
 } from '@mui/material';
 import React from 'react';
 import { getExposeProblem } from 'renderer/Boss/bossIcc';
-import SequenceWindow from 'renderer/CommandSequence';
+import SequenceWindow from 'renderer/scripts/CommandSequence';
 import { ObservatoryWindow, Panel } from 'renderer/components';
 import { useIsCurrent, useKeywords } from 'renderer/hooks';
 import { getString } from 'renderer/keywords';

@@ -19,10 +19,10 @@ const WINDOWS: Record<string, React.ComponentType> = {
   HAL: React.lazy(() => import('./Hal')),
   alerts: React.lazy(() => import('./Alerts')),
   apogee: React.lazy(() => import('./Apogee')),
-  apogee_dark: React.lazy(() => import('./ApogeeDark')),
+  apogee_dark: React.lazy(() => import('./scripts/ApogeeDark')),
   axis_error: React.lazy(() => import('./AxisError')),
   boss: React.lazy(() => import('./Boss')),
-  boss_calibrations: React.lazy(() => import('./BossCalibrations')),
+  boss_calibrations: React.lazy(() => import('./scripts/BossCalibrations')),
   bossmonitor: React.lazy(() => import('./BossMonitor')),
   chat: Chat,
   collimate: React.lazy(() => import('./Collimate')),
@@ -30,13 +30,13 @@ const WINDOWS: Record<string, React.ComponentType> = {
   ephemeris: React.lazy(() => import('./Ephemeris')),
   fiducials: React.lazy(() => import('./Fiducials')),
   focus_plot: React.lazy(() => import('./FocusPlot')),
-  function_log: React.lazy(() => import('./LogFunction')),
+  function_log: React.lazy(() => import('./scripts/LogFunction')),
   guide_monitor: React.lazy(() => import('./GuideMonitor')),
   guider: React.lazy(() => import('./Guider')),
   interlocks: React.lazy(() => import('./Interlocks')),
   keywords: React.lazy(() => import('./KeywordViewer')),
   lamps: React.lazy(() => import('./Lamps')),
-  loop_commands: React.lazy(() => import('./LoopCommands')),
+  loop_commands: React.lazy(() => import('./scripts/LoopCommands')),
   main: Main,
   mcp: React.lazy(() => import('./Mcp')),
   mirrorstatus: React.lazy(() => import('./MirrorStatus')),
@@ -44,15 +44,15 @@ const WINDOWS: Record<string, React.ComponentType> = {
   signals: React.lazy(() => import('./Signals')),
   slew: React.lazy(() => import('./Slew')),
   snapshots: React.lazy(() => import('./Snapshots')),
-  startup_status: React.lazy(() => import('./StartupStatus')),
+  startup_status: React.lazy(() => import('./scripts/StartupStatus')),
   status: React.lazy(() => import('./Status')),
   telescope_controls: React.lazy(() => import('./TelescopeControls')),
-  test_actors: React.lazy(() => import('./TestActors')),
-  versions: React.lazy(() => import('./Versions')),
+  test_actors: React.lazy(() => import('./scripts/TestActors')),
+  versions: React.lazy(() => import('./scripts/Versions')),
   weather: React.lazy(() => import('./Weather')),
 };
 
-const ExternalScript = React.lazy(() => import('./ExternalScript'));
+const ExternalScript = React.lazy(() => import('./scripts/ExternalScript'));
 
 /** The contents of the window, which depend on its label. */
 function View() {

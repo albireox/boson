@@ -8,8 +8,8 @@
 import React from 'react';
 import { sendCommand } from 'renderer/api';
 import { useConnectionStatus } from 'renderer/hooks';
-import LoopRunner from 'renderer/LoopCommands/LoopRunner';
-import parseLoop from 'renderer/LoopCommands/parseLoop';
+import LoopRunner from 'renderer/scripts/LoopCommands/LoopRunner';
+import parseLoop from 'renderer/scripts/LoopCommands/parseLoop';
 
 interface RunOptions {
   /** Identifies what the user selected, to know if the results are still for it. */

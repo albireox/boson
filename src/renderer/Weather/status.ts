@@ -11,7 +11,10 @@
 import type { Keyword } from 'renderer/api';
 import type { Severity } from 'renderer/components';
 import { getNumber, getString } from 'renderer/keywords';
-import { readValue, WEATHER_SEVERITY } from 'renderer/StartupStatus/status';
+import {
+  readValue,
+  WEATHER_SEVERITY,
+} from 'renderer/scripts/StartupStatus/status';
 
 export const WEATHER_KEYWORDS = [
   'apo.airTempPT',

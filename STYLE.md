@@ -97,7 +97,7 @@ From top to bottom:
 - To place panels in columns use a CSS grid with `minmax(0, 1fr)`, so that a long value does not change their width.
 - If the panels are in columns, align them: those in the same row start and end at the same height, and the columns end together. Use the rows of the grid, which make the panels equally tall, instead of a stack for each column. If a panel is next to several shorter ones, make it as tall as all of them, with `fill`, and spread its contents. See [Mcp](src/renderer/Mcp/Mcp.tsx). It does not apply if a panel can be opened or closed, or its contents change their height often, since the others would have empty space.
 - The windows only for one observatory go in `ObservatoryWindow`.
-- [Versions](src/renderer/Versions/Versions.tsx) is a simple example with a table, [Mcp](src/renderer/Mcp/Mcp.tsx) one with several panels, and [Fiducials](src/renderer/Fiducials/Fiducials.tsx) one that uses all the space.
+- [Versions](src/renderer/scripts/Versions/Versions.tsx) is a simple example with a table, [Mcp](src/renderer/Mcp/Mcp.tsx) one with several panels, and [Fiducials](src/renderer/Fiducials/Fiducials.tsx) one that uses all the space.
 
 See AGENTS.md for how to choose the size of a window and the area to move it.
 
