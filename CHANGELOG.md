@@ -4,6 +4,7 @@
 
 ### 🚀 New
 
+- [#78](https://github.com/albireox/boson/pull/78): The _GFA focus sweep_ window can go through the positions in mixed order, so that a change in the seeing does not look like a change in focus. By default they still go from the lowest to the highest.
 - Themes with other colours, in the new _Appearance_ preferences, which also have the light, dark, or system mode. Each mode has its own theme, and by default they look as before. _Night Vision_ is dim and red, to keep the eyes adapted to the dark.
 - A button at the top of the _FPS_ window to stop the robots, no matter who moved them. It does not ask for confirmation.
 - The _Loop commands_ window can load the commands from a text file, and save them, as _Run Commands_ in STUI.
