@@ -82,8 +82,15 @@ impl EventDetector {
     }
 
     /// See `alertsActor/alerts_main.py` in `twistedAlertsActor`. When an alert changes it
-    /// also sends the others again.
+    /// also sends the others again, and when it is over only the list without it.
     fn detect_alert(&mut self, reply: &Reply) -> Option<SoundEvent> {
+        if let Some(active) = reply.keywords.get("activeAlerts") {
+            let active: Vec<_> = (0..active.len())
+                .map(|index| text(active, index).trim().to_string())
+                .collect();
+            self.alerts.retain(|id, _| active.contains(id));
+        }
+
         let values = reply.keywords.get("alert")?;
         let id = text(values, 0);
         let severity = text(values, 1);
@@ -305,6 +312,26 @@ mod tests {
             sounds(&[alert("c.d", "critical", "enabled", "noack")]),
             1
         );
+    }
+
+    #[test]
+    fn alerts_that_are_over_and_come_back() {
+        let alert = |id: &str| json!({ "alert": [id, "critical", "at 10:00 found 1", "enabled", "noack", "-1"] });
+        let active = |ids: &[&str]| json!({ "activeAlerts": ids });
+        let mut detector = EventDetector::default();
+        let mut sounds = |replies: &[Value]| detect(&mut detector, "alerts", replies).len();
+
+        assert_eq!(sounds(&[alert("a.B"), alert("c.d")]), 2);
+        // Those that are still active are sent again.
+        let list = active(&["a.B", " c.d"]);
+        assert_eq!(sounds(&[list, alert("a.B"), alert("c.d")]), 0);
+        // The actor does not send that an alert is over, only the list without it.
+        assert_eq!(
+            sounds(&[active(&["c.d"]), alert("c.d"), alert("a.B")]),
+            1
+        );
+        // There are no active alerts.
+        assert_eq!(sounds(&[active(&[]), alert("c.d")]), 1);
     }
 
     #[test]

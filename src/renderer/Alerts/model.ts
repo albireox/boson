@@ -37,6 +37,14 @@ export interface Alert {
 
 export type Alerts = Readonly<Record<string, Alert>>;
 
+export interface AlertsState {
+  alerts: Alerts;
+  /** When the actor sent the last list of active alerts, or `null` if it is not known. */
+  listedAt: number | null;
+}
+
+export const NO_ALERTS: AlertsState = { alerts: {}, listedAt: null };
+
 /** A disabled alert, or an instrument that is down. */
 export type Rule =
   | { kind: 'instrument'; id: string; instrument: string }
@@ -121,24 +129,44 @@ function isSame(a: Alert, b: Alert) {
   );
 }
 
-/** Updates the alerts with a value of `alerts.activeAlerts` or `alerts.alert`. */
-export function updateAlerts(alerts: Alerts, keyword: Keyword): Alerts {
+/**
+ * Updates the alerts with a value of `alerts.activeAlerts` or `alerts.alert`.
+ *
+ * When an alert is over the actor only sends the list without it (see `clear` in
+ * `alerts_main.py`), so the last value of `alerts.alert` can be of one that is over. It is
+ * received again when connecting or opening a window, and cannot add an alert to the list.
+ */
+export function updateAlerts(
+  state: AlertsState,
+  keyword: Keyword
+): AlertsState {
+  const { alerts, listedAt } = state;
   if (keyword.name === 'alerts.activeAlerts') {
-    return Object.fromEntries(
-      getNames(keyword).map((id) => [id, alerts[id] ?? createUnknownAlert(id)])
-    );
+    return {
+      alerts: Object.fromEntries(
+        getNames(keyword).map((id) => [
+          id,
+          alerts[id] ?? createUnknownAlert(id),
+        ])
+      ),
+      listedAt: keyword.date,
+    };
   }
 
   const alert = parseAlert(keyword);
-  if (!alert) return alerts;
+  if (!alert) return state;
 
   const previous = alerts[alert.alertId];
-  if (previous && isSame(previous, alert)) return alerts;
+  // A new alert is sent before the list that includes it. It is not known when a copy was.
+  const isNew =
+    !keyword.isCopy && (listedAt === null || keyword.date >= listedAt);
+  if (!previous && !isNew) return state;
+  if (previous && isSame(previous, alert)) return state;
 
   const next = { ...alerts, [alert.alertId]: alert };
   // The alert is over.
   if (alert.severity === 'ok') delete next[alert.alertId];
-  return next;
+  return { alerts: next, listedAt };
 }
 
 function getSeverityOrder(severity: string) {

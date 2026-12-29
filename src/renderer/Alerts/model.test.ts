@@ -10,11 +10,11 @@ import type { Keyword } from 'renderer/api';
 import {
   getAckCommand,
   getAddRuleCommand,
-  type Alerts,
   getClearRuleCommand,
   getDownInstrumentCommand,
   getEnableCommand,
   getInstrumentNames,
+  NO_ALERTS,
   parseRules,
   parseValue,
   sortAlerts,
@@ -29,16 +29,22 @@ const active = (...ids: unknown[]) => keyword('alerts.activeAlerts', ids);
 const alert = (values: unknown[], date = 1) =>
   keyword('alerts.alert', values, date);
 
+/** The alerts after receiving some keywords. */
+const getAlerts = (...keywords: Keyword[]) =>
+  keywords.reduce(updateAlerts, NO_ALERTS).alerts;
+
 describe('updateAlerts', () => {
   const values = ['a.b', 'Warn', 'at 1 UT', 'enabled', 'noack', -1];
 
   it('keeps the active alerts', () => {
-    let alerts: Alerts = updateAlerts({}, active('a.b', 'c.d'));
-    expect(alerts['a.b'].severity).toBe('?');
-    alerts = updateAlerts(alerts, alert(values, 5));
-    alerts = updateAlerts(alerts, active('a.b'));
-    expect(Object.keys(alerts)).toEqual(['a.b']);
-    expect(alerts['a.b']).toMatchObject({
+    expect(getAlerts(active('a.b', 'c.d'))['a.b'].severity).toBe('?');
+    const state = [
+      active('a.b', 'c.d'),
+      alert(values, 5),
+      active('a.b'),
+    ].reduce(updateAlerts, NO_ALERTS);
+    expect(Object.keys(state.alerts)).toEqual(['a.b']);
+    expect(state.alerts['a.b']).toMatchObject({
       severity: 'warn',
       isEnabled: true,
       isAcknowledged: false,
@@ -46,7 +52,31 @@ describe('updateAlerts', () => {
       timestamp: 5,
     });
     // The time does not change if nothing else does.
-    expect(updateAlerts(alerts, alert(values, 9))).toBe(alerts);
+    expect(updateAlerts(state, alert(values, 9))).toBe(state);
+  });
+
+  it('adds new alerts before they are in the list', () => {
+    const alerts = getAlerts(
+      keyword('alerts.activeAlerts', [], 5),
+      alert(values, 6)
+    );
+    expect(Object.keys(alerts)).toEqual(['a.b']);
+  });
+
+  it('does not add again an alert that is over', () => {
+    // The last values, when a window opens. The list is always the first one.
+    const list = keyword('alerts.activeAlerts', [], 9);
+    expect(getAlerts(list, alert(values, 5))).toEqual({});
+
+    // The copies sent by the hub when boson connects.
+    const copy = { ...alert(values, 9), isCopy: true };
+    expect(getAlerts({ ...list, isCopy: true }, copy)).toEqual({});
+    expect(getAlerts(copy)).toEqual({});
+
+    // They still have the details of an alert that is in the list.
+    const listed = keyword('alerts.activeAlerts', ['a.b'], 9);
+    expect(getAlerts(listed, copy)['a.b'].severity).toBe('warn');
+    expect(getAlerts(listed, alert(values, 5))['a.b'].severity).toBe('warn');
   });
 
   it('gets when it was triggered', () => {
@@ -70,34 +100,38 @@ describe('updateAlerts', () => {
       'noack',
       -1,
     ];
-    let alerts = updateAlerts({}, alert(triggered('06:20:01'), 5));
-    expect(alerts['a.b']).toMatchObject({ value: '1', timestamp: time });
-    alerts = updateAlerts(alerts, alert(triggered('06:20:03'), 9));
-    expect(alerts['a.b'].timestamp).toBe(time + 2000);
+    const first = alert(triggered('06:20:01'), 5);
+    expect(getAlerts(first)['a.b']).toMatchObject({
+      value: '1',
+      timestamp: time,
+    });
+    const second = alert(triggered('06:20:03'), 9);
+    expect(getAlerts(first, second)['a.b'].timestamp).toBe(time + 2000);
 
     const copy = { ...alert(values, 5), isCopy: true };
-    expect(updateAlerts({}, copy)['a.b'].timestamp).toBe(0);
+    expect(getAlerts(active('a.b'), copy)['a.b'].timestamp).toBe(0);
   });
 
   it('removes the alerts that are over', () => {
-    const alerts = updateAlerts({}, alert(values));
     const over = ['a.b', 'ok', 'x', 'enabled', 'noack', -1];
-    expect(updateAlerts(alerts, alert(over))).toEqual({});
+    expect(getAlerts(alert(values), alert(over))).toEqual({});
   });
 
   it('ignores incomplete values and empty lists', () => {
-    expect(updateAlerts({}, alert(values.slice(0, 5)))).toEqual({});
-    expect(updateAlerts({}, active())).toEqual({});
-    expect(updateAlerts({}, active(null))).toEqual({});
-    expect(updateAlerts({}, active('None'))).toEqual({});
+    expect(getAlerts(alert(values.slice(0, 5)))).toEqual({});
+    expect(getAlerts(active())).toEqual({});
+    expect(getAlerts(active(null))).toEqual({});
+    expect(getAlerts(active('None'))).toEqual({});
   });
 
   it('sorts by severity, time, and name', () => {
-    let alerts = updateAlerts({}, active('z.z', 'b.b', 'a.a', 'c.c'));
     const rest = ['x', 'enabled', 'noack', -1];
-    alerts = updateAlerts(alerts, alert(['b.b', 'critical', ...rest], 3));
-    alerts = updateAlerts(alerts, alert(['c.c', 'critical', ...rest], 2));
-    alerts = updateAlerts(alerts, alert(['a.a', 'info', ...rest], 1));
+    const alerts = getAlerts(
+      active('z.z', 'b.b', 'a.a', 'c.c'),
+      alert(['b.b', 'critical', ...rest], 3),
+      alert(['c.c', 'critical', ...rest], 2),
+      alert(['a.a', 'info', ...rest], 1)
+    );
     expect(sortAlerts(alerts).map((a) => a.alertId)).toEqual([
       'c.c',
       'b.b',
@@ -108,8 +142,7 @@ describe('updateAlerts', () => {
 });
 
 describe('commands', () => {
-  const base = updateAlerts(
-    {},
+  const base = getAlerts(
     alert(['a.b', 'serious', 'x', 'enabled', 'noack', -1])
   )['a.b'];
 

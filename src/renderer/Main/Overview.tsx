@@ -18,7 +18,7 @@ import {
 import { RefreshCw } from 'lucide-react';
 import React from 'react';
 import { openWindow, sendCommand } from 'renderer/api';
-import { updateAlerts } from 'renderer/Alerts/model';
+import useAlerts from 'renderer/Alerts/useAlerts';
 import {
   CommandIconButton,
   getValueColor,
@@ -33,7 +33,6 @@ import {
   useIsCurrent,
   useKeyword,
   useKeywordHistory,
-  useKeywordListener,
   useKeywords,
   useNow,
   useObservatory,
@@ -101,8 +100,7 @@ function useSystems(): System[] {
     [plc, isCurrent]
   );
 
-  const [alerts, dispatch] = React.useReducer(updateAlerts, {});
-  useKeywordListener(['alerts.activeAlerts', 'alerts.alert'], dispatch);
+  const alerts = useAlerts();
   const areAlertsCurrent = isCurrent(useKeyword('alerts.activeAlerts'));
 
   return [

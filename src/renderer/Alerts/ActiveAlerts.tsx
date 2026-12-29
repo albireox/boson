@@ -20,21 +20,16 @@ import {
 import { EllipsisVertical } from 'lucide-react';
 import React from 'react';
 import { HeaderIconButton, Panel, StatusBadge } from 'renderer/components';
-import {
-  useFeedback,
-  useIsCurrent,
-  useKeyword,
-  useKeywordListener,
-} from 'renderer/hooks';
+import { useFeedback, useIsCurrent, useKeyword } from 'renderer/hooks';
 import {
   getAckCommand,
   type Alert,
   getEnableCommand,
   sortAlerts,
-  updateAlerts,
 } from './model';
 import RowMenu, { useRowMenu } from './RowMenu';
 import { getSeverityColor, getSeverityLabel } from './severity';
+import useAlerts from './useAlerts';
 
 /** The UTC time, or the date if it is not today. */
 function formatTime(timestamp: number) {
@@ -54,12 +49,9 @@ function getState(alert: Alert) {
 
 export default function ActiveAlerts() {
   const { confirm, send } = useFeedback();
-  const [alerts, dispatch] = React.useReducer(updateAlerts, {});
+  const alerts = useAlerts();
   const [showDisabled, setShowDisabled] = React.useState(true);
   const { menu, open, close } = useRowMenu<Alert>();
-
-  // Several alerts arrive together, and all of them matter.
-  useKeywordListener(['alerts.activeAlerts', 'alerts.alert'], dispatch);
 
   const current = useIsCurrent()(useKeyword('alerts.activeAlerts'));
   const sorted = sortAlerts(alerts);
