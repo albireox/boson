@@ -12,7 +12,7 @@ const SETTINGS = {
     type: 'boolean',
     label: 'Highlight events',
     description:
-      'The exposures, the Hartmanns, and the moves of the collimator. The warnings and errors always are.',
+      'The exposures, the FVC loops, the Hartmanns, and the moves of the collimator. The warnings and errors always are.',
     default: true,
   },
   highlightBackground: {

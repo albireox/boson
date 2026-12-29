@@ -13,6 +13,7 @@
 
 ### ✨ Improved
 
+- The _Log function_ window shows the results of the FVC loops, the collisions and deadlocks of the robots, the overheads between designs, how long each stage of the macros took, all the results of the Hartmanns, and those that fail.
 - The external scripts are only shown in the menu at the observatories for which they are, and not if `boson` has one with the same name.
 - The _Alerts_ window has a fixed width, and its height is always that of the tables.
 - The shutters in the _APOGEE_ window (cold, cal box, and FPI) have their state separated from the buttons to open and close them.

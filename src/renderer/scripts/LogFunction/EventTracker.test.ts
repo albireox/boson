@@ -16,7 +16,8 @@ function createActor() {
   return (
     sender: string,
     keywords: [string, unknown[]][],
-    code: ReplyCode = 'i'
+    code: ReplyCode = 'i',
+    commandId = 'a'
   ) => {
     const replies = keywords.map(([name, values]): Reply => {
       id += 1;
@@ -25,7 +26,7 @@ function createActor() {
         date: id * 10_000,
         sender,
         commander: null,
-        commandId: null,
+        commandId,
         code,
         internal: false,
         mine: false,
@@ -100,6 +101,84 @@ describe('EventTracker', () => {
     ]);
   });
 
+  it('shows the collisions, also if the state was not known', () => {
+    const send = createActor();
+    const reply: Reply = {
+      id: 1,
+      date: 1,
+      sender: 'jaeger',
+      commander: null,
+      commandId: null,
+      code: 'e',
+      internal: false,
+      mine: false,
+      keywords: { locked: [true], locked_by: [123], locked_axes: ['beta'] },
+      text: '',
+    };
+    expect(new EventTracker().read([reply])).toMatchObject([
+      {
+        text: 'FPS locked',
+        detail: 'collision in positioner 123 (beta)',
+        severity: 'error',
+      },
+    ]);
+    // The status.
+    expect(send('jaeger', [['locked', [true]]])).toEqual([]);
+    expect(send('jaeger', [['locked', [true]]])).toEqual([]);
+  });
+
+  it('shows the deadlocks', () => {
+    const send = createActor();
+    const message =
+      'Failed generating a valid trajectory. 3 deadlocks were found.';
+    expect(
+      send('jaeger', [
+        ['error', ['The FPS is locked.']],
+        ['error', [message]],
+      ])
+    ).toEqual([['Deadlocks', message, 'error']]);
+  });
+
+  it('shows the results of the FVC', () => {
+    const send = createActor();
+    const iterate = (n: number, rms: number): [string, unknown[]][] => [
+      ['fvc_filename', [`/data/fcam/61403/fimg-fvc1s-000${n}.fits`]],
+      ['fvc_rms', [rms]],
+      ...(n > 1 ? ([['fvc_deltarms', [5.67]]] as [string, unknown[]][]) : []),
+      ['fvc_perc_90', [8.8]],
+      ['fvc_percent_reached', [65.3]],
+    ];
+    const end: [string, unknown[]][] = [['text', ['']]];
+
+    expect(
+      send('jaeger', [...iterate(1, 31.65), ...iterate(2, 25.98)])
+    ).toEqual([]);
+    // The commands that it sends.
+    expect(send('jaeger', end, ':', 'b')).toEqual([]);
+    expect(send('jaeger', end, ':')).toEqual([
+      [
+        'FVC loop done',
+        'RMS 25.98 μm, delta 5.67 μm, 90th percentile 8.8 μm, 65.3% reached, 2 iterations, fimg-fvc1s-0002.fits',
+        'info',
+      ],
+    ]);
+    expect(send('jaeger', end, ':')).toEqual([]);
+
+    // Without the values of the previous one.
+    send('jaeger', iterate(1, 40));
+    expect(send('jaeger', end, 'f')).toEqual([
+      [
+        'FVC loop failed',
+        'RMS 40 μm, 90th percentile 8.8 μm, 65.3% reached, 1 iteration, fimg-fvc1s-0001.fits',
+        'error',
+      ],
+    ]);
+
+    // Only an image.
+    send('jaeger', [['fvc_filename', ['/data/a.fits']]]);
+    expect(send('jaeger', end, ':')).toEqual([]);
+  });
+
   it('shows the macros and why they end', () => {
     const send = createActor();
     expect(
@@ -138,6 +217,97 @@ describe('EventTracker', () => {
         ['running_macros', []],
       ])
     ).toEqual([['expose finished', '', 'normal']]);
+  });
+
+  it('shows how long the stages took', () => {
+    const send = createActor();
+    const duration = (...values: unknown[]): [string, unknown[]] => [
+      'stage_duration',
+      ['goto_field', ...values],
+    ];
+    expect(
+      send('hal', [
+        ['running_macros', []],
+        // Of a previous one.
+        duration('guide', 20),
+        ['running_macros', ['goto_field']],
+        duration('prepare', 0.02),
+        duration('slew', 63.4),
+        duration('lamps', 40),
+        duration('slew:lamps', 63.5),
+        duration('""', 105),
+        ['running_macros', []],
+        ['running_macros', ['goto_field']],
+        ['running_macros', []],
+      ])
+    ).toEqual([
+      ['goto_field started', '', 'normal'],
+      [
+        'goto_field finished',
+        'after 1 min 0 s; slew 1 min 3 s, lamps 40 s',
+        'normal',
+      ],
+      ['goto_field started', '', 'normal'],
+      ['goto_field finished', 'after 10 s', 'normal'],
+    ]);
+  });
+
+  it('shows the overheads between designs', () => {
+    const send = createActor();
+    const load = (...ids: number[]) =>
+      send('jaeger', [['configuration_loaded', ids]]);
+    const getOverheads = () =>
+      send('hal', [
+        ['running_macros', ['expose']],
+        ['running_macros', []],
+        // Not a science exposure.
+        ['running_macros', ['goto_field']],
+        ['running_macros', []],
+      ]).filter(([text]) => String(text).toLowerCase().includes('overhead'));
+
+    send('hal', [['running_macros', []]]);
+    // The first ones.
+    load(1, 10, 100);
+    expect(getOverheads()).toEqual([]);
+    // The same design, also if the configuration is other.
+    expect(getOverheads()).toEqual([]);
+    load(2, 10, 100);
+    expect(getOverheads()).toEqual([]);
+
+    // Each reply is ten seconds after the previous one.
+    load(3, 11, 100);
+    expect(getOverheads()).toEqual([['Same-field overhead', '40 s', 'normal']]);
+    load(4, 12, 101);
+    expect(getOverheads()).toEqual([['New-field overhead', '40 s', 'normal']]);
+    // Without a design or a field.
+    load(5, -999, -999);
+    expect(getOverheads()).toEqual([['Overhead', '40 s', 'normal']]);
+    load(6, -999, -999);
+    expect(getOverheads()).toEqual([['Overhead', '40 s', 'normal']]);
+  });
+
+  it('does not know the first field if it was loaded before', () => {
+    const send = createActor();
+    send('hal', [
+      ['running_macros', ['expose']],
+      ['running_macros', []],
+    ]);
+    send('jaeger', [['configuration_loaded', [1, 10, 100]]]);
+    expect(send('hal', [['running_macros', ['expose']]])).toEqual([
+      ['Overhead', '20 s', 'normal'],
+      ['expose started', '', 'normal'],
+    ]);
+  });
+
+  it('uses the total time of HAL if the start is not known', () => {
+    const send = createActor();
+    expect(
+      send('hal', [
+        ['running_macros', ['expose']],
+        ['stage_duration', ['expose', '', 912.3]],
+        ['running_macros', []],
+      ])
+    ).toEqual([['expose finished', 'after 15 min 12 s', 'normal']]);
   });
 
   it('shows the scripts', () => {
@@ -291,11 +461,67 @@ describe('EventTracker', () => {
     ).toEqual([
       [
         'Hartmann sp1',
-        'average move 115 steps, r1 piston 120 steps, b1 ring 3.2°, residuals r 5 steps, b 1.2°, Bad angle',
+        'r1 piston 120 steps; b1 ring 3.2°; residuals r 5 steps, b 1.2°, Bad angle; average move 115 steps',
         'warning',
       ],
       ['Hartmann sp1', 'average move 3 steps', 'info'],
     ]);
+  });
+
+  it('shows all the results of the Hartmanns', () => {
+    const send = createActor();
+    send('boss', [['sp1Temp', [12.3, 11]]]);
+    const getResults = (n: number): [string, unknown[]][] => [
+      ['status', ['idle']],
+      ['status', ['exposing']],
+      ['status', ['processing']],
+      [`r${n}MeanOffset`, [-0, 'In Focus']],
+      [`r${n}PistonMove`, [0]],
+      [`b${n}MeanOffset`, [0.15, 'In Focus']],
+      [`b${n}RingMove`, [-4.8]],
+      [`sp${n}Residuals`, [-49, -2.4, 'OK']],
+      [`sp${n}AverageMove`, [49]],
+      ['status', ['idle']],
+    ];
+    const getDetail = (n: number) =>
+      [
+        `r${n} offset 0 px, in focus, piston 0 steps`,
+        `b${n} offset 0.15 px, in focus, ring -4.8°`,
+        'residuals r -49 steps, b -2.4°, OK',
+        'average move 49 steps',
+      ].join('; ');
+    expect(send('hartmann', getResults(1))).toEqual([
+      ['Hartmann sp1', `${getDetail(1)}; temperature 12.3 °C`, 'info'],
+    ]);
+    // At LCO.
+    expect(send('hartmann', getResults(2))).toEqual([
+      ['Hartmann sp2', getDetail(2), 'info'],
+    ]);
+  });
+
+  it('shows the Hartmanns that fail', () => {
+    const send = createActor();
+    const failed = ['Hartmann failed', '', 'error'];
+    // Other command.
+    expect(send('hartmann', [['text', ['']]], 'f')).toEqual([]);
+
+    send('hartmann', [
+      ['status', ['exposing']],
+      ['r1PistonMove', [120]],
+    ]);
+    // Other commands, also those that ask for the status.
+    send('hartmann', [['status', ['idle']]], 'i', 'b');
+    expect(send('hartmann', [['text', ['']]], 'f', 'b')).toEqual([]);
+    expect(send('hartmann', [['text', ['']]], 'f')).toEqual([failed]);
+    expect(send('hartmann', [['text', ['']]], 'f')).toEqual([]);
+
+    send('hartmann', [['status', ['exposing']]]);
+    expect(send('hartmann', [['sp1AverageMove', [3]]])).toEqual([
+      // Without the values of the one that failed.
+      ['Hartmann sp1', 'average move 3 steps', 'info'],
+    ]);
+    expect(send('hartmann', [['text', ['']]], ':')).toEqual([]);
+    expect(send('hartmann', [['text', ['']]], 'f')).toEqual([]);
   });
 
   it('shows the APOGEE exposures', () => {

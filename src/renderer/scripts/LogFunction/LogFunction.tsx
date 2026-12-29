@@ -78,7 +78,14 @@ const Row = React.memo(function Row(props: RowProps) {
         {CATEGORIES[category]}
       </TableCell>
       <TableCell sx={{ whiteSpace: 'nowrap', color }}>{text}</TableCell>
-      <TableCell sx={{ width: '100%', overflowWrap: 'anywhere', color }}>
+      <TableCell
+        sx={{
+          width: '100%',
+          overflowWrap: 'anywhere',
+
+          color,
+        }}
+      >
         {detail}
       </TableCell>
     </TableRow>

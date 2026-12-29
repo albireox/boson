@@ -22,7 +22,7 @@ import {
 } from 'renderer/keywords';
 
 export const CATEGORIES = {
-  field: 'Field',
+  fps: 'FPS',
   hal: 'HAL',
   guider: 'Guider',
   boss: 'BOSS',
@@ -53,6 +53,27 @@ interface Extra {
   highlight?: Highlight;
 }
 
+/** What has been observed. */
+interface Target {
+  /** The configuration if it does not have a design. */
+  design: string;
+  /** Empty if it does not have one. */
+  field: string;
+}
+
+/** The results of the last iteration of a loop of the FVC. */
+interface FvcLoop {
+  commandId: string | null;
+  iterations: number;
+  image: string;
+  /** In microns, as the rest. */
+  rms?: number;
+  delta?: number;
+  percentile?: number;
+  /** The percentage of robots that are close enough to their targets. */
+  reached?: number;
+}
+
 type Handler = (keyword: WithValues, reply: Reply) => void;
 
 /** The states of `boss.exposureState` between the start and the end of an exposure. */
@@ -69,6 +90,9 @@ const YAO_MOTOR_TOLERANCE = 2;
 
 /** What `yao` sends if it cannot read the positions of the motors. */
 const YAO_NOT_AVAILABLE = -999;
+
+/** The macro of HAL that takes the science exposures, also in the auto-pilot. */
+const SCIENCE_MACRO = 'expose';
 
 const HARTMANN_CAMERAS = [
   { spectrograph: 'sp1', number: 1 },
@@ -92,6 +116,30 @@ function joinTexts(texts: (string | false | undefined)[]) {
   return texts.filter(Boolean).join(', ');
 }
 
+function joinGroups(groups: (string | false | undefined)[]) {
+  return groups.filter(Boolean).join('; ');
+}
+
+/** How the command of a reply ended, or `null` if it has not. */
+function getOutcome({ code }: Reply) {
+  if (code === ':') return 'done';
+  return code === 'f' || code === '!' ? 'failed' : null;
+}
+
+/** How long each stage took, except the immediate ones. */
+function formatDurations(durations: ReadonlyMap<string, number> = new Map()) {
+  return joinTexts(
+    [...durations].map(
+      ([stage, duration]) =>
+        // Those that run at the same time are also sent together, as `<stage>:<stage>`.
+        stage !== '' &&
+        !stage.includes(':') &&
+        duration >= 1000 &&
+        `${stage} ${formatElapsed(duration)}`
+    )
+  );
+}
+
 /**
  * Finds the events in the replies. The actors repeat the values of their keywords, so it
  * remembers the last ones. The first value of each one is not an event, since it is not
@@ -113,6 +161,17 @@ export default class EventTracker {
 
   private readonly stageStatus = new Map<string, [string, string][]>();
 
+  /** How long each stage of the macros took, in milliseconds. That of `''` is the total. */
+  private readonly durations = new Map<string, Map<string, number>>();
+
+  /** What is loaded, and what was in the last science exposures. */
+  private target: Target | null = null;
+
+  private lastTarget: Target | null = null;
+
+  /** When the last science exposures ended. */
+  private scienceEnd: number | null = null;
+
   private motors: number[] | null = null;
 
   private wasYaoExposing = false;
@@ -126,6 +185,14 @@ export default class EventTracker {
 
   /** The results that `hartmann` sends before the final one. */
   private hartmann = new Map<string, WithValues & { failed: boolean }>();
+
+  private fvc: FvcLoop | null = null;
+
+  /** The ID of the command that is taking or processing Hartmanns. */
+  private hartmannCommand: string | null = null;
+
+  /** The median temperature of the spectrograph at APO. */
+  private bossTemperature: number | undefined;
 
   // The keys are `<sender>.<keyword>`. The copies of old values sent by something else,
   // which are not events, have a different sender.
@@ -154,7 +221,12 @@ export default class EventTracker {
       this.last.set('configuration', `${id}`);
       const design = formatLoadedId(keyword, 'design');
       const field = formatLoadedId(keyword, 'field');
-      this.add(reply, 'field', `Configuration ${id}`, {
+      const isKnown = (value: string) => /^\d+$/.test(value);
+      this.target = {
+        design: isKnown(design) ? design : `configuration ${id}`,
+        field: isKnown(field) ? field : '',
+      };
+      this.add(reply, 'fps', `Configuration ${id}`, {
         detail: joinTexts([
           design !== '?' && `design ${design}`,
           field !== '?' && `field ${field}`,
@@ -165,16 +237,59 @@ export default class EventTracker {
     'jaeger.folded': (keyword, reply) => {
       const isFolded = getBoolean(keyword);
       if (isFolded !== undefined && this.hasChanged('folded', `${isFolded}`)) {
-        this.add(reply, 'field', isFolded ? 'FPS folded' : 'FPS unfolded');
+        this.add(reply, 'fps', isFolded ? 'FPS folded' : 'FPS unfolded');
       }
     },
     'jaeger.locked': (keyword, reply) => {
       const isLocked = getBoolean(keyword);
-      if (isLocked !== undefined && this.hasChanged('locked', `${isLocked}`)) {
-        this.add(reply, 'field', isLocked ? 'FPS locked' : 'FPS unlocked', {
-          severity: isLocked ? 'error' : 'normal',
+      if (isLocked === undefined) return;
+      const hasChanged = this.hasChanged('locked', `${isLocked}`);
+      // Only sent when it is locked, and not with the status. See `lock` in `fps.py`.
+      const axes = reply.keywords.locked_axes;
+      if (!hasChanged && !axes) return;
+
+      const robots = getStrings({ values: reply.keywords.locked_by ?? [] });
+      const axis = getString({ values: axes ?? [] });
+      this.add(reply, 'fps', isLocked ? 'FPS locked' : 'FPS unlocked', {
+        detail:
+          robots.length > 0
+            ? `collision in positioner ${robots.join(', ')}${axis && axis !== '?' ? ` (${axis})` : ''}`
+            : '',
+        severity: isLocked ? 'error' : 'normal',
+      });
+    },
+    // There is not a keyword for the deadlocks, only this message.
+    'jaeger.error': (keyword, reply) => {
+      const message = getString(keyword) ?? '';
+      if (/deadlock/i.test(message)) {
+        this.add(reply, 'fps', 'Deadlocks', {
+          detail: message,
+          severity: 'error',
         });
       }
+    },
+    // Each iteration sends these keywords, in this order.
+    'jaeger.fvc_filename': (keyword, { commandId }) => {
+      const isSame = this.fvc !== null && this.fvc.commandId === commandId;
+      this.fvc = {
+        commandId,
+        iterations: isSame ? (this.fvc?.iterations ?? 0) : 0,
+        image: getString(keyword)?.split('/').at(-1) ?? '',
+      };
+    },
+    'jaeger.fvc_rms': (keyword) => {
+      if (!this.fvc) return;
+      this.fvc.iterations += 1;
+      this.fvc.rms = getNumber(keyword);
+    },
+    'jaeger.fvc_deltarms': (keyword) => {
+      if (this.fvc) this.fvc.delta = getNumber(keyword);
+    },
+    'jaeger.fvc_perc_90': (keyword) => {
+      if (this.fvc) this.fvc.percentile = getNumber(keyword);
+    },
+    'jaeger.fvc_percent_reached': (keyword) => {
+      if (this.fvc) this.fvc.reached = getNumber(keyword);
     },
     'hal.stages': (keyword) => {
       // Only sent when a macro is about to start.
@@ -189,6 +304,16 @@ export default class EventTracker {
         pairs.push([status[i], status[i + 1]]);
       }
       this.stageStatus.set(macro, pairs);
+    },
+    // The overheads. See `overhead.py` in HAL.
+    'hal.stage_duration': (keyword) => {
+      const [macro, stage = ''] = getStrings(keyword);
+      const seconds = getNumber(keyword, 2);
+      if (!macro || seconds === undefined) return;
+      const durations = this.durations.get(macro) ?? new Map<string, number>();
+      // Depending on the server, the empty name can have quotes.
+      durations.set(stage.replaceAll('"', ''), seconds * 1000);
+      this.durations.set(macro, durations);
     },
     'hal.running_macros': (keyword, reply) =>
       this.trackRunning('macro', getStrings(keyword), reply),
@@ -258,6 +383,21 @@ export default class EventTracker {
       } else if (state === 'ABORTED' && wasActive) {
         this.add(reply, 'boss', 'Exposure aborted', { severity: 'warning' });
       }
+    },
+    'boss.sp1Temp': (keyword) => {
+      this.bossTemperature = getNumber(keyword);
+    },
+    'hartmann.status': (keyword, { commandId }) => {
+      // Sent at the start and the end, and by the commands that only ask for it.
+      if (
+        getString(keyword)?.toLowerCase() === 'idle' &&
+        this.hartmannCommand
+      ) {
+        return;
+      }
+      // Those of a previous command that did not finish.
+      if (commandId !== this.hartmannCommand) this.hartmann.clear();
+      this.hartmannCommand = commandId;
     },
     'boss.motorPosition': (keyword, reply) =>
       this.trackMotors(keyword, reply, 'steps'),
@@ -342,6 +482,8 @@ export default class EventTracker {
       for (const name of [
         `r${number}PistonMove`,
         `b${number}RingMove`,
+        `r${number}MeanOffset`,
+        `b${number}MeanOffset`,
         `${spectrograph}Residuals`,
       ]) {
         this.handlers[`hartmann.${name}`] = ({ values }, reply) => {
@@ -365,6 +507,8 @@ export default class EventTracker {
           this.handlers[key]({ values }, reply);
         }
       }
+      if (reply.sender === 'hartmann') this.checkHartmannEnd(reply);
+      if (reply.sender === 'jaeger') this.checkFvcEnd(reply);
     }
     return this.events;
   }
@@ -442,11 +586,15 @@ export default class EventTracker {
       const key = getKey(name);
       if (this.started.has(key)) continue;
       const stages = this.stages.get(name);
+      if (kind === 'macro' && name === SCIENCE_MACRO) {
+        this.addOverhead(reply);
+      }
       if (isFirst && !stages) {
         this.started.set(key, null);
         continue;
       }
       this.started.set(key, reply.date);
+      if (kind === 'macro') this.durations.delete(name);
       this.add(reply, 'hal', `${label}${name} started`, {
         detail: kind === 'macro' ? stages?.join(', ') : '',
       });
@@ -457,6 +605,9 @@ export default class EventTracker {
       const name = key.slice(kind.length + 1);
       if (running.includes(name)) continue;
 
+      if (kind === 'macro' && name === SCIENCE_MACRO) {
+        this.scienceEnd = reply.date;
+      }
       const elapsed = this.takeElapsed(key, reply);
       if (kind === 'script') {
         this.add(reply, 'hal', `Script ${name} ended`, { detail: elapsed });
@@ -465,15 +616,22 @@ export default class EventTracker {
       const status = this.stageStatus.get(name) ?? [];
       this.stages.delete(name);
       this.stageStatus.delete(name);
+      const durations = this.durations.get(name);
+      this.durations.delete(name);
+      const total = durations?.get('');
       const failed = status.filter(([, value]) => value === 'failed');
       const isCancelled = status.some(([, value]) => value === 'cancelled');
       const outcome =
         failed.length > 0 ? 'failed' : isCancelled ? 'cancelled' : 'finished';
       this.add(reply, 'hal', `${name} ${outcome}`, {
-        detail: joinTexts([
-          failed.length > 0 &&
-            `in ${failed.map(([stage]) => stage).join(', ')}`,
-          elapsed,
+        detail: joinGroups([
+          joinTexts([
+            failed.length > 0 &&
+              `in ${failed.map(([stage]) => stage).join(', ')}`,
+            // The start is not known if it was before boson connected.
+            elapsed || (total !== undefined && `after ${formatElapsed(total)}`),
+          ]),
+          formatDurations(durations),
         ]),
         severity:
           outcome === 'failed'
@@ -482,6 +640,70 @@ export default class EventTracker {
               ? 'warning'
               : 'normal',
       });
+    }
+  }
+
+  /**
+   * The time between the science exposures of two designs, when the second ones start. As in
+   * STUI, there is not one if they are of the same design.
+   */
+  private addOverhead(reply: Reply) {
+    const { target, lastTarget, scienceEnd } = this;
+    this.lastTarget = target;
+    this.scienceEnd = null;
+    if (!target || scienceEnd === null) return;
+    if (target.design === lastTarget?.design) return;
+
+    // The previous one may have been loaded before boson connected.
+    const isKnown =
+      target.field !== '' && lastTarget && lastTarget.field !== '';
+    const isSame = target.field === lastTarget?.field;
+    const text = !isKnown
+      ? 'Overhead'
+      : isSame
+        ? 'Same-field overhead'
+        : 'New-field overhead';
+    this.add(reply, 'fps', text, {
+      detail: formatElapsed(reply.date - scienceEnd),
+    });
+  }
+
+  /** Shows the results of the FVC when its command ends. */
+  private checkFvcEnd(reply: Reply) {
+    const { fvc } = this;
+    const outcome = getOutcome(reply);
+    if (!fvc || !outcome || reply.commandId === null) return;
+    if (reply.commandId !== fvc.commandId) return;
+    this.fvc = null;
+    const { iterations, image, rms, delta, percentile, reached } = fvc;
+    // The command only took an image.
+    if (iterations === 0) return;
+
+    const hasFailed = outcome === 'failed';
+    this.add(reply, 'fps', hasFailed ? 'FVC loop failed' : 'FVC loop done', {
+      detail: joinTexts([
+        rms !== undefined && `RMS ${rms} μm`,
+        delta !== undefined && `delta ${delta} μm`,
+        percentile !== undefined && `90th percentile ${percentile} μm`,
+        reached !== undefined && `${reached}% reached`,
+        `${iterations} ${iterations === 1 ? 'iteration' : 'iterations'}`,
+        image,
+      ]),
+      severity: hasFailed ? 'error' : 'normal',
+      highlight: 'info',
+    });
+  }
+
+  /** Shows that the Hartmanns failed, maybe after sending the results. */
+  private checkHartmannEnd(reply: Reply) {
+    const { commandId } = reply;
+    const outcome = getOutcome(reply);
+    if (!outcome) return;
+    if (commandId === null || commandId !== this.hartmannCommand) return;
+    this.hartmannCommand = null;
+    this.hartmann.clear();
+    if (outcome === 'failed') {
+      this.add(reply, 'boss', 'Hartmann failed', { severity: 'error' });
     }
   }
 
@@ -502,15 +724,33 @@ export default class EventTracker {
     const piston = take(`r${number}PistonMove`);
     const ring = take(`b${number}RingMove`);
     const residuals = take(`${spectrograph}Residuals`);
+    const describeCamera = (camera: string, correction: string | false) => {
+      const offset = take(`${camera}MeanOffset`);
+      const focus = getString(offset, 1)?.toLowerCase();
+      const text = joinTexts([
+        describe('offset', getNumber(offset), ' px'),
+        focus,
+        correction,
+      ]);
+      return text && `${camera} ${text}`;
+    };
+    const residualsText = joinTexts([
+      describe('r', getNumber(residuals), ' steps'),
+      describe('b', getNumber(residuals, 1), '°'),
+      // What to do if they are too large, or `OK`.
+      getString(residuals, 2),
+    ]);
     this.add(reply, 'boss', `Hartmann ${spectrograph}`, {
-      detail: joinTexts([
+      detail: joinGroups([
+        describeCamera(
+          `r${number}`,
+          describe('piston', getNumber(piston), ' steps')
+        ),
+        describeCamera(`b${number}`, describe('ring', getNumber(ring), '°')),
+        residualsText && `residuals ${residualsText}`,
         describe('average move', getNumber(move), ' steps'),
-        describe(`r${number} piston`, getNumber(piston), ' steps'),
-        describe(`b${number} ring`, getNumber(ring), '°'),
-        describe('residuals r', getNumber(residuals), ' steps'),
-        describe('b', getNumber(residuals, 1), '°'),
-        // What to do if they are too large, or `OK`.
-        getString(residuals, 2),
+        // Only `boss` sends it.
+        number === 1 && describe('temperature', this.bossTemperature, ' °C'),
       ]),
       severity: residuals?.failed ? 'warning' : 'normal',
       highlight: 'info',

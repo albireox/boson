@@ -21,7 +21,7 @@ const EVENTS: NightEvent[] = [
   {
     id: 1,
     date: Date.UTC(2026, 11, 24, 3, 0, 0),
-    category: 'field',
+    category: 'fps',
     text: 'FPS folded',
     detail: '',
     severity: 'normal',
@@ -32,9 +32,9 @@ it('filters the events', () => {
   const getIds = (...args: [Parameters<typeof filterEvents>[1], string]) =>
     filterEvents(EVENTS, ...args).map(({ id }) => id);
   expect(getIds('all', '')).toEqual([2, 1]);
-  expect(getIds('field', '')).toEqual([1]);
+  expect(getIds('fps', '')).toEqual([1]);
   expect(getIds('all', ' started BOSS ')).toEqual([2]);
-  expect(getIds('field', 'boss')).toEqual([]);
+  expect(getIds('fps', 'boss')).toEqual([]);
 });
 
 it('always highlights the warnings and errors', () => {
@@ -51,7 +51,7 @@ it('always highlights the warnings and errors', () => {
 
 it('formats them as text', () => {
   expect(formatEvents(EVENTS)).toBe(
-    '2026-12-24 03:00:00  Field: FPS folded\n' +
+    '2026-12-24 03:00:00  FPS: FPS folded\n' +
       '2026-12-24 03:04:05  BOSS: Exposure started (900 s)'
   );
 });
