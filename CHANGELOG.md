@@ -1,6 +1,6 @@
 # Changelog
 
-## Next release
+## 0.8.0-beta.3 - 2026-12-29
 
 ### 🚀 New
 
