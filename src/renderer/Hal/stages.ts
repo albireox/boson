@@ -77,10 +77,36 @@ function capitalise(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
 }
 
-/** The steps of a macro, with the status that HAL has reported. */
+/**
+ * The order in which HAL runs the stages, which depends on the design. Undefined if none of
+ * them is running, since HAL also repeats the status of the last run when it is asked for it.
+ */
+export function getReportedOrder(status: ReadonlyMap<string, string>) {
+  const isRunning = [...status.values()].some((value) =>
+    ['active', 'failing', 'cancelling'].includes(value.trim())
+  );
+  return isRunning
+    ? [...status.keys()].map((stage) => stage.trim())
+    : undefined;
+}
+
+/** Sorts the stages that HAL has reported. The others stay where they are. */
+function sortStages(stages: string[], order: readonly string[]) {
+  const reported = order.filter((stage) => stages.includes(stage));
+  let next = 0;
+  return stages.map((stage) =>
+    reported.includes(stage) ? reported[next++] : stage
+  );
+}
+
+/**
+ * The steps of a macro, with the status that HAL has reported, and in the order that it has
+ * reported, if any.
+ */
 export function getSteps(
   macro: MacroName,
-  status: ReadonlyMap<string, string>
+  status: ReadonlyMap<string, string>,
+  order: readonly string[] = []
 ): Step[] {
   const {
     stages,
@@ -93,16 +119,18 @@ export function getSteps(
     [...status].map(([name, value]) => [name.trim(), value.trim()])
   );
 
-  let next = 0;
-  const all = [...preconditionStages, ...stages, ...cleanupStages].map(
-    (name) => {
-      const group = concurrent.find((names) => names.includes(name));
-      const offset = group ? group.indexOf(name) : 0;
-      const index = next - offset;
-      if (offset === 0) next += 1;
-      return { name, index };
-    }
-  );
+  let index = -1;
+  let lastGroup: string[] | undefined;
+  const all = [
+    ...preconditionStages,
+    ...sortStages(stages, order),
+    ...cleanupStages,
+  ].map((name) => {
+    const group = concurrent.find((names) => names.includes(name));
+    if (!group || group !== lastGroup) index += 1;
+    lastGroup = group;
+    return { name, index };
+  });
 
   // Only the first cancelled stage is marked.
   const cancelled = all.find(

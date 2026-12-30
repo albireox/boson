@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 import {
+  getReportedOrder,
   getStagesResult,
   getSteps,
   getNextSelection,
@@ -76,6 +77,49 @@ describe('getSteps', () => {
     expect(reported[1].selectable).toBe(true);
   });
 
+  it('uses the order that HAL reports', () => {
+    const get = (order?: string[]) =>
+      getSteps('goto_field', new Map(), order).map(
+        ({ label, position }) => `${position} ${label}`
+      );
+    const start = [
+      '0 Prepare',
+      '1 Slew',
+      '1 Reconf.',
+      '2 FVC',
+      '3 Reslew',
+      '3 Lamps',
+    ];
+    const end = ['7 Acquire', '8 Guide', '9 Cleanup'];
+    const normal = [...start, '4 Flat', '5 Hartmann', '6 Arc', ...end];
+    expect(get()).toEqual(normal);
+
+    // A RM field at APO, with all the stages.
+    const stages = ['slew', 'reconfigure', 'fvc', 'reslew', 'lamps'];
+    const calibrations = ['boss_hartmann', 'boss_arcs', 'boss_flat'];
+    expect(
+      get([
+        'prepare',
+        ...stages,
+        ...calibrations,
+        'acquire',
+        'guide',
+        'cleanup',
+      ])
+    ).toEqual([...start, '4 Hartmann', '5 Arc', '6 Flat', ...end]);
+
+    // Without the Hartmann, which is not going to run.
+    expect(get(['prepare', 'boss_arcs', 'boss_flat', 'cleanup'])).toEqual([
+      ...start,
+      '4 Arc',
+      '5 Hartmann',
+      '6 Flat',
+      ...end,
+    ]);
+    // Only some of them, in the normal order.
+    expect(get(['prepare', 'lamps', 'unknown', 'guide'])).toEqual(normal);
+  });
+
   it('marks failures and only the first cancelled stage', () => {
     const steps = getSteps(
       'apogee_dome_flat',
@@ -92,6 +136,24 @@ describe('getSteps', () => {
       false,
       true,
     ]);
+  });
+});
+
+describe('getReportedOrder', () => {
+  it('is only known during a run', () => {
+    const get = (...values: string[]) =>
+      getReportedOrder(
+        new Map(values.map((value, index) => [`stage${index}`, value]))
+      );
+    expect(get('finished', 'active', 'waiting')).toEqual([
+      'stage0',
+      'stage1',
+      'stage2',
+    ]);
+    expect(get('finished', 'cancelling')).toEqual(['stage0', 'stage1']);
+    expect(get('waiting', 'waiting')).toBeUndefined();
+    expect(get('finished', 'finished')).toBeUndefined();
+    expect(get()).toBeUndefined();
   });
 });
 

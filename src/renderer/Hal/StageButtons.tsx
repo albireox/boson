@@ -10,6 +10,7 @@ import { Check, Minus, X } from 'lucide-react';
 import { useIsCurrent, useKeyword, useStageStatus } from 'renderer/hooks';
 import type { MacroName } from './macros';
 import { getSteps, type Step, toggleStage } from './stages';
+import useStageOrder from './useStageOrder';
 
 function StepIcon({ step, current }: { step: Step; current: boolean }) {
   if (step.active) {
@@ -56,7 +57,7 @@ interface StageButtonsProps {
 /** The stages of a macro and their state. Click on them to select which ones to run. */
 export default function StageButtons(props: StageButtonsProps) {
   const { macro, selected = [], onChange, disabled } = props;
-  const steps = getSteps(macro, useStageStatus(macro));
+  const steps = getSteps(macro, useStageStatus(macro), useStageOrder(macro));
   const current = useIsCurrent()(useKeyword('hal.stage_status'));
 
   return (
