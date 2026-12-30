@@ -87,6 +87,7 @@ pub fn store_clear(window: WebviewWindow, store: State<Store>) {
 pub fn notify_store_change(app: &AppHandle, key: &str, source: Option<&str>) {
     emit_store_change(app, key, source);
     menu::update(app);
+    windows::update_titles(app, key);
     updates::update_channel(app);
 }
 

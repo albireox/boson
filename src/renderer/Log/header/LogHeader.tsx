@@ -7,12 +7,13 @@
 
 import { Box, Divider, Typography } from '@mui/material';
 import React from 'react';
-import { BosonHeader, WindowTitle } from 'renderer/components';
+import { BosonHeader } from 'renderer/components';
 import type { MessageViewportHandle } from '../viewports/MessageViewport';
 import { useLogConfig } from '../useLogConfig';
 import ActorButton from './ActorButton';
 import ClearButton from './ClearButton';
 import LogSearchBox from './LogSearchBox';
+import LogTitle from './LogTitle';
 import ModeButton from './ModeButton';
 import NewTabButton from './NewTabButton';
 import ReplyCodeButton from './ReplyCodeButton';
@@ -33,7 +34,8 @@ function ActorInfo(props: ActorInfoProps) {
     <Typography
       variant='caption'
       noWrap
-      sx={{ color: 'text.secondary', minWidth: 0, pl: 1 }}
+      // They are cut before the title.
+      sx={{ color: 'text.secondary', minWidth: 0, pl: 1, flexShrink: 10_000 }}
     >
       {Array.from(actors).join(', ')}
     </Typography>
@@ -59,7 +61,7 @@ export default function LogHeader(props: LogHeaderProps) {
 
   return (
     <BosonHeader>
-      <WindowTitle sx={{ flexShrink: 0 }}>Log {logId}</WindowTitle>
+      <LogTitle logId={logId} />
       <ActorInfo actors={actors} />
       <NewTabButton onClick={onNewTab} />
       <Box sx={{ flexGrow: 1 }} />
@@ -74,8 +76,8 @@ export default function LogHeader(props: LogHeaderProps) {
       <WrapButton />
       <ToBottomButton viewportRef={viewportRef} />
       <ClearButton onClearTab={onClearTab} onClearAll={onClearAll} />
-      {/* It gets narrower before the actors are cut. */}
-      <Box sx={{ pl: 0.5, minWidth: 110, flexShrink: 10_000 }}>
+      {/* It gets narrower before the actors and the title are cut. */}
+      <Box sx={{ pl: 0.5, minWidth: 110, flexShrink: 100_000_000 }}>
         <LogSearchBox key={tabId} />
       </Box>
     </BosonHeader>

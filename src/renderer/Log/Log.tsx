@@ -23,6 +23,7 @@ import {
   useReceiveReplies,
   useTabsWithErrors,
 } from './replies';
+import { getTabShortcut } from './shortcuts';
 import {
   addTab,
   addToHistory,
@@ -77,25 +78,28 @@ function useTabs(logId: number) {
     []
   );
 
+  const hasSeveral = state.tabs.length > 1;
+
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      const { key: name, ctrlKey, metaKey, shiftKey, altKey } = event;
-      const isNew =
-        name.toLowerCase() === 't' &&
-        (isMac ? metaKey && !ctrlKey : ctrlKey && !metaKey) &&
-        !shiftKey &&
-        !altKey;
-      const isNext = name === 'Tab' && ctrlKey && !metaKey && !altKey;
-      if (!isNew && !isNext) return;
+      const shortcut = getTabShortcut(event, isMac);
+      if (shortcut === null) return;
+      // In macOS the menu then closes the window. Not if the key is still pressed after
+      // closing the rest of the tabs.
+      if (shortcut === 'close' && !hasSeveral && !event.repeat) return;
 
       event.preventDefault();
-      if (isNext) {
-        setState((current) => selectNextTab(current, shiftKey ? -1 : 1));
-      } else if (!event.repeat) add();
+      if (shortcut === 'next' || shortcut === 'previous') {
+        const step = shortcut === 'next' ? 1 : -1;
+        setState((current) => selectNextTab(current, step));
+      } else if (event.repeat) {
+        // Only one for each time that it is pressed.
+      } else if (shortcut === 'new') add();
+      else setState((current) => closeTab(current, current.selected));
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [add]);
+  }, [add, hasSeveral]);
 
   return { ...state, setState, add };
 }

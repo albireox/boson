@@ -7,9 +7,12 @@
 - The external scripts can move the telescope and the robots, if they ask for the permissions `axes` or `robots` in their manifest. They still cannot take the semaphore of the MCP.
 - The `View` of an external script receives the current values of its parameters.
 - A new button in the log windows selects which messages to show, as in STUI: all of them, only the commands, the commands and their replies, or only those of the user. Each tab has its own selection, which is saved.
+- Click on the title of a log window to rename it. The name is remembered the next time that the window is opened.
 
 ### ✨ Improved
 
+- `Cmd+W`, or `Ctrl+W` in Linux, closes the selected tab of a log window. In macOS it still closes the window if there is only one tab.
+- To rename a tab of the log click on its label once it is selected, and write the name there, instead of double-clicking on it.
 - _Dry run_, in the windows of the external scripts, is not selected by default, so _Run_ sends the commands.
 
 ## 0.8.0-beta.4 - 2026-12-30

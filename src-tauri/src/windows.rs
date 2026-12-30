@@ -331,7 +331,32 @@ fn default_params(app: &AppHandle, label: &str) -> Option<WindowParams> {
     kind(label).map(|kind| WindowParams::get(&app.state::<Store>(), kind))
 }
 
+/// The name that the user has given to a log window.
+fn log_name(store: &Store, label: &str) -> Option<String> {
+    let id: usize = label.strip_prefix("log")?.parse().ok()?;
+    let name = store.get(&format!("log.names.{id}"))?;
+    name.as_str().map(String::from)
+}
+
+/// Changes the titles of the log windows after a change in the configuration. An empty key
+/// means all of it. They are only visible in Linux, and in the lists of windows.
+pub fn update_titles(app: &AppHandle, key: &str) {
+    if !key.is_empty() && !key.starts_with("log.names") {
+        return;
+    }
+    for (label, window) in app.webview_windows() {
+        if kind(&label) == Some("log")
+            && let Err(error) = window.set_title(&title(app, &label))
+        {
+            log::error!("Failed changing the title of {label}: {error}");
+        }
+    }
+}
+
 fn title(app: &AppHandle, label: &str) -> String {
+    if let Some(name) = log_name(&app.state::<Store>(), label) {
+        return name;
+    }
     let manifest = app.state::<Scripts>().get(label);
     manifest.map_or_else(|_| label.to_string(), |manifest| manifest.name)
 }
@@ -857,6 +882,19 @@ fn monitor_at(app: &AppHandle, x: f64, y: f64) -> Option<Monitor> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn log_windows_can_have_a_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::load(&dir.path().join("config.json"));
+        assert_eq!(log_name(&store, "log1"), None);
+        store.set("log.names.1", json!("Night"));
+        assert_eq!(log_name(&store, "log1").as_deref(), Some("Night"));
+        assert_eq!(log_name(&store, "log2"), None);
+        assert_eq!(log_name(&store, "HAL"), None);
+        store.delete("log.names.1");
+        assert_eq!(log_name(&store, "log1"), None);
+    }
 
     #[test]
     fn default_sizes_are_within_the_limits() {
