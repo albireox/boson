@@ -27,16 +27,10 @@ import {
   WindowContent,
   WindowTitle,
 } from 'renderer/components';
-import {
-  useIsCurrent,
-  useKeywordHistory,
-  useKeywords,
-  useNow,
-} from 'renderer/hooks';
+import { useIsCurrent, useKeywords, useNow } from 'renderer/hooks';
 import {
   getLastUpdate,
   getReading,
-  getVolumes,
   getWeather,
   isRecent,
   type Reading,
@@ -67,11 +61,8 @@ function ReadingCell({ reading, isReliable }: ReadingCellProps) {
   );
 }
 
-const formatNumber = (value: number | undefined) => value?.toFixed(0) ?? '?';
-
 function WeatherView() {
   const keywords = useKeywords(WEATHER_KEYWORDS);
-  const volumes = getVolumes(useKeywordHistory('apo.diskspace'));
   const isCurrent = useIsCurrent();
   const now = useNow(10_000);
 
@@ -118,7 +109,7 @@ function WeatherView() {
             display: 'grid',
             gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)',
             gap: 1.5,
-            '& > :first-of-type, & > :last-child': { gridColumn: '1 / -1' },
+            '& > :first-of-type': { gridColumn: '1 / -1' },
           }}
         >
           <Panel title='Weather and enclosure' flush>
@@ -183,65 +174,6 @@ function WeatherView() {
                 </Value>
               </Field>
             ))}
-          </Panel>
-
-          <Panel title='Disk space' flush>
-            {volumes.length === 0 ? (
-              <Typography
-                variant='body2'
-                color='textSecondary'
-                sx={{ px: 2, pb: 1.5 }}
-              >
-                Not received yet
-              </Typography>
-            ) : (
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Volume</TableCell>
-                    <TableCell align='right'>Size (GB)</TableCell>
-                    <TableCell align='right'>Free (GB)</TableCell>
-                    <TableCell align='right'>Free (%)</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {volumes.map((volume) => {
-                    const current = isReliable(volume.keyword);
-                    return (
-                      <TableRow key={volume.name}>
-                        <TableCell
-                          sx={{
-                            color: 'text.secondary',
-                            overflowWrap: 'anywhere',
-                          }}
-                        >
-                          {volume.name}
-                        </TableCell>
-                        <TableCell
-                          align='right'
-                          sx={{ color: getValueColor(current) }}
-                        >
-                          {formatNumber(volume.size)}
-                        </TableCell>
-                        {[volume.free, volume.freePercentage].map(
-                          (value, index) => (
-                            <TableCell
-                              key={index}
-                              align='right'
-                              sx={{
-                                color: getValueColor(current, volume.severity),
-                              }}
-                            >
-                              {formatNumber(value)}
-                            </TableCell>
-                          )
-                        )}
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
           </Panel>
         </Box>
       </WindowContent>

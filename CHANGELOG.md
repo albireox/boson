@@ -11,6 +11,7 @@
 
 ### ✨ Improved
 
+- The space used in the disks of the hub at APO is in the _Status_ tab of the main window, instead of in the _Weather_ window, and is in red if it is more than 90%. The _Weather_ window has a fixed size.
 - With Tron, the list of actors in the log windows has all those that are connected to the hub, and not only those that have sent something. It changes when an actor connects or disconnects.
 - `Cmd+W`, or `Ctrl+W` in Linux, closes the selected tab of a log window. In macOS it still closes the window if there is only one tab.
 - To rename a tab of the log click on its label once it is selected, and write the name there, instead of double-clicking on it.

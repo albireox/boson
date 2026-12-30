@@ -13,6 +13,7 @@ import {
   getAlerts,
   getApogee,
   getBoss,
+  getDisk,
   getEnclosure,
   getFps,
   getGuider,
@@ -62,6 +63,7 @@ describe('systems', () => {
       getBoss({}, 'LCO'),
       getApogee({}),
       getAlerts({}, false),
+      getDisk([]),
     ];
     for (const { name, state, tone, details } of systems) {
       expect({ name, state, tone, details }).toEqual({
@@ -72,7 +74,7 @@ describe('systems', () => {
       });
     }
     expect(getSummary(systems)).toEqual({
-      text: '10 not known',
+      text: '11 not known',
       severity: 'normal',
     });
   });
@@ -531,6 +533,65 @@ describe('getAlerts', () => {
 
   it('is not known how important they are without the details', () => {
     expect(getAlerts({ a: alert('a', '?') }, true).tone).toBe('unknown');
+  });
+});
+
+describe('getDisk', () => {
+  const toHistory = (...items: unknown[][]) =>
+    items.map(
+      (values, id) =>
+        ({ id, date: NOW, name: 'apo.diskspace', values }) as Keyword
+    );
+
+  it('has the space used in each mount point, with the last values', () => {
+    expect(
+      getDisk(
+        toHistory(
+          ['sdss5-hub', '/home', 100, 5],
+          ['sdss5-hub', '/data', 1000, 660],
+          ['sdss5-hub', '/home', 100, 50]
+        )
+      )
+    ).toMatchObject({
+      state: '-',
+      tone: 'success',
+      details: [
+        { text: '/data 34%', severity: 'normal' },
+        { text: '/home 50%', severity: 'normal' },
+      ],
+    });
+  });
+
+  it('does not have the root', () => {
+    const root = ['sdss5-hub', '/', 100, 1];
+    const { tone, details } = getDisk(
+      toHistory(root, ['sdss5-hub', '/data', 100, 50])
+    );
+    expect(tone).toBe('success');
+    expect(details).toEqual([{ text: '/data 50%', severity: 'normal' }]);
+  });
+
+  it('is an error over the limit', () => {
+    const values = (free: number) => ['sdss5-hub', '/home', 100, free];
+    const data = ['sdss5-hub', '/data', 100, 50];
+    expect(getDisk(toHistory(values(10))).tone).toBe('success');
+    expect(getDisk(toHistory(data, values(9)))).toMatchObject({
+      tone: 'error',
+      details: [
+        { text: '/home 91%', severity: 'error' },
+        { text: '/data 50%' },
+      ],
+    });
+  });
+
+  it('accepts incomplete values', () => {
+    expect(getDisk(toHistory([], ['sdss5-hub'])).state).toBe('Unknown');
+    expect(
+      getDisk(toHistory(['h', '/a', 0, 0], ['h', '/b', 10]))
+    ).toMatchObject({
+      tone: 'unknown',
+      details: [{ text: '/a ?' }, { text: '/b ?' }],
+    });
   });
 });
 

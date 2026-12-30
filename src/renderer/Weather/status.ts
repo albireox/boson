@@ -5,8 +5,8 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-// What `apo` sends: the weather, the enclosure, the dust, the monitors of the sky, and the
-// disks of the hub. See `actor.py` and `tpm.py` in apoActor, and `apo.py` in actorkeys.
+// What `apo` sends: the weather, the enclosure, the dust, and the monitors of the sky.
+// See `actor.py` and `tpm.py` in apoActor, and `apo.py` in actorkeys.
 
 import type { Keyword } from 'renderer/api';
 import type { Severity } from 'renderer/components';
@@ -55,8 +55,6 @@ export const UPDATE_COMMAND = 'apo status';
  * without new values for this time, in milliseconds, they are not reliable.
  */
 const MAX_AGE = 5 * 60_000;
-/** The fraction that is free from which the actor sends a warning. */
-const MIN_FREE = 0.1;
 
 export interface Reading {
   text: string;
@@ -71,17 +69,6 @@ export interface WeatherRow {
   telescope: Reading | null;
   /** From the weather station. */
   site: Reading | null;
-}
-
-export interface Volume {
-  name: string;
-  /** In GB. */
-  size: number | undefined;
-  free: number | undefined;
-  /** In percentage. */
-  freePercentage: number | undefined;
-  severity: Severity;
-  keyword: Keyword;
 }
 
 /** Whether the actor is still sending the values. */
@@ -245,35 +232,4 @@ export function getWeather(keywords: Keywords): WeatherRow[] {
       },
     },
   ];
-}
-
-/** The last values of each volume. The actor sends them one by one. */
-export function getVolumes(history: readonly Keyword[]): Volume[] {
-  const last = new Map<string, Keyword>();
-  for (const keyword of history) {
-    const host = getString(keyword);
-    const path = getString(keyword, 1);
-    if (host && path) last.set(`${host}:${path}`, keyword);
-  }
-
-  return [...last]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, keyword]) => {
-      // In actorkeys they are the used and available bytes, but the actor sends these.
-      const size = readValue(keyword, 2);
-      const free = readValue(keyword, 3);
-      const fraction =
-        size === undefined || free === undefined || size <= 0
-          ? undefined
-          : free / size;
-      return {
-        name,
-        size,
-        free,
-        freePercentage: fraction === undefined ? undefined : fraction * 100,
-        severity:
-          fraction !== undefined && fraction < MIN_FREE ? 'warning' : 'normal',
-        keyword,
-      };
-    });
 }

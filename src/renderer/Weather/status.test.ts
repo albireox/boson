@@ -10,7 +10,6 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   getLastUpdate,
   getReading,
-  getVolumes,
   getWeather,
   isEnclosureOpen,
   isRecent,
@@ -128,31 +127,5 @@ describe('getWeather', () => {
       [telescope, site].filter((item) => item !== null).map(({ text }) => text)
     );
     expect(new Set(texts)).toEqual(new Set(['Unknown', '?']));
-  });
-});
-
-describe('getVolumes', () => {
-  const toVolume = (...values: unknown[]) => toKeyword('apo.diskspace', values);
-
-  it('has the last values of each volume', () => {
-    const volumes = getVolumes([
-      toVolume('sdss5-hub', '/home', 100, 50),
-      toVolume('sdss5-hub', '/data', 1000, 500),
-      toVolume('sdss5-hub', '/home', 100, 9),
-    ]);
-    expect(volumes).toMatchObject([
-      { name: 'sdss5-hub:/data', freePercentage: 50, severity: 'normal' },
-      { name: 'sdss5-hub:/home', free: 9, severity: 'warning' },
-    ]);
-  });
-
-  it('accepts incomplete values', () => {
-    expect(getVolumes([toVolume(), toVolume('sdss5-hub')])).toEqual([]);
-    expect(
-      getVolumes([toVolume('h', '/a', 0, 0), toVolume('h', '/b', 10)])
-    ).toMatchObject([
-      { freePercentage: undefined, severity: 'normal' },
-      { free: undefined, severity: 'normal' },
-    ]);
   });
 });

@@ -44,6 +44,7 @@ import {
   getAlerts,
   getApogee,
   getBoss,
+  getDisk,
   getEnclosure,
   getFps,
   getGuider,
@@ -103,6 +104,8 @@ function useSystems(): System[] {
   const alerts = useAlerts();
   const areAlertsCurrent = isCurrent(useKeyword('alerts.activeAlerts'));
 
+  const disks = useKeywordHistory('apo.diskspace');
+
   return [
     getTcc(keywords, observatory),
     ...(isApo
@@ -114,6 +117,7 @@ function useSystems(): System[] {
     getBoss(keywords, observatory),
     getApogee(keywords),
     getAlerts(alerts, areAlertsCurrent),
+    ...(isApo ? [getDisk(disks.filter(isCurrent))] : []),
   ];
 }
 
@@ -175,24 +179,32 @@ function SystemRow({ system }: { system: System }) {
   const { name, window, state, tone, details } = system;
   return (
     <TableRow
-      hover
-      onClick={() => openWindow(window)}
-      sx={{ cursor: 'pointer' }}
+      {...(window !== null && {
+        hover: true,
+        onClick: () => openWindow(window),
+        sx: { cursor: 'pointer' },
+      })}
     >
       <TableCell sx={{ whiteSpace: 'nowrap', verticalAlign: 'top' }}>
         <Stack direction='row' spacing={1} sx={{ alignItems: 'center' }}>
           <Box role='img' aria-label={TONE_LABELS[tone]}>
             <ToneSwatch tone={tone} />
           </Box>
-          {/* For the keyboard. The click is handled by the row. */}
-          <Link
-            component='button'
-            underline='none'
-            aria-label={`Open the window of ${name}`}
-            sx={{ font: 'inherit', color: 'text.secondary' }}
-          >
-            {name}
-          </Link>
+          {window === null ? (
+            <Box component='span' sx={{ color: 'text.secondary' }}>
+              {name}
+            </Box>
+          ) : (
+            // For the keyboard. The click is handled by the row.
+            <Link
+              component='button'
+              underline='none'
+              aria-label={`Open the window of ${name}`}
+              sx={{ font: 'inherit', color: 'text.secondary' }}
+            >
+              {name}
+            </Link>
+          )}
         </Stack>
       </TableCell>
       <TableCell sx={{ verticalAlign: 'top' }}>{state}</TableCell>

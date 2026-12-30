@@ -51,8 +51,8 @@ export interface Detail {
 
 export interface System {
   name: string;
-  /** The window with more information. */
-  window: string;
+  /** The window with more information, or `null` if there is none. */
+  window: string | null;
   state: string;
   /** The worst of its details. Unknown if boson cannot tell that it is fine. */
   tone: Tone;
@@ -141,7 +141,7 @@ const SEVERITY_ORDER: Severity[] = ['error', 'warning', 'normal'];
 
 interface SystemOptions {
   name: string;
-  window: string;
+  window: string | null;
   state: string;
   /** Of the state itself. */
   severity?: Severity;
@@ -526,6 +526,42 @@ export function getAlerts(alerts: Alerts, isReceived: boolean): System {
       others.length > 0 && normal(joinNames(others)),
       acknowledged > 0 && normal(`${acknowledged} acknowledged`),
     ],
+  });
+}
+
+/** The percentage that is used from which a disk is a problem. */
+const MAX_DISK_USED = 90;
+
+/**
+ * How much of each disk of the hub is used. Only at APO. The actor sends them one by one, as
+ * the host, which is always the same, the mount point, the size, and the free space. In
+ * actorkeys the last two are the used and free space, but see `actor.py` in apoActor.
+ */
+export function getDisk(history: readonly Keyword[]): System {
+  const used = new Map<string, number | undefined>();
+  for (const keyword of history) {
+    const path = getString(keyword, 1);
+    const size = readValue(keyword, 2);
+    const free = readValue(keyword, 3);
+    // The root does not have the data.
+    if (!path || path === '/') continue;
+    const isValid = size !== undefined && free !== undefined && size > 0;
+    used.set(path, isValid ? (1 - free / size) * 100 : undefined);
+  }
+
+  return createSystem({
+    name: 'Disk',
+    window: null,
+    // The details say everything.
+    state: used.size === 0 ? UNKNOWN : '-',
+    isKnown: ![...used.values()].includes(undefined),
+    details: [...used]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([path, value]) => {
+        if (value === undefined) return normal(`${path} ?`);
+        const text = `${path} ${value.toFixed(0)}%`;
+        return value > MAX_DISK_USED ? error(text) : normal(text);
+      }),
   });
 }
 
