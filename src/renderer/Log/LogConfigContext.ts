@@ -7,7 +7,15 @@
 
 import React from 'react';
 
+/** Which messages are shown, depending on whether they belong to a command. */
+export type LogMode =
+  | 'all'
+  | 'commands'
+  | 'commandsAndReplies'
+  | 'myCommandsAndReplies';
+
 const defaultLogConfig: LogConfig = {
+  mode: 'all',
   codes: new Set(['i', 'w', 'e']),
   actors: new Set(),
   searchText: null,
@@ -18,6 +26,7 @@ const defaultLogConfig: LogConfig = {
 };
 
 export interface LogConfig {
+  mode: LogMode;
   codes: Set<string>;
   actors: Set<string>;
   searchText: string | null;
@@ -33,6 +42,7 @@ export interface LogConfigContextValue {
   setSearchText: (text: string) => void;
   setShowMatched: (mode: boolean) => void;
   setUseRegEx: (mode: boolean) => void;
+  setMode: (mode: LogMode) => void;
   toggleCode: (code: string) => void;
   toggleActor: (actor: string) => void;
   toggleWrap: () => void;
@@ -43,6 +53,7 @@ export interface LogConfigContextValue {
 const defaultContextValue: LogConfigContextValue = {
   config: defaultLogConfig,
   setConfig: () => {},
+  setMode: () => {},
   toggleCode: () => {},
   setSearchText: () => {},
   setShowMatched: () => {},
@@ -63,6 +74,12 @@ export function createLogConfig(
   return {
     config,
     setConfig,
+    setMode: (mode) => {
+      setConfig((current) => ({
+        ...current,
+        mode,
+      }));
+    },
     toggleCode: (code) => {
       const codeL = code.toLowerCase()[0];
       setConfig((current) => {

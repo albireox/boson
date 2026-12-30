@@ -97,15 +97,23 @@ export function useFilteredReplies(isActive: boolean, clearedId: number) {
   const [showInternal] = useStore<boolean>('log.showInternal');
   const [filtered, setFiltered] = React.useState<Reply[]>([]);
 
-  const { codes, actors, searchText, searchShowMatched, searchUseRegEx } =
-    config;
+  const { mode, codes, actors } = config;
+  const { searchText, searchShowMatched, searchUseRegEx } = config;
   const filter = React.useMemo(
     () =>
       createFilter(
-        { codes, actors, searchText, searchShowMatched, searchUseRegEx },
+        { mode, codes, actors, searchText, searchShowMatched, searchUseRegEx },
         showInternal
       ),
-    [codes, actors, searchText, searchShowMatched, searchUseRegEx, showInternal]
+    [
+      mode,
+      codes,
+      actors,
+      searchText,
+      searchShowMatched,
+      searchUseRegEx,
+      showInternal,
+    ]
   );
 
   // Before painting, so that a tab does not show the old ones when it is selected.

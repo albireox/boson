@@ -7,7 +7,11 @@
 
 import type { Reply } from 'renderer/api';
 import { describe, expect, it } from 'vite-plus/test';
-import { type LogConfig, defaultLogConfig } from './LogConfigContext';
+import {
+  type LogConfig,
+  type LogMode,
+  defaultLogConfig,
+} from './LogConfigContext';
 import { createFilter } from './filter';
 
 function makeReply(id: number, reply: Partial<Reply> = {}): Reply {
@@ -123,6 +127,118 @@ describe('createFilter', () => {
       expect(
         filter({ actors }, [queued(1, 'tcc', { internal: true })])
       ).toEqual([false]);
+    });
+  });
+
+  describe('modes', () => {
+    const other = { commander: 'APO.Other', commandId: 'APO.Other/3' };
+    const mine = { commander: 'APO.Me', commandId: 'APO.Me/1', mine: true };
+    const queued = (id: number, commander: string, actor: string) => ({
+      sender: 'cmds',
+      commander,
+      code: '>' as const,
+      keywords: { CmdQueued: [id, 1.5, commander, 3, actor, 9, 'status'] },
+    });
+    const done = (id: number, commander: string) => ({
+      sender: 'cmds',
+      commander,
+      code: ':' as const,
+      keywords: { CmdDone: [id, ':'] },
+    });
+
+    /** The names of the replies that are shown. */
+    const getShown = (
+      mode: LogMode,
+      replies: Record<string, Partial<Reply>>,
+      config: Partial<LogConfig> = {}
+    ) => {
+      const filter = createFilter(
+        { ...defaultLogConfig, ...config, mode },
+        false
+      );
+      return Object.keys(replies).filter((name) =>
+        filter(makeReply(1, replies[name]))
+      );
+    };
+
+    const replies: Record<string, Partial<Reply>> = {
+      broadcast: { code: 'w' },
+      // boson does not know the commander of these.
+      sent: { commandId: 'APO.Me/1', mine: true, code: 's' },
+      myReply: mine,
+      myDebug: { ...mine, code: 'd' },
+      myEnd: { ...mine, code: ':' },
+      notSent: { commandId: 'APO.Me/2', mine: true, code: 'f' },
+      queued: queued(1, 'APO.Other', 'hal'),
+      otherReply: other,
+      otherEnd: { ...other, code: ':' },
+      done: done(1, 'APO.Other'),
+    };
+
+    it('shows everything by default', () => {
+      expect(getShown('all', replies)).toEqual(
+        Object.keys(replies).filter((name) => name !== 'myDebug')
+      );
+    });
+
+    it('shows only when the commands start and end', () => {
+      expect(getShown('commands', replies)).toEqual([
+        'sent',
+        'myEnd',
+        'notSent',
+        'queued',
+        // Without `otherEnd`, which is the same.
+        'done',
+      ]);
+    });
+
+    it('shows the end of commands that are not announced', () => {
+      const { otherReply, otherEnd } = replies;
+      expect(getShown('commands', { otherReply, otherEnd })).toEqual([
+        'otherEnd',
+      ]);
+    });
+
+    it('shows the replies to the commands', () => {
+      expect(getShown('commandsAndReplies', replies)).toEqual(
+        Object.keys(replies).filter(
+          (name) => !['broadcast', 'myDebug'].includes(name)
+        )
+      );
+      expect(getShown('myCommandsAndReplies', replies)).toEqual([
+        'sent',
+        'myReply',
+        'myEnd',
+        'notSent',
+      ]);
+    });
+
+    it('ignores the commands that are not from users', () => {
+      const automatic = {
+        weather: queued(1, 'apo.apo', 'tcc'),
+        weatherReply: { sender: 'tcc', commander: 'apo.apo' },
+        weatherDone: done(1, 'apo.apo'),
+        hub: queued(2, '.hub', 'tcc'),
+        keys: queued(3, 'APO.Other', 'keys'),
+        keysReply: { ...other, sender: 'keys_tcc' },
+        keysDone: done(3, 'APO.Other'),
+      };
+      expect(getShown('commands', automatic)).toEqual([]);
+      expect(getShown('commandsAndReplies', automatic)).toEqual([]);
+    });
+
+    it('can be used with the other filters', () => {
+      const mixed = {
+        ...replies,
+        tcc: { ...other, sender: 'tcc' },
+        error: { ...other, code: 'e' as const },
+      };
+      expect(
+        getShown('commandsAndReplies', mixed, { actors: new Set(['tcc']) })
+      ).toEqual(['tcc']);
+      expect(
+        getShown('commandsAndReplies', mixed, { codes: new Set(['e']) })
+      ).toEqual(['notSent', 'error']);
     });
   });
 

@@ -84,18 +84,28 @@ describe('tabs of the log', () => {
       name: null,
       actors: ['hal'],
       codes: ['e'],
+      mode: 'all',
     });
 
     state = addTab(state, {});
     state = updateTab(state, state.selected, (tab) => ({
       ...tab,
       name: 'Errors',
+      config: { ...tab.config, mode: 'commands' },
     }));
     const stored = toStoredLog(state);
     expect(stored).toMatchObject({ actors: ['hal'], selected: 1 });
     const restored = createTabs(stored, {});
     expect(restored.tabs).toEqual(state.tabs);
     expect(restored.selected).toBe(state.selected);
+  });
+
+  it('shows everything if the saved mode is missing or not known', () => {
+    const getMode = (mode?: string) =>
+      createTabs({ actors: [], codes: [], mode }, {}).tabs[0].config.mode;
+    expect(getMode()).toBe('all');
+    expect(getMode('other')).toBe('all');
+    expect(getMode('commandsAndReplies')).toBe('commandsAndReplies');
   });
 
   it('ignores a selected tab that does not exist', () => {
@@ -135,15 +145,22 @@ describe('tabs of the log', () => {
     expect(selectNextTab({ ...state, selected: 0 }, -1).selected).toBe(2);
   });
 
-  it('uses the actors as the label', () => {
-    const get = (actors: string[], name: string | null = null) => {
-      const [tab] = createTabs({ name, actors, codes: [] }, {}).tabs;
+  it('uses the actors and the mode as the label', () => {
+    const get = (
+      actors: string[],
+      name: string | null = null,
+      mode?: string
+    ) => {
+      const [tab] = createTabs({ name, actors, codes: [], mode }, {}).tabs;
       return getTabLabel(tab);
     };
     expect(get([])).toBe('All actors');
     expect(get(['hal', 'tcc'])).toBe('hal, tcc');
     expect(get(['hal', 'tcc', 'boss', 'mcp'])).toBe('hal, tcc +2');
     expect(get(['hal'], 'Night')).toBe('Night');
+    expect(get([], null, 'commands')).toBe('Commands');
+    expect(get(['hal'], null, 'commands')).toBe('hal (commands)');
+    expect(get(['hal'], 'Night', 'commands')).toBe('Night');
   });
 
   it('finds the tabs with errors', () => {

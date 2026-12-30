@@ -15,6 +15,7 @@ import {
 } from '@mui/material';
 import { CircleAlert, X } from 'lucide-react';
 import React from 'react';
+import { MODE_LABELS } from '../modes';
 import { getTabLabel, type LogTab } from '../tabs';
 
 interface RenameProps {
@@ -92,7 +93,11 @@ export default function LogTabBar(props: LogTabBarProps) {
               // It has a button inside.
               component='div'
               title={
-                [actors, hasErrors && 'New errors']
+                [
+                  actors,
+                  tab.config.mode !== 'all' && MODE_LABELS[tab.config.mode],
+                  hasErrors && 'New errors',
+                ]
                   .filter(Boolean)
                   .join('\n') || undefined
               }

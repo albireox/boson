@@ -13,6 +13,7 @@ import { useLogConfig } from '../useLogConfig';
 import ActorButton from './ActorButton';
 import ClearButton from './ClearButton';
 import LogSearchBox from './LogSearchBox';
+import ModeButton from './ModeButton';
 import NewTabButton from './NewTabButton';
 import ReplyCodeButton from './ReplyCodeButton';
 import ResetButton from './ResetButton';
@@ -62,6 +63,7 @@ export default function LogHeader(props: LogHeaderProps) {
       <ActorInfo actors={actors} />
       <NewTabButton onClick={onNewTab} />
       <Box sx={{ flexGrow: 1 }} />
+      <ModeButton />
       <ActorButton />
       <ReplyCodeButton />
       <ResetButton />

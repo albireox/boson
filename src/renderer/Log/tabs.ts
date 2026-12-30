@@ -8,11 +8,12 @@
 import type { Reply } from 'renderer/api';
 import { createFilter, getLevel } from './filter';
 import { defaultLogConfig, type LogConfig } from './LogConfigContext';
+import { MODE_LABELS, toMode } from './modes';
 
 export interface LogTab {
   /** Only valid while the window is open. */
   id: number;
-  /** Set by the user. Without one the label depends on the actors. */
+  /** Set by the user. Without one the label depends on the actors and the mode. */
   name: string | null;
   config: LogConfig;
   /**
@@ -34,10 +35,12 @@ interface StoredTab {
   name?: string | null;
   actors: string[];
   codes: string[];
+  /** Missing in the versions that did not have modes. */
+  mode?: string;
 }
 
 /**
- * What is saved for each window. `actors` and `codes` are those of the first tab, as in the
+ * What is saved for each window. `actors`, `codes`, and `mode` are those of the first tab, as in the
  * versions that did not have tabs. The rest only exists if there are several.
  */
 export interface StoredLog extends StoredTab {
@@ -60,7 +63,11 @@ export function createTabs(
     config: {
       ...defaultLogConfig,
       ...options,
-      ...(tab && { actors: new Set(tab.actors), codes: new Set(tab.codes) }),
+      ...(tab && {
+        actors: new Set(tab.actors),
+        codes: new Set(tab.codes),
+        mode: toMode(tab.mode),
+      }),
     },
   }));
   return { tabs, selected: tabs[stored?.selected ?? 0]?.id ?? 0 };
@@ -71,6 +78,7 @@ export function toStoredLog({ tabs, selected }: LogTabs): StoredLog {
     name,
     actors: Array.from(config.actors),
     codes: Array.from(config.codes),
+    mode: config.mode,
   }));
   return {
     ...storedTabs[0],
@@ -166,8 +174,10 @@ const MAX_ACTORS = 2;
 export function getTabLabel({ name, config }: LogTab) {
   if (name) return name;
   const actors = Array.from(config.actors);
-  if (actors.length === 0) return 'All actors';
+  const mode = config.mode === 'all' ? null : MODE_LABELS[config.mode];
+  if (actors.length === 0) return mode ?? 'All actors';
   const others = actors.length - MAX_ACTORS;
   const text = actors.slice(0, MAX_ACTORS).join(', ');
-  return others > 0 ? `${text} +${others}` : text;
+  const label = others > 0 ? `${text} +${others}` : text;
+  return mode ? `${label} (${mode.toLowerCase()})` : label;
 }

@@ -6,6 +6,7 @@
 
 - The external scripts can move the telescope and the robots, if they ask for the permissions `axes` or `robots` in their manifest. They still cannot take the semaphore of the MCP.
 - The `View` of an external script receives the current values of its parameters.
+- A new button in the log windows selects which messages to show, as in STUI: all of them, only the commands, the commands and their replies, or only those of the user. Each tab has its own selection, which is saved.
 
 ### ✨ Improved
 
