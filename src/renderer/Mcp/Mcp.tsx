@@ -32,6 +32,7 @@ import SemaphoreField from './SemaphoreField';
 import {
   getAlive,
   getCounterweights,
+  getFiducialsVersion,
   getInstrument,
   getLamp,
   getPetals,
@@ -48,6 +49,7 @@ const KEYWORDS = [
   'mcp.UVLampCommandedOn',
   'mcp.aliveAt',
   'mcp.apogeeGang',
+  'mcp.azFiducialVersion',
   'mcp.cwPositions',
   'mcp.cwStatus',
   'mcp.ffLamp',
@@ -132,7 +134,12 @@ function Axes({ keywords, interlocks }: AxesProps) {
   );
 }
 
-function Status({ keywords, interlocks }: AxesProps) {
+interface StatusProps extends AxesProps {
+  /** Only the keywords that are reliable. */
+  current: Keywords;
+}
+
+function Status({ keywords, current, interlocks }: StatusProps) {
   const isCurrent = useIsCurrent();
   const now = useNow(10_000);
   const get = (name: string) => keywords[`mcp.${name}`];
@@ -151,7 +158,6 @@ function Status({ keywords, interlocks }: AxesProps) {
     { side: 'up', isTouched: interlocks.getState('alt_bump_up') },
     { side: 'down', isTouched: interlocks.getState('alt_bump_dn') },
   ]);
-  const hasGoodFiducials = getFlag(get('goodFiducialVersions'));
 
   return (
     <Panel title='Status' fill>
@@ -183,20 +189,35 @@ function Status({ keywords, interlocks }: AxesProps) {
         <Field label='Windscreen, altitude'>
           <Value severity={altitude.severity}>{altitude.text}</Value>
         </Field>
-        <Field label='Versions'>
-          <Value current={isCurrent(get('mcpVersion'))}>
-            MCP {getString(get('mcpVersion')) ?? '?'}
-          </Value>
-          <Value current={isCurrent(get('plcVersion'))}>
-            PLC {getString(get('plcVersion')) ?? '?'}
-          </Value>
-        </Field>
-        {hasGoodFiducials === false && (
-          <Field label='Fiducials'>
-            <Value severity='warning'>Different versions</Value>
-          </Field>
-        )}
+        <Counterweights counterweights={getCounterweights(current)} />
       </Stack>
+    </Panel>
+  );
+}
+
+function Versions({ keywords }: { keywords: Keywords }) {
+  const isCurrent = useIsCurrent();
+  const mcp = keywords['mcp.mcpVersion'];
+  const plc = keywords['mcp.plcVersion'];
+  const azimuth = keywords['mcp.azFiducialVersion'];
+  const fiducials = getFiducialsVersion(
+    azimuth,
+    keywords['mcp.goodFiducialVersions']
+  );
+
+  return (
+    <Panel title='Versions'>
+      <Field label='MCP'>
+        <Value current={isCurrent(mcp)}>{getString(mcp) ?? 'Unknown'}</Value>
+      </Field>
+      <Field label='PLC'>
+        <Value current={isCurrent(plc)}>{getString(plc) ?? 'Unknown'}</Value>
+      </Field>
+      <Field label='Fiducials'>
+        <Value severity={fiducials.severity} current={isCurrent(azimuth)}>
+          {fiducials.text}
+        </Value>
+      </Field>
     </Panel>
   );
 }
@@ -280,10 +301,14 @@ function McpView() {
             lamps={lamps}
             interlocks={interlocks}
           />
-          <Status keywords={keywords} interlocks={interlocks} />
+          <Status
+            keywords={keywords}
+            current={current}
+            interlocks={interlocks}
+          />
           <Stack spacing={1.5}>
             <Axes keywords={keywords} interlocks={interlocks} />
-            <Counterweights counterweights={getCounterweights(current)} />
+            <Versions keywords={keywords} />
           </Stack>
         </Box>
       </WindowContent>

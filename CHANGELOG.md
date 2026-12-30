@@ -10,6 +10,9 @@
 
 ### ✨ Improved
 
+- The _MCP_ window shows the version of the fiducials.
+- The counterweights in the _MCP_ window are only numbers, instead of something that looks like sliders, since they cannot be moved from there.
+- The instrument in the _MCP_ and _Status_ (startup) windows is _FPS_ instead of _10_.
 - The stages of _Goto field_, in the _HAL_ window, are in the order in which HAL runs them once the macro starts. For example, in RM fields at APO the flat is after the arc. This is a temporary improvement: before the macro starts they are still in the normal order, until HAL reports the order when a design is loaded ([sdss/HAL#78](https://github.com/sdss/HAL/issues/78)).
 
 ### 🔧 Fixed

@@ -12,6 +12,7 @@ import {
   describePetals,
   getAlive,
   getCounterweights,
+  getFiducialsVersion,
   getInstrument,
   getLamp,
   getPetals,
@@ -119,11 +120,23 @@ describe('getLamp', () => {
 describe('other devices', () => {
   it('describes the instrument', () => {
     expect(getInstrument(keyword(0), keyword(true)).text).toBe('None');
+    expect(getInstrument(keyword(10), keyword(true)).text).toBe('FPS');
+    expect(getInstrument(keyword(3), keyword(true)).text).toBe('3');
     expect(getInstrument(keyword(19), keyword(true)).text).toBe(
       'Engineering camera'
     );
     expect(getInstrument(keyword(-1), undefined).severity).toBe('error');
     expect(getInstrument(keyword(3), keyword(false)).severity).toBe('error');
+  });
+
+  it('reads the version of the fiducials', () => {
+    const version = keyword('v1_95');
+    expect(getFiducialsVersion(version, keyword(true)).text).toBe('v1_95');
+    expect(getFiducialsVersion(version, undefined).text).toBe('v1_95');
+    expect(getFiducialsVersion(version, keyword(false)).severity).toBe(
+      'warning'
+    );
+    expect(getFiducialsVersion(undefined, keyword(true)).text).toBe('Unknown');
   });
 
   it('explains why the petals cannot be opened', () => {

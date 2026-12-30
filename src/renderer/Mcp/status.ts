@@ -257,6 +257,13 @@ interface Text {
 
 const NOT_KNOWN: Text = { text: 'Unknown', severity: 'normal' };
 
+/** What the MCP reports, by its number. The FPS uses that of one of the old cartridges. */
+const INSTRUMENTS: Record<number, string> = {
+  0: 'None',
+  10: 'FPS',
+  19: 'Engineering camera',
+};
+
 export function getInstrument(
   number: Keyword | undefined,
   isConsistent: Keyword | undefined
@@ -266,11 +273,22 @@ export function getInstrument(
   if (value < 0 || getFlag(isConsistent) === false) {
     return { text: 'Inconsistent', severity: 'error' };
   }
-  if (value === 0) return { text: 'None', severity: 'normal' };
-  return {
-    text: value === 19 ? 'Engineering camera' : value.toString(),
-    severity: 'normal',
-  };
+  return { text: INSTRUMENTS[value] ?? value.toString(), severity: 'normal' };
+}
+
+/**
+ * The version of the tables with the positions of the fiducials. There is one for each axis,
+ * which should have the same version.
+ */
+export function getFiducialsVersion(
+  version: Keyword | undefined,
+  areEqual: Keyword | undefined
+): Text {
+  if (getFlag(areEqual) === false) {
+    return { text: 'Different for each axis', severity: 'warning' };
+  }
+  const text = getString(version);
+  return text ? { text, severity: 'normal' } : NOT_KNOWN;
 }
 
 /**
@@ -293,14 +311,11 @@ export function getWindscreen(
 
 export interface Counterweight {
   id: number;
-  /** Between 0 and 1000. */
+  /** Between 0 and 1000, the position of the PLC divided by 32.768 (`plc_cw` in `dc.c`). */
   position: number | undefined;
   text: string;
   tone: Tone;
 }
-
-/** The position of the PLC divided by 32.768 (`plc_cw` in `dc.c`). */
-export const MAX_COUNTERWEIGHT = 1000;
 
 export function getCounterweights(keywords: Keywords): Counterweight[] {
   return [0, 1, 2, 3].map((index) => {
