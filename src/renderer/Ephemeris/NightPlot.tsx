@@ -18,7 +18,7 @@ import { LinePlot } from '@mui/x-charts/LineChart';
 import React from 'react';
 import { formatUtc, getDarkness, type Night, TWILIGHTS } from './night';
 
-const MOON_DASH = '5 3';
+export const MOON_DASH = '5 3';
 /** The opacity of the lightest part, over the panel. */
 const MAX_OPACITY = 0.16;
 
@@ -72,16 +72,41 @@ function LegendItem({ label, dash }: { label: string; dash?: string }) {
   );
 }
 
-interface NightPlotProps {
-  night: Night;
-  /** UNIX time, in seconds. */
-  now: number;
+export interface NightSeries {
+  id: string;
+  label: string;
+  dash?: string;
+  /** The altitude in each of the samples of the night. */
+  data: number[];
 }
 
-/** The altitude of the Sun and the Moon during a night. */
-function NightPlot({ night, now }: NightPlotProps) {
+interface NightPlotProps {
+  night: Night;
+  /** By default, the Sun and the Moon. */
+  series?: NightSeries[];
+  /** A time to show, as UNIX time in seconds. */
+  time: number;
+  timeLabel?: string;
+  /** Show only what is above the horizon. */
+  isAboveHorizon?: boolean;
+  /** The lowest altitude of the telescope. */
+  limit?: number;
+}
+
+/** Altitudes during a night. */
+function NightPlot(props: NightPlotProps) {
+  const { night, time, timeLabel = 'Now', isAboveHorizon, limit } = props;
   const { palette, typography } = useTheme();
   const { samples } = night;
+  const series: NightSeries[] = props.series ?? [
+    { id: 'sun', label: 'Sun', data: samples.map(({ sun }) => sun) },
+    {
+      id: 'moon',
+      label: 'Moon',
+      dash: MOON_DASH,
+      data: samples.map(({ moon }) => moon),
+    },
+  ];
   const tickLabelStyle = {
     fontFamily: typography.fontFamilyMono,
     fontSize: 11,
@@ -107,8 +132,9 @@ function NightPlot({ night, now }: NightPlotProps) {
         <Typography variant='h6' component='h2' sx={{ flexGrow: 1 }}>
           Altitude
         </Typography>
-        <LegendItem label='Sun' />
-        <LegendItem label='Moon' dash={MOON_DASH} />
+        {series.map(({ id, label, dash }) => (
+          <LegendItem key={id} label={label} dash={dash} />
+        ))}
       </Stack>
       <Box
         sx={{
@@ -123,12 +149,14 @@ function NightPlot({ night, now }: NightPlotProps) {
         <ChartsContainer
           skipAnimation
           margin={{ top: 8, right: 20, bottom: 0, left: 0 }}
-          series={(['sun', 'moon'] as const).map((body) => ({
+          series={series.map(({ id, label, data }) => ({
             type: 'line' as const,
-            id: body,
-            label: body === 'sun' ? 'Sun' : 'Moon',
+            id,
+            label,
             color: palette.text.primary,
-            data: samples.map((sample) => sample[body]),
+            data: isAboveHorizon
+              ? data.map((value) => (value < 0 ? null : value))
+              : data,
             showMark: false,
             curve: 'linear' as const,
             valueFormatter: formatAltitude,
@@ -141,6 +169,8 @@ function NightPlot({ night, now }: NightPlotProps) {
               max: night.end * 1000,
               // The library removes the labels if this is smaller.
               height: 24,
+              // One every three hours, so that they fit with any width.
+              tickNumber: 8,
               tickLabelStyle,
               valueFormatter: (value: number | Date, { location }) => {
                 const time = formatUtc(Number(value) / 1000);
@@ -150,11 +180,13 @@ function NightPlot({ night, now }: NightPlotProps) {
           ]}
           yAxis={[
             {
-              min: -90,
+              min: isAboveHorizon ? 0 : -90,
               max: 90,
               width: 44,
               tickLabelStyle,
-              tickInterval: [-90, -60, -30, 0, 30, 60, 90],
+              tickInterval: isAboveHorizon
+                ? [0, 30, 60, 90]
+                : [-90, -60, -30, 0, 30, 60, 90],
               valueFormatter: (value: number) => `${value}°`,
             },
           ]}
@@ -165,11 +197,17 @@ function NightPlot({ night, now }: NightPlotProps) {
             y={0}
             lineStyle={{ stroke: palette.text.secondary }}
           />
-          <LinePlot />
-          {now >= night.start && now <= night.end && (
+          {limit !== undefined && (
             <ChartsReferenceLine
-              x={now * 1000}
-              label='Now'
+              y={limit}
+              lineStyle={{ stroke: palette.error.main, strokeDasharray: '3 3' }}
+            />
+          )}
+          <LinePlot />
+          {time >= night.start && time <= night.end && (
+            <ChartsReferenceLine
+              x={time * 1000}
+              label={timeLabel}
               labelAlign='start'
               labelStyle={{ ...tickLabelStyle, fill: palette.info.main }}
               lineStyle={{ stroke: palette.info.main, strokeWidth: 1.5 }}

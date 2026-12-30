@@ -33,8 +33,11 @@ export function wrapCentred(angle: number) {
   return wrapped > 180 ? wrapped - 360 : wrapped;
 }
 
-/** Rounds before separating the units, so that there are never 60 seconds. */
-function sexagesimal(value: number, decimals: number) {
+/**
+ * `uu:mm:ss`, from hours or degrees. Rounds before separating the units, so that there are
+ * never 60 seconds.
+ */
+export function toSexagesimal(value: number, decimals: number) {
   const scale = 10 ** decimals;
   const total = Math.round(Math.abs(value) * 3600 * scale);
   const units = Math.floor(total / (3600 * scale));
@@ -48,13 +51,13 @@ function sexagesimal(value: number, decimals: number) {
 }
 
 /** `dd:mm:ss.ss` */
-export const toDms = (degrees: number) => sexagesimal(degrees, 2);
+export const toDms = (degrees: number) => toSexagesimal(degrees, 2);
 
 /** `hh:mm:ss.ss` */
-export const toHms = (degrees: number) => sexagesimal(degrees / 15, 2);
+export const toHms = (degrees: number) => toSexagesimal(degrees / 15, 2);
 
 /** `hh:mm:ss` */
-export const toShortHms = (degrees: number) => sexagesimal(degrees / 15, 0);
+export const toShortHms = (degrees: number) => toSexagesimal(degrees / 15, 0);
 
 export function airmass(altitude: number) {
   const secM1 = 1 / sind(Math.max(3, altitude)) - 1;

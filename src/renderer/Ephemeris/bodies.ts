@@ -153,8 +153,11 @@ export function getMoon(unixSeconds: number): Ecliptic & { distance: number } {
   };
 }
 
-/** The altitude of the centre of a body from a site, without the refraction. */
-export function getAltitude(body: Body, unixSeconds: number, site: Site) {
+/**
+ * The altitude and azimuth, from the south to the east as in the TCC, of the centre of a
+ * body from a site, without the refraction.
+ */
+export function getAltAz(body: Body, unixSeconds: number, site: Site) {
   const moon = body === 'moon' ? getMoon(unixSeconds) : undefined;
   const { longitude, latitude } = moon ?? getSun(unixSeconds);
   const obliquity = getObliquity(getCenturies(unixSeconds));
@@ -172,10 +175,23 @@ export function getAltitude(body: Body, unixSeconds: number, site: Site) {
   const altitude = asind(
     sind(site.latitude) * sind(dec) + cosd(site.latitude) * cosd(dec) * cosd(ha)
   );
-  if (!moon) return altitude;
+  const az = wrapPos(
+    atan2d(
+      -cosd(dec) * sind(ha),
+      sind(site.latitude) * cosd(dec) * cosd(ha) -
+        cosd(site.latitude) * sind(dec)
+    )
+  );
   // The Moon is close enough for its altitude to depend on the position in the Earth.
-  return atan2d(sind(altitude) - EARTH_RADIUS / moon.distance, cosd(altitude));
+  const alt = moon
+    ? atan2d(sind(altitude) - EARTH_RADIUS / moon.distance, cosd(altitude))
+    : altitude;
+  return { alt, az };
 }
+
+/** The altitude of the centre of a body from a site, without the refraction. */
+export const getAltitude = (body: Body, unixSeconds: number, site: Site) =>
+  getAltAz(body, unixSeconds, site).alt;
 
 const PHASES = [
   'New',

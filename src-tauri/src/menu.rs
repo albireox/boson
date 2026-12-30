@@ -88,7 +88,9 @@ const SHORTCUTS: &[(&str, &str)] = &[
 
 /// The windows in the _Scripts_ menu and its submenus, with their names. An external script
 /// with one of these names is not shown.
-const SCRIPT_WINDOWS: [(&str, &str); 2] = [
+const SCRIPT_WINDOWS: [(&str, &str); 4] = [
+    ("altitude_calculator", "Altitude calculator"),
+    ("angle_converter", "Angle converter"),
     ("function_log", "Log function"),
     ("loop_commands", "Loop commands"),
 ];
@@ -628,6 +630,8 @@ mod tests {
         let others = [
             windows::MAIN,
             "signals",
+            "altitude_calculator",
+            "angle_converter",
             "apogee_dark",
             "boss_calibrations",
             "function_log",

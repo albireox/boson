@@ -60,6 +60,8 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
   - `scripts/` — The windows in the _Scripts_ menu, and what only they use. A new one goes here.
     - `LogFunction/`, `LoopCommands/`, `TestActors/`, `Versions/` — Windows based on scripts of STUI. `LogFunction/EventTracker.ts` finds the events in the replies, and `LoopCommands/LoopRunner.ts` sends the commands of a loop.
+    - `AltitudeCalculator/` — The position in the sky of a target at some time. `calculator.ts` has the logic, with the calculations of `Slew/` and `Ephemeris/`, and the plot is that of `Ephemeris/`.
+    - `AngleConverter/` — Converts angles between hours and degrees. `formats.ts` has the formats.
     - `ApogeeDark/`, `BossCalibrations/`, `StartupStatus/` — The rest of the windows in the _Startup_ submenu, which also has `TestActors/` and `Versions/`.
     - `CommandSequence/` — The window of a script that sends a list of commands once, with `LoopRunner`, and stops if one fails. Used by `ApogeeDark/` and `BossCalibrations/`. The commands to clean up after a failure are only sent if the user asks for it.
     - `ScriptWindow/` — The contents of the window of a script with the interface of the external ones: its parameters, the dry run (`GfaFocusSweep/` does not have it), and the log. `ScriptRunner.ts` runs it. Used by `ExternalScript/` and `GfaFocusSweep/`.

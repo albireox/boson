@@ -252,7 +252,7 @@ function Contents({ observatory, site }: ContentsProps) {
           </Panel>
 
           {/* It only changes once per minute. */}
-          <NightPlot night={night} now={Math.floor(now / 60) * 60} />
+          <NightPlot night={night} time={Math.floor(now / 60) * 60} />
         </Box>
       </WindowContent>
     </>

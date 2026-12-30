@@ -7,6 +7,8 @@
 - _Arrange windows_, in the _boson_ menu, moves the windows to use as much of the screen as possible with the minimum overlap. The main window goes to the top left corner. By default the windows keep their sizes. With _Resize when arranging_, in the _Interface_ preferences, they are also resized.
 - The _BOSS_ window shows the type of the last exposure next to its number and, while exposing, the number and type of the current one. The type is _?_ if boson did not see the command that started the exposure, and so is the number, at APO, until an exposure has been read after connecting. This is temporary, until the actors report the number and type when an exposure starts ([sdss/bossICC#8](https://github.com/sdss/bossICC/issues/8), [sdss/yao#32](https://github.com/sdss/yao/issues/32)).
 - The _BOSS_ window can take darks, at both observatories.
+- _Altitude calculator_, in the _Scripts_ menu, shows the altitude, the airmass, and the distance to the Moon of a target, now or some time later, and a plot for the night.
+- _Angle converter_, in the _Scripts_ menu, converts angles between hours and degrees, decimal or sexagesimal.
 
 ### ✨ Improved
 

@@ -7,6 +7,8 @@
     "preferences",
     "HAL",
     "alerts",
+    "altitude_calculator",
+    "angle_converter",
     "apogee",
     "apogee_dark",
     "axis_error",
