@@ -25,7 +25,7 @@ A script with the same `name` as one of those included in `boson`, ignoring the 
 - `group`: the submenu of _Scripts_ in which it is shown, for example `"Engineering"`. By default, it is directly in the menu. The case does not matter, and there is only one level.
 - `actors`: the actors to which the script can send commands. By default, none.
 - `observatories`: where it can be used, for example `["APO"]`. By default, in both. It is hidden from the menu in the other one.
-- `permissions`: `axes`, `robots`, or `semaphore`, for the commands that move the telescope, move the robots of the FPS, or take the semaphore of the MCP. For now `boson` does not grant them to any script.
+- `permissions`: `axes`, `robots`, or `semaphore`, for the commands that move the telescope, move the robots of the FPS, or take the semaphore of the MCP. `boson` grants `axes` and `robots` to the scripts that ask for them, but not `semaphore`. A command that can move both, such as `hal goto-field`, needs both.
 - `settings`: what the user can change in the _Scripts_ preferences, by name. See below.
 - `window`: its `width`, `height`, `minWidth`, `minHeight`, `maxWidth`, and `maxHeight`.
 

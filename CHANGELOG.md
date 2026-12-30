@@ -1,5 +1,11 @@
 # Changelog
 
+## Next release
+
+### 🚀 New
+
+- The external scripts can move the telescope and the robots, if they ask for the permissions `axes` or `robots` in their manifest. They still cannot take the semaphore of the MCP.
+
 ## 0.8.0-beta.4 - 2026-12-30
 
 ### 🚀 New

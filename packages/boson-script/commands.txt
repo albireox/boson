@@ -1,4 +1,5 @@
-# Commands that the external scripts can and cannot send, for those who write them. These
+# Commands that the external scripts can and cannot send without asking for a permission in
+# their manifest, for those who write them. boson grants `axes` and `robots`. These
 # are only examples: src-tauri/src/scripts/policy.rs decides, and its tests check this file.
 
 [allowed]
@@ -87,7 +88,7 @@ lcolamps off --all
 
 [not allowed]
 
-# Move the telescope, or can do it
+# Move the telescope, or can do it. They need the permission `axes`
 tcc track 10, 20 icrs
 tcc offset arc 0.01, 0
 tcc axis stop
@@ -96,21 +97,26 @@ lcotcc offset arc 0.01, 0
 cherno acquire
 cherno acquire --no-apply --apply
 cherno guide
+
+# Move the telescope and the robots, or can do it. They need both `axes` and `robots`
 hal goto-field
 hal auto
 hal script run test
 
-# Move the robots, or affect how they move
+# Move the robots, or affect how they move. They need the permission `robots`
 jaeger configuration load 1234
 jaeger home
 jaeger unlock
+jaeger explode 10
+jaeger goto 123 10 170
+jaeger unwind
 jaeger power off
 jaeger fvc loop
 jaeger ieb fbi led1 led2 5
 jaeger led on
 
-# The semaphore of the MCP
+# The semaphore of the MCP. boson does not grant this permission
 mcp sem_take
 
-# Send commands to other actors
+# Send commands to other actors, including the MCP, so it is never allowed
 apogeeql passAlong actor=tcc cmd="axis stop"

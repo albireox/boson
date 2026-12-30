@@ -9,7 +9,8 @@
 //!
 //! A script can only command the actors in its manifest. Besides, some commands need a
 //! permission, which the script has to ask for in its manifest and boson has to grant.
-//! For now boson does not grant any: see [`GRANTED`].
+//! It grants those to move the telescope and the robots, but not the one to take the
+//! semaphore of the MCP: see [`GRANTED`].
 //!
 //! For the actors that can move the telescope or the robots, themselves or by asking other actor, only
 //! the commands known to be safe are allowed. The TCC accepts abbreviations (`off` is
@@ -35,7 +36,7 @@ pub enum Permission {
 }
 
 /// The permissions that the scripts can have, if their manifest includes them.
-const GRANTED: &[Permission] = &[];
+const GRANTED: &[Permission] = &[Permission::Axes, Permission::Robots];
 
 impl Permission {
     fn description(self) -> &'static str {
@@ -498,9 +499,37 @@ mod tests {
     }
 
     #[test]
-    fn asking_for_a_permission_is_not_enough() {
-        let manifest = manifest(&[Permission::Axes, Permission::Semaphore]);
-        assert!(check(&manifest, "APO", "mcp sem_take").is_err());
-        assert!(check(&manifest, "APO", "mcp alt move 10").is_err());
+    fn asking_for_the_semaphore_is_not_enough() {
+        let manifest = manifest(&[Permission::Axes, Permission::Robots, Permission::Semaphore]);
+        for command in ["mcp sem_take", "mcp SEM_STEAL", "mcp sem_give"] {
+            let error = check(&manifest, "APO", command).unwrap_err();
+            assert!(error.to_string().contains("semaphore"), "{error}");
+        }
+    }
+
+    #[test]
+    fn grants_moving_the_telescope_and_the_robots_to_those_that_ask() {
+        let axes = [Permission::Axes];
+        let robots = [Permission::Robots];
+        let both = [Permission::Axes, Permission::Robots];
+        for (command, needed) in [
+            ("tcc offset arc 0.0, 0.015", &axes[..]),
+            ("jaeger unlock", &robots),
+            ("jaeger explode 10", &robots),
+            ("jaeger explode --one 123 5", &robots),
+            ("jaeger goto 123 10 170", &robots),
+            ("jaeger unwind", &robots),
+            ("hal script run eveningcals", &both),
+        ] {
+            for requested in [&[][..], &axes, &robots, &both] {
+                let expected = needed.iter().all(|needed| requested.contains(needed));
+                let result = check(&manifest(requested), "APO", command);
+                assert_eq!(
+                    result.is_ok(),
+                    expected,
+                    "{command} with {requested:?}"
+                );
+            }
+        }
     }
 }
