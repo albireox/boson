@@ -76,8 +76,9 @@ impl Hub {
         let client = client();
         client.connect(self.settings("apo"), Some(PASSWORD.into()));
         wait_state(&client, ConnectionState::Connected).await;
-        // The list of users is requested when connecting.
-        wait_reply(&client, "hub :").await;
+        // The lists of users and actors are requested when connecting, in any order.
+        wait_reply(&client, "hub i users=").await;
+        wait_reply(&client, "hub i Actors=").await;
         client
     }
 }
@@ -117,6 +118,15 @@ async fn serve(stream: TcpStream, received: Arc<Mutex<Vec<String>>>) {
                  {NAME} {id} hub i Commanders=\"{NAME}\",\"APO.John\",\"hal.hal\"\r\
                  {NAME} {id} hub i users=\"{NAME}\",\"APO.John\"\r\
                  {NAME} {id} hub : \r"
+            ),
+            "hub actors" => format!(
+                "{NAME} {id} hub i Actors=\"hub\",\"tcc\"\r\
+                 {NAME} {id} hub : \r"
+            ),
+            // The hub tells everybody when an actor connects.
+            "tcc connect" => format!(
+                ".hub 0 hub i Actors=\"hub\",\"tcc\",\"hal\"\r\
+                 {NAME} {id} tcc : \r"
             ),
             // As in tron/Vocab/msg.py.
             _ if command.starts_with("msg ") => format!(
@@ -355,6 +365,20 @@ async fn does_not_request_keywords_of_other_observatories() {
     .expect("no requests");
     sleep(Duration::from_millis(50)).await;
     assert_eq!(requests(), ["hal", "other", "tcc"]);
+}
+
+#[tokio::test]
+async fn lists_actors() {
+    let hub = Hub::new("127.0.0.1:0").await;
+    let client = hub.connect().await;
+
+    let actors = || client.keyword("hub.Actors").unwrap().values;
+    assert_eq!(actors(), ["hub", "tcc"]);
+    // The user did not ask for it.
+    assert!(wait_reply(&client, "Actors=").await.internal);
+
+    client.send_command("tcc connect", false).await.unwrap();
+    assert_eq!(actors(), ["hub", "tcc", "hal"]);
 }
 
 #[tokio::test]

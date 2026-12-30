@@ -20,6 +20,7 @@ With RabbitMQ:
 With Tron:
 
 - The password is the one for the program (for example, `apo`). The user can be any name, and identifies who sends the commands. By default it is the name of the user in the computer. If it is already in use the hub adds a number to it.
+- The list of actors in the log windows has all those connected to the hub, and changes when one connects or disconnects. With RabbitMQ, which does not have a list, it only has those that have sent something.
 - The log shows when the commands of other users start and end. For the commands sent from `boson` enable the internal messages to see it.
 
 In both cases:

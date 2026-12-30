@@ -8,16 +8,19 @@
 import { Divider } from '@mui/material';
 import { ListFilter } from 'lucide-react';
 import { BosonIconMenu, BosonMenuItem } from 'renderer/components';
+import { useKeyword } from 'renderer/hooks';
+import { getActors } from '../actors';
+import { useSeenActors } from '../replies';
 import { useLogConfig } from '../useLogConfig';
-import { useActors } from '../replies';
 
 export default function ActorButton() {
-  const seen = useActors();
+  const seen = useSeenActors();
+  // The hub sends it again when an actor connects or disconnects.
+  const connected = useKeyword('hub.Actors');
 
   const { config, toggleActor, clearActors } = useLogConfig();
 
-  // Include the selected actors even if they have not said anything.
-  const actors = Array.from(new Set([...seen, ...config.actors])).sort();
+  const actors = getActors(connected, seen, config.actors);
 
   return (
     <BosonIconMenu

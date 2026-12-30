@@ -130,13 +130,13 @@ impl Session {
 }
 
 impl Session {
-    /// The command to get the list of users, which is only needed when connecting. It
-    /// must not have any other effect. RabbitMQ does not tell the clients who else is
-    /// connected.
-    pub fn users_command(&self) -> Option<&'static str> {
+    /// The commands to get the lists of users and actors, which are only needed when
+    /// connecting. They must not have any other effect. RabbitMQ does not tell the clients
+    /// who else is connected.
+    pub fn list_commands(&self) -> &'static [&'static str] {
         match self {
-            Self::Amqp(_) => None,
-            Self::Tron(_) => Some(tron::USERS_COMMAND),
+            Self::Amqp(_) => &[],
+            Self::Tron(_) => &[tron::USERS_COMMAND, tron::ACTORS_COMMAND],
         }
     }
 }

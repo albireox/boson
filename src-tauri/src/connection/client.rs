@@ -513,7 +513,7 @@ impl Client {
                     has_connected = true;
 
                     let name = session.name().to_string();
-                    let users_command = session.users_command();
+                    let list_commands = session.list_commands();
                     let mut connected = status(ConnectionState::Connected);
                     connected.user = session.user(&settings).to_string();
                     connected.connected_at = Some(now());
@@ -522,7 +522,7 @@ impl Client {
                         return;
                     }
 
-                    if let Some(command) = users_command {
+                    for command in list_commands {
                         let client = self.clone();
                         tokio::spawn(async move {
                             let _ = client.send_command(command, true).await;

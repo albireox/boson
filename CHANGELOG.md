@@ -11,6 +11,7 @@
 
 ### ✨ Improved
 
+- With Tron, the list of actors in the log windows has all those that are connected to the hub, and not only those that have sent something. It changes when an actor connects or disconnects.
 - `Cmd+W`, or `Ctrl+W` in Linux, closes the selected tab of a log window. In macOS it still closes the window if there is only one tab.
 - To rename a tab of the log click on its label once it is selected, and write the name there, instead of double-clicking on it.
 - _Dry run_, in the windows of the external scripts, is not selected by default, so _Run_ sends the commands.

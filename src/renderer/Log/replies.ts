@@ -33,7 +33,7 @@ export function useReceiveReplies() {
 }
 
 /** The names of the actors that have sent any reply. */
-export function useActors() {
+export function useSeenActors() {
   const replies = getReplyStore();
   return React.useSyncExternalStore(replies.subscribe, () => replies.actors);
 }

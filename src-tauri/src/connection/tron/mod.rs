@@ -15,5 +15,5 @@
 mod message;
 mod session;
 
-pub use message::{USERS_COMMAND, keywords_command};
+pub use message::{ACTORS_COMMAND, USERS_COMMAND, keywords_command};
 pub use session::{Replies, Session};

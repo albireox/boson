@@ -84,6 +84,10 @@ pub fn keywords_command(actor: &str, keywords: &[&str]) -> String {
 /// that the hub sends them when they change. See `CmdrDict` in `tron/hub.py`.
 pub const USERS_COMMAND: &str = "hub commanders";
 
+/// The command to get the list of actors that are connected, as `Actors="<name>",...`. After
+/// that the hub sends it when one connects or disconnects. See `NubDict` in `tron/hub.py`.
+pub const ACTORS_COMMAND: &str = "hub actors";
+
 /// Converts messages to the replies used by the rest of boson.
 pub struct Decoder {
     /// Our name in the hub.
