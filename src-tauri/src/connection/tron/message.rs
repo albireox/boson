@@ -12,7 +12,9 @@ use std::collections::HashMap;
 use anyhow::{Context, Result};
 use serde_json::Value;
 
-use crate::connection::types::{ActorReply, Keywords, ReplyCode, is_commander, keyword_values};
+use crate::connection::types::{
+    ActorReply, Announcement, Keywords, ReplyCode, is_commander, keyword_values,
+};
 
 /// Older versions of boson use these IDs for the commands that the user did not send.
 const FIRST_INTERNAL_ID: i64 = 60_000;
@@ -135,6 +137,7 @@ impl Decoder {
             code: message.code,
             internal: false,
             keywords,
+            announcement: None,
         }
     }
 
@@ -146,6 +149,7 @@ impl Decoder {
         message: &Message,
         keywords: &Keywords,
     ) -> Option<ActorReply> {
+        let mut announcement = None;
         let (code, state, running) = if let Some(values) = keywords.get("CmdQueued") {
             // The other values are the time and the ID that the hub sends to the actor.
             let [xid, _, commander, id, actor, _, command] = values.as_slice() else {
@@ -160,6 +164,14 @@ impl Decoder {
                 command: format!("{} {}", actor.as_str()?, command.as_str()?),
             };
             self.running.insert(xid.as_i64()?, running.clone());
+            announcement =
+                id.as_i64()
+                    .and_then(|id| u32::try_from(id).ok())
+                    .map(|id| Announcement {
+                        command_id: command_id(commander, id),
+                        actor: actor.as_str().unwrap_or_default().to_string(),
+                        command: command.as_str().unwrap_or_default().to_string(),
+                    });
             (ReplyCode::Started, "CmdStarted", running)
         } else {
             let [xid, code] = keywords.get("CmdDone")?.as_slice() else {
@@ -186,6 +198,7 @@ impl Decoder {
             code,
             internal: running.internal,
             keywords: keywords.clone(),
+            announcement,
         })
     }
 }
@@ -408,9 +421,16 @@ mod tests {
         assert_eq!(start.commander_id.as_deref(), Some("APO.Other"));
         assert_eq!(start.command_id, None);
         assert!(!start.internal);
+        // With the same ID as the replies.
+        let announcement = start.announcement.unwrap();
+        assert_eq!(announcement.actor, "tcc");
+        assert_eq!(announcement.command, "track 1,2");
+        let reply = decode(&mut decoder, "APO.Other 3 tcc i moving");
+        assert_eq!(reply.command_id, Some(announcement.command_id));
 
         let end = decode(&mut decoder, r#".hub 0 cmds d CmdDone=1,"f""#);
         assert_eq!(end.code, ReplyCode::Failed);
+        assert_eq!(end.announcement, None);
         assert_eq!(end.text, "APO.Other CmdDone tcc track 1,2");
 
         // It started before we connected, or we have already seen its end.

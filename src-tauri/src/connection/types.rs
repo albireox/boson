@@ -164,6 +164,15 @@ pub fn is_commander(name: &str, commander_id: &str) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
 }
 
+/// A command that an actor is going to receive.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Announcement {
+    pub command_id: String,
+    pub actor: String,
+    /// Without the actor.
+    pub command: String,
+}
+
 /// A reply from an actor, as received by a session.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ActorReply {
@@ -180,6 +189,11 @@ pub struct ActorReply {
     pub keywords: Keywords,
     /// The text to show.
     pub text: String,
+    /// If this is not from an actor but the server saying that someone sent a command. Only
+    /// Tron does it. In RabbitMQ boson would have to receive the commands, and then the broker
+    /// would not report those sent to an actor that is not connected. For that reason it is
+    /// not sent to the front-end.
+    pub announcement: Option<Announcement>,
 }
 
 impl ActorReply {

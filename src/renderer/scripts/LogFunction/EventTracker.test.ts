@@ -367,7 +367,7 @@ describe('EventTracker', () => {
       ])
     ).toEqual([
       ['Exposure started', '900 s', 'info'],
-      ['Exposure finished', '408843', 'success'],
+      ['Exposure finished', '408844', 'success'],
       ['Exposure started', '4 s', 'info'],
       ['Exposure aborted', '', 'warning'],
     ]);

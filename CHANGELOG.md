@@ -5,6 +5,13 @@
 ### 🚀 New
 
 - _Arrange windows_, in the _boson_ menu, moves the windows to use as much of the screen as possible with the minimum overlap. The main window goes to the top left corner. By default the windows keep their sizes. With _Resize when arranging_, in the _Interface_ preferences, they are also resized.
+- The _BOSS_ window shows the type of the last exposure next to its number and, while exposing, the number and type of the current one. The type is _?_ if boson did not see the command that started the exposure, and so is the number, at APO, until an exposure has been read after connecting.
+- The _BOSS_ window can take darks, at both observatories.
+
+### 🔧 Fixed
+
+- At APO the number of the last BOSS exposure, in the _BOSS_ and _Log function_ windows, is that of the files, instead of one less.
+- At LCO the number of the last exposure in the _BOSS_ window only changes when the exposure has been read, instead of when it starts.
 
 ## 0.8.0-beta.3 - 2026-12-29
 

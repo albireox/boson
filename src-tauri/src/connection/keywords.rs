@@ -253,6 +253,7 @@ mod tests {
             internal: false,
             keywords: Keywords::from([(name.into(), vec![json!(value)])]),
             text: String::new(),
+            announcement: None,
         }
     }
 

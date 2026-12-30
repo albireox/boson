@@ -16,6 +16,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
     - `session.rs` — A single connection to any type of server.
     - `amqp/`, `tron/` — The implementation for each type of server. `session.rs` has the connection and `message.rs` the message format.
     - `keywords.rs` — The last value of each keyword, the history of a few of them, and the last value for each element (such as a positioner) of those that are sent once for each one.
+    - `exposures.rs` — The numbers and flavours of the BOSS exposures, from the commands that start them and the state of the actors, as the keywords `boson.bossCurrent` and `boson.bossLast`. They are created by boson and do not exist in the server.
     - `session_log.rs` — All the replies since the connection was opened, in a temporary file, for _Download logs_.
     - `types.rs` — The types common to all the servers, and those shared with the front-end.
   - `src/commands.rs` — The functions that the front-end can call.
@@ -111,6 +112,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
 - Only change to the tunnel to the other observatory before connecting for the first time after the user, or the start of the application, asks for it. Never do it when a connection is lost, since the commands would go to a different telescope.
 - The tunnels to both observatories can have the same host and port, so a server is identified by its observatory, host, and port.
 - Check that the exchange exists, but do not create it. Its properties are decided by the actors or the broker.
+- Do not subscribe to the commands of other clients in RabbitMQ (`command.<actor>`). The broker would deliver them to boson, and then nobody would know that an actor is not connected. Tron announces all the commands.
 - The sounds depend on the keywords and codes of the replies, never on their text. The actors repeat the values, so compare them with the previous ones. The exception is the sound of the chat messages, which is part of their notification (`process` in `chat.rs`).
 - Never install an update, or restart the application, unless the user asks for it. Do not change the public key of the updates or the identifier of the application, since the existing installations could not be updated.
 - Do not block the event loop. The keychain can block, so use `spawn_blocking`.

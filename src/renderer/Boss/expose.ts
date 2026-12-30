@@ -11,6 +11,7 @@ export const FLAVOURS = {
   object: 'Object',
   arc: 'Arc',
   flat: 'Flat',
+  dark: 'Dark',
   bias: 'Bias',
 } as const;
 

@@ -14,15 +14,16 @@ import {
   getCameraState,
   getExposeCommand,
   getExposeProblem,
-  getExposureNumber,
   getFan,
   getFanCommand,
+  getLastNumber,
   getMechanism,
   getMechanismCommand,
   getMotors,
   getPowerState,
   getProblems,
   getReadings,
+  isExposureActive,
   MECHANISMS,
 } from './yao';
 
@@ -57,10 +58,31 @@ describe('cameras', () => {
   });
 
   it('gets the number of the last exposure', () => {
-    expect(getExposureNumber(keyword([11], 5), keyword([10], 4))).toBe(11);
-    expect(getExposureNumber(keyword([11], 5), keyword([12], 6))).toBe(12);
-    expect(getExposureNumber(undefined, keyword([12]))).toBe(12);
-    expect(getExposureNumber(undefined, undefined)).toBeUndefined();
+    const idle = keyword(['IDLE', 'POWERON']);
+    const seen = keyword([11, 'arc']);
+    expect(getLastNumber(keyword([10]), seen, undefined, idle)).toBe(11);
+    expect(getLastNumber(keyword([12]), seen, undefined, idle)).toBe(12);
+    // yao has just started.
+    expect(
+      getLastNumber(keyword([-1]), undefined, undefined, idle)
+    ).toBeUndefined();
+
+    // It has started, but it may not have been read.
+    const next = keyword([13]);
+    expect(getLastNumber(undefined, seen, next, idle)).toBe(11);
+    const copy = { ...next, isCopy: true };
+    expect(getLastNumber(undefined, seen, copy, idle)).toBe(13);
+    const exposing = keyword(['EXPOSING', 'READOUT_PENDING']);
+    expect(getLastNumber(undefined, seen, copy, exposing)).toBe(11);
+  });
+
+  it('knows if there is an exposure', () => {
+    const get = (...names: string[]) => isExposureActive(keyword(names));
+    expect(get('EXPOSING', 'READOUT_PENDING')).toBe(true);
+    expect(get('READING')).toBe(true);
+    expect(get('IDLE', 'READOUT_PENDING')).toBe(true);
+    expect(get('IDLE', 'POWERON')).toBe(false);
+    expect(isExposureActive(undefined)).toBe(false);
   });
 });
 
@@ -77,6 +99,9 @@ describe('exposures', () => {
     );
     expect(getExposeCommand({ flavour: 'flat', time: 10, count: 2 })).toBe(
       'yao expose --flat 10 --count 2'
+    );
+    expect(getExposeCommand({ flavour: 'dark', time: 900, count: 1 })).toBe(
+      'yao expose --dark 900'
     );
     expect(getExposeCommand({ flavour: 'object', time: 900, count: 1 })).toBe(
       'yao expose --object 900'

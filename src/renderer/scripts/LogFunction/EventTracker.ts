@@ -9,6 +9,7 @@
 // Function` script of STUIAdditions.
 
 import type { Reply } from 'renderer/api';
+import { FILE_NUMBER_OFFSET } from 'renderer/Boss/bossIcc';
 import type { Severity } from 'renderer/components';
 import { formatLoadedId, getConfigurationId } from 'renderer/fpsStatus';
 import { getGang } from 'renderer/gangStatus';
@@ -361,7 +362,8 @@ export default class EventTracker {
       }
     },
     'boss.exposureId': (keyword) => {
-      this.bossId = getNumber(keyword) ?? this.bossId;
+      const id = getNumber(keyword);
+      if (id !== undefined) this.bossId = id + FILE_NUMBER_OFFSET;
     },
     'boss.exposureState': (keyword, reply) => {
       const state = getString(keyword)?.toUpperCase() ?? '';

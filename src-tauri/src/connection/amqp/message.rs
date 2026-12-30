@@ -58,6 +58,7 @@ pub fn parse_reply(properties: &BasicProperties, data: &[u8]) -> Result<ActorRep
         ),
         keywords: body_to_keywords(body),
         text,
+        announcement: None,
     })
 }
 

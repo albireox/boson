@@ -7,7 +7,7 @@
 
 // From the `BOSS Calibrations` script of STUIAdditions.
 
-import { getDarkCommand, getExposeCommand } from 'renderer/Boss/bossIcc';
+import { getExposeCommand } from 'renderer/Boss/bossIcc';
 import { getLampCommand, getPetalsCommand } from 'renderer/Mcp/commands';
 
 /** As written by the user. The times are in seconds. */
@@ -89,12 +89,12 @@ export function getCalibrations(
     return { commands: [], errors };
   }
 
-  const expose = (flavour: 'bias' | 'arc' | 'flat', time?: number) =>
+  const expose = (flavour: 'bias' | 'dark' | 'arc' | 'flat', time?: number) =>
     getExposeCommand({ flavour, time, count: 1 }, version);
   const commands = [
     getPetalsCommand(false),
     ...Array<string>(biases).fill(expose('bias')),
-    ...(darkTime > 0 ? [getDarkCommand(darkTime, version)] : []),
+    ...(darkTime > 0 ? [expose('dark', darkTime)] : []),
   ];
   if (usesArcLamps) {
     commands.push(getLampCommand('hgcd', true), getLampCommand('ne', true));

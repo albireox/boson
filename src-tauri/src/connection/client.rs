@@ -19,12 +19,13 @@ use tokio::sync::oneshot;
 use tokio::task::AbortHandle;
 use tokio::time::Instant;
 
+use super::exposures::{self, ExposureTracker};
 use super::keywords::{Keyword, KeywordChanges, KeywordTracker, split_name};
 use super::session::{ConnectError, Replies, Session};
 use super::session_log::{SessionLog, Snapshot};
 use super::types::{
-    ActorReply, CommandResult, ConnectionSettings, ConnectionState, ConnectionStatus, Keywords,
-    Reply, ReplyCode, is_commander,
+    ActorReply, Announcement, CommandResult, ConnectionSettings, ConnectionState, ConnectionStatus,
+    Keywords, Reply, ReplyCode, is_commander,
 };
 
 /// Replies are sent to the application in batches, at most this often. The first one after
@@ -70,6 +71,7 @@ struct Inner {
     pending: Mutex<HashMap<String, PendingCommand>>,
     log: Mutex<ReplyLog>,
     keywords: Mutex<KeywordTracker>,
+    exposures: Mutex<ExposureTracker>,
 }
 
 /// A command that has been sent and is still running.
@@ -128,6 +130,7 @@ impl Client {
                 session: SessionLog::default(),
             }),
             keywords: Mutex::default(),
+            exposures: Mutex::default(),
         }))
     }
 
@@ -228,6 +231,8 @@ impl Client {
             let mut missing: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
             for name in names.iter().filter(|name| !is_current(name)) {
                 match split_name(name) {
+                    // They are created by boson.
+                    Some((exposures::ACTOR, _)) => {}
                     Some((actor, keyword)) => missing.entry(actor).or_default().push(keyword),
                     None => log::warn!("Ignoring invalid keyword {name:?}."),
                 }
@@ -298,6 +303,13 @@ impl Client {
             Keywords::new(),
             format!("{commander_id} CmdSent {actor} {command_string}"),
         );
+
+        // Before the actor can reply.
+        lock(&self.0.exposures).add_command(&Announcement {
+            command_id: command_id.clone(),
+            actor: actor.to_string(),
+            command: command_string.to_string(),
+        });
 
         if let Err(error) = session
             .send(actor, command_string, &command_id, &commander_id)
@@ -410,6 +422,7 @@ impl Client {
                     let mut log = lock(&self.0.log);
                     log.session.start(&status.observatory, now());
                 }
+                lock(&self.0.exposures).reset();
                 *lock(&self.0.session) = Some(Arc::new(session));
             }
             None => self.drop_session(),
@@ -529,7 +542,20 @@ impl Client {
 
     fn handle_reply(&self, reply: ActorReply, name: &str) {
         let date = now();
-        lock(&self.0.keywords).add(&reply, date);
+        let exposure_keywords = {
+            let mut exposures = lock(&self.0.exposures);
+            if let Some(command) = &reply.announcement {
+                exposures.add_command(command);
+            }
+            exposures.add_reply(&reply)
+        };
+        {
+            let mut keywords = lock(&self.0.keywords);
+            keywords.add(&reply, date);
+            if !exposure_keywords.is_empty() {
+                keywords.add(&exposures::create_reply(exposure_keywords), date);
+            }
+        }
 
         let is_internal_command = reply.command_id.as_ref().is_some_and(|command_id| {
             lock(&self.0.pending)

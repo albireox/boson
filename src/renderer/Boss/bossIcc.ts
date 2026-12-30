@@ -18,6 +18,7 @@ const FLAVOUR_NAMES: Record<Flavour, string> = {
   object: 'science',
   arc: 'arc',
   flat: 'flat',
+  dark: 'dark',
   bias: 'bias',
 };
 
@@ -37,22 +38,9 @@ export function getExposeCommand(
   { flavour, time }: Exposure,
   version: string | undefined
 ) {
-  return getCommand(FLAVOUR_NAMES[flavour], time, version);
-}
-
-/** The form does not have darks, which are only part of the calibrations. */
-export function getDarkCommand(time: number, version: string | undefined) {
-  return getCommand('dark', time, version);
-}
-
-function getCommand(
-  name: string,
-  time: number | undefined,
-  version: string | undefined
-) {
   const option = isPosix(version) ? '--itime ' : 'itime=';
   const seconds = time === undefined ? '' : ` ${option}${time}`;
-  return `boss exposure ${name}${seconds}`;
+  return `boss exposure ${FLAVOUR_NAMES[flavour]}${seconds}`;
 }
 
 /** Sends a command to the controller of the cameras. The actor replies with its output. */
@@ -85,6 +73,18 @@ function getAbortedProblem(version: string | undefined) {
 
 function getState(keyword: Keyword | undefined) {
   return getString(keyword)?.toUpperCase();
+}
+
+/**
+ * What has to be added to `boss.exposureId` to get the number of the files, since the DAQ adds
+ * one to the number that the actor gives it. In all the versions (`docs/legacy.md`).
+ */
+export const FILE_NUMBER_OFFSET = 1;
+
+/** Whether there is an exposure that has not been read yet, or cannot be. */
+export function isExposureActive(keyword: Keyword | undefined) {
+  const state = getState(keyword);
+  return state !== undefined && !['IDLE', 'ABORTED'].includes(state);
 }
 
 /** Why it is not possible to expose, from the current `boss.exposureState`. */

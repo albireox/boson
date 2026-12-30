@@ -10,10 +10,10 @@ import type { Keyword } from 'renderer/api';
 import {
   canAbort,
   getAbortCommands,
-  getDarkCommand,
   getExposeCommand,
   getExposeProblem,
   getRawCommand,
+  isExposureActive,
 } from './bossIcc';
 
 const OLD = [undefined, '', 'unknown', '6.0.4', '6.0.5a1'];
@@ -97,11 +97,27 @@ describe('exposures at APO', () => {
   });
 });
 
+describe('isExposureActive', () => {
+  it('is until the exposure is read or aborted', () => {
+    const get = (state: string) =>
+      isExposureActive({ values: [state, 0, 0] } as unknown as Keyword);
+    for (const name of ['FLUSHING', 'INTEGRATING', 'LEGIBLE', 'READING']) {
+      expect(get(name), name).toBe(true);
+    }
+    expect(get('IDLE')).toBe(false);
+    expect(get('ABORTED')).toBe(false);
+    expect(isExposureActive(undefined)).toBe(false);
+  });
+});
+
 describe('other commands at APO', () => {
   it('depend on the version', () => {
     // See `docs/legacy.md`, in bossICC.
-    expect(getDarkCommand(20, '6.0.4')).toBe('boss exposure dark itime=20');
-    expect(getDarkCommand(20, '7.0.0')).toBe('boss exposure dark --itime 20');
+    const dark = { flavour: 'dark', time: 20, count: 1 } as const;
+    expect(getExposeCommand(dark, '6.0.4')).toBe('boss exposure dark itime=20');
+    expect(getExposeCommand(dark, '7.0.0')).toBe(
+      'boss exposure dark --itime 20'
+    );
     expect(getRawCommand('1 tcheck 2 tcheck', undefined)).toBe(
       'boss sp1cam raw=1 tcheck 2 tcheck'
     );

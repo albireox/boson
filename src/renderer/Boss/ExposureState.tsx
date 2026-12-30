@@ -8,14 +8,22 @@
 import { LinearProgress } from '@mui/material';
 import { Field, Panel, Value } from 'renderer/components';
 import { useIsCurrent, useKeywords, useNow } from 'renderer/hooks';
-import { getString } from 'renderer/keywords';
+import { getNumber, getString } from 'renderer/keywords';
 import {
   canAbort,
+  FILE_NUMBER_OFFSET,
   getAbortCommands,
   getExposeCommand,
   getExposeProblem,
+  isExposureActive,
 } from './bossIcc';
 import ExposeForm from './ExposeForm';
+import {
+  CURRENT_KEYWORD,
+  formatCurrent,
+  formatLast,
+  LAST_KEYWORD,
+} from './lastExposure';
 import { getExposureProgress } from './status';
 
 /** The state of the exposure at APO, and the form to take one. */
@@ -24,12 +32,23 @@ export default function ExposureState() {
     'boss.exposureState',
     'boss.exposureId',
     'boss.version',
+    CURRENT_KEYWORD,
+    LAST_KEYWORD,
   ]);
   const isCurrent = useIsCurrent();
   const keyword = keywords['boss.exposureState'];
   const current = isCurrent(keyword);
   const currentKeyword = current ? keyword : undefined;
-  const exposureId = getString(keywords['boss.exposureId']);
+  const exposure = isCurrent(keywords[CURRENT_KEYWORD])
+    ? keywords[CURRENT_KEYWORD]
+    : undefined;
+  const note = isExposureActive(currentKeyword)
+    ? formatCurrent(getNumber(exposure), exposure, FILE_NUMBER_OFFSET)
+    : formatLast(
+        getNumber(keywords['boss.exposureId']),
+        keywords[LAST_KEYWORD],
+        FILE_NUMBER_OFFSET
+      );
   // The actor may have been updated, or gone back to the previous version, since then.
   const version = isCurrent(keywords['boss.version'])
     ? getString(keywords['boss.version'])
@@ -43,7 +62,7 @@ export default function ExposureState() {
   );
 
   return (
-    <Panel title='Exposure' note={exposureId && `Last: ${exposureId}`}>
+    <Panel title='Exposure' note={note}>
       <Field label='Status'>
         <Value current={current} severity={paused ? 'warning' : 'normal'}>
           {label}

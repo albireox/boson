@@ -18,10 +18,16 @@ import {
   Value,
 } from 'renderer/components';
 import { useFeedback, useIsCurrent, useKeywords } from 'renderer/hooks';
-import { getString } from 'renderer/keywords';
+import { getNumber, getString } from 'renderer/keywords';
 import Columns from './Columns';
 import EnvironmentPanel from './EnvironmentPanel';
 import ExposeForm from './ExposeForm';
+import {
+  CURRENT_KEYWORD,
+  formatCurrent,
+  formatLast,
+  LAST_KEYWORD,
+} from './lastExposure';
 import LcoCollimator from './LcoCollimator';
 import {
   ABORT_COMMANDS,
@@ -33,14 +39,15 @@ import {
   getCameraState,
   getExposeCommand,
   getExposeProblem,
-  getExposureNumber,
   getFan,
   getFanCommand,
+  getLastNumber,
   getMechanism,
   getMechanismCommand,
   getPowerState,
   getProblems,
   getReadings,
+  isExposureActive,
   MECHANISMS,
   STATUS_COMMANDS,
 } from './yao';
@@ -89,6 +96,8 @@ function Exposure() {
     'yao.sp2_status_names',
     'yao.next_exposure_no',
     'yao.sp2_last_exposure_no',
+    CURRENT_KEYWORD,
+    LAST_KEYWORD,
   ]);
   const isCurrent = useIsCurrent();
 
@@ -96,16 +105,25 @@ function Exposure() {
   const currentNames = isCurrent(names) ? names : undefined;
   const state = getCameraState(names);
   const power = getPowerState(names);
-  const exposureNumber = getExposureNumber(
-    keywords['yao.next_exposure_no'],
-    keywords['yao.sp2_last_exposure_no']
+  const exposure = keywords[CURRENT_KEYWORD];
+  const next = keywords['yao.next_exposure_no'];
+  const last = keywords[LAST_KEYWORD];
+  const number = getLastNumber(
+    keywords['yao.sp2_last_exposure_no'],
+    last,
+    next,
+    currentNames
   );
+  const note = isExposureActive(currentNames)
+    ? formatCurrent(
+        // Despite its name, it is that of the exposure that has started.
+        isCurrent(next) ? getNumber(next) : undefined,
+        isCurrent(exposure) ? exposure : undefined
+      )
+    : formatLast(number, last);
 
   return (
-    <Panel
-      title='Exposure'
-      note={exposureNumber !== undefined && `Last: ${exposureNumber}`}
-    >
+    <Panel title='Exposure' note={note}>
       <Field label='Status'>
         <Value current={isCurrent(names)} severity={state.severity}>
           {state.label}

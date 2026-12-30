@@ -107,12 +107,32 @@ function getLatest(...keywords: (Keyword | undefined)[]) {
   );
 }
 
-/** The number of the current exposure or, if there is none, of the last one. */
-export function getExposureNumber(
+/** Whether there is an exposure that has not been read yet. */
+export function isExposureActive(keyword: Keyword | undefined) {
+  return ['Exposing', 'Readout pending', 'Reading', 'Fetching'].includes(
+    getCameraState(keyword).label
+  );
+}
+
+/**
+ * The number of the last exposure that was read. yao only sends it with its status, so it can
+ * also be the one that boson has seen, or that of the last exposure that started before
+ * connecting, `next_exposure_no`, if the cameras are now idle.
+ */
+export function getLastNumber(
+  status: Keyword | undefined,
+  seen: Keyword | undefined,
   next: Keyword | undefined,
-  last: Keyword | undefined
+  names: Keyword | undefined
 ) {
-  return getNumber(getLatest(next, last));
+  const isNextRead = next?.isCopy && getCameraState(names).label === 'Idle';
+  // They always increase. After it starts, yao sends -1.
+  const last = Math.max(
+    ...[status, seen, isNextRead ? next : undefined].map(
+      (keyword) => getNumber(keyword) ?? -1
+    )
+  );
+  return last < 0 ? undefined : last;
 }
 
 export const MECHANISMS = ['shutter', 'left', 'right'] as const;

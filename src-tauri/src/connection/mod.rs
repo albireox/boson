@@ -17,6 +17,7 @@
 
 mod amqp;
 mod client;
+mod exposures;
 mod keywords;
 mod session;
 mod session_log;
