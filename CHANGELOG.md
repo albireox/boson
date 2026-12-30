@@ -20,6 +20,7 @@
 
 ### 🔧 Fixed
 
+- With Tron, boson does not request the keywords of actors that do not exist at the observatory to which it is connected, for example if a window of the other one is open. The hub sent an error to all the users for each of those actors.
 - At APO the number of the last BOSS exposure, in the _BOSS_ and _Log function_ windows, is that of the files, instead of one less.
 - At LCO the number of the last exposure in the _BOSS_ window only changes when the exposure has been read, instead of when it starts.
 

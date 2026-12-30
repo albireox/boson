@@ -72,7 +72,11 @@ struct Inner {
     log: Mutex<ReplyLog>,
     keywords: Mutex<KeywordTracker>,
     exposures: Mutex<ExposureTracker>,
+    actors: Mutex<ActorsByObservatory>,
 }
+
+/// The names of the actors of each observatory.
+pub type ActorsByObservatory = HashMap<String, Vec<String>>;
 
 /// A command that has been sent and is still running.
 struct PendingCommand {
@@ -131,6 +135,7 @@ impl Client {
             }),
             keywords: Mutex::default(),
             exposures: Mutex::default(),
+            actors: Mutex::default(),
         }))
     }
 
@@ -153,6 +158,12 @@ impl Client {
     /// the user connects.
     pub fn record_in(&self, directory: PathBuf) {
         lock(&self.0.log).session.set_directory(directory);
+    }
+
+    /// Sets the actors of each observatory. The keywords of those that are only in other
+    /// observatories are not requested to the server.
+    pub fn set_actors(&self, actors: ActorsByObservatory) {
+        *lock(&self.0.actors) = actors;
     }
 
     /// All the replies since the connection was opened, even if they have been cleared.
@@ -213,14 +224,23 @@ impl Client {
 
     /// Notifies the application of the changes in some keywords, `<actor>.<keyword>`.
     /// Returns the values that are already known. If there are others in the server they
-    /// are requested, and arrive as changes.
+    /// are requested, and arrive as changes, except for the actors that do not exist at this
+    /// observatory: the hub would send an error to all the users.
     ///
     /// It has to be called again when the connection changes.
     pub fn watch_keywords(&self, names: &[String]) -> Vec<Keyword> {
         let known = lock(&self.0.keywords).watch(names);
 
-        let connected_at = self.status().connected_at;
-        let session = lock(&self.0.session).clone();
+        // All from the same connection.
+        let (connected_at, observatory, session) = {
+            let connection = lock(&self.0.connection);
+            let status = &connection.status;
+            (
+                status.connected_at,
+                status.observatory.clone(),
+                lock(&self.0.session).clone(),
+            )
+        };
         if let (Some(connected_at), Some(session)) = (connected_at, session) {
             let is_current = |name: &str| {
                 known
@@ -236,6 +256,11 @@ impl Client {
                     Some((actor, keyword)) => missing.entry(actor).or_default().push(keyword),
                     None => log::warn!("Ignoring invalid keyword {name:?}."),
                 }
+            }
+
+            {
+                let actors = lock(&self.0.actors);
+                missing.retain(|actor, _| !is_elsewhere(&actors, &observatory, actor));
             }
 
             for (actor, keywords) in missing {
@@ -679,6 +704,16 @@ impl ReplyLog {
     }
 }
 
+/// Whether an actor only exists at other observatories. It is `false` if it is not in any of
+/// the lists, such as the hub, or if there is not a list for this observatory.
+fn is_elsewhere(actors: &ActorsByObservatory, observatory: &str, actor: &str) -> bool {
+    let has_actor = |names: &Vec<String>| names.iter().any(|name| name == actor);
+    actors
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case(observatory))
+        .is_some_and(|(_, here)| !has_actor(here) && actors.values().any(has_actor))
+}
+
 /// Splits a command into the actor and the command string.
 fn parse_command(command: &str) -> Result<(&str, &str)> {
     let (actor, command_string) = command
@@ -738,6 +773,29 @@ mod tests {
         assert!(parse_command("hal.read status").is_err());
         assert!(parse_command("# status").is_err());
         assert!(parse_command("tcc status\r\ntcc init").is_err());
+    }
+
+    #[test]
+    fn finds_actors_of_other_observatories() {
+        let defaults: Value = serde_json::from_str(include_str!("../defaults.json")).unwrap();
+        let actors = serde_json::from_value(defaults["actors"].clone()).unwrap();
+        let is_elsewhere = |observatory, actor| is_elsewhere(&actors, observatory, actor);
+
+        for actor in ["apo", "boss", "mcp", "tcc"] {
+            assert!(is_elsewhere("LCO", actor), "{actor}");
+            assert!(!is_elsewhere("APO", actor), "{actor}");
+        }
+        for actor in ["lcolamps", "lcotcc", "yao"] {
+            assert!(is_elsewhere("APO", actor), "{actor}");
+            assert!(!is_elsewhere("lco", actor), "{actor}");
+        }
+        // In both, or not in the lists.
+        for actor in ["hal", "jaeger", "hub", "msg", "other"] {
+            assert!(!is_elsewhere("APO", actor), "{actor}");
+            assert!(!is_elsewhere("LCO", actor), "{actor}");
+        }
+        // Without a list it is not known.
+        assert!(!is_elsewhere("", "yao"));
     }
 
     #[test]

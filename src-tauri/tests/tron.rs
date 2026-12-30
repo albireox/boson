@@ -319,6 +319,45 @@ async fn watches_keywords() {
 }
 
 #[tokio::test]
+async fn does_not_request_keywords_of_other_observatories() {
+    let hub = Hub::new("127.0.0.1:0").await;
+    let client = hub.connect().await;
+    client.set_actors(
+        [("APO", ["hal", "tcc"]), ("LCO", ["hal", "yao"])]
+            .map(|(name, actors)| {
+                (
+                    name.to_string(),
+                    actors.map(String::from).to_vec(),
+                )
+            })
+            .into(),
+    );
+
+    // The requests are sent in any order, so wait for all of them.
+    let names = ["yao.version", "hal.stages", "tcc.axePos", "other.key"].map(String::from);
+    client.watch_keywords(&names);
+    let requests = || {
+        let received = hub.received.lock().unwrap();
+        let mut actors: Vec<_> = received
+            .iter()
+            .filter_map(|line| line.split_once("getFor=")?.1.split(' ').next())
+            .map(String::from)
+            .collect();
+        actors.sort();
+        actors
+    };
+    timeout(TIMEOUT, async {
+        while requests().len() < 3 {
+            sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("no requests");
+    sleep(Duration::from_millis(50)).await;
+    assert_eq!(requests(), ["hal", "other", "tcc"]);
+}
+
+#[tokio::test]
 async fn lists_users() {
     let hub = Hub::new("127.0.0.1:0").await;
     let client = hub.connect().await;

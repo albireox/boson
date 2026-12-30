@@ -190,6 +190,11 @@ fn setup(app: &AppHandle) -> anyhow::Result<()> {
         }
     });
 
+    match store.get_as("actors") {
+        Some(actors) => client.set_actors(actors),
+        None => log::error!("The lists of actors in the configuration are not valid."),
+    }
+
     match app.path().app_cache_dir() {
         Ok(directory) => client.record_in(directory),
         Err(error) => log::error!("The logs will not be recorded: {error}"),
