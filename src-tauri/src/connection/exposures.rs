@@ -12,6 +12,10 @@
 //!
 //! `yao` sends the number of the exposure when it starts, but `boss` only after reading it.
 //! Until then it is calculated from the previous one, counting those that were aborted.
+//!
+//! This is temporary, until both actors have a keyword with the number and the flavour of the
+//! current exposure. See <https://github.com/sdss/bossICC/issues/8> and
+//! <https://github.com/sdss/yao/issues/32>.
 
 use std::collections::VecDeque;
 
