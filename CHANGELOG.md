@@ -12,6 +12,7 @@
 
 ### ✨ Improved
 
+- The windows in the _Tools_ menu are in groups by subject, sorted by importance.
 - The _MCP_ window shows the version of the fiducials.
 - The counterweights in the _MCP_ window are only numbers, instead of something that looks like sliders, since they cannot be moved from there.
 - The instrument in the _MCP_ and _Status_ (startup) windows is _FPS_ instead of _10_.

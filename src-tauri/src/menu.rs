@@ -194,21 +194,29 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let view = view.item(&item(DEV_TOOLS, "Open Developer Tools")?);
     let view = view.build()?;
 
+    // In groups by subject. The groups, and the windows in each one, are sorted by importance.
     let tools = SubmenuBuilder::new(app, "Tools")
         .item(&item(NEW_LOG, "New log window ...")?)
         .separator()
+        // The macros, the design, and the robots.
+        .item(&item("FPS", "FPS")?)
+        .item(&item("HAL", "HAL")?)
+        .item(&item("configuration", "Configuration")?)
+        .item(&item("snapshots", "Snapshots")?)
+        .separator()
+        // Guiding and focus.
+        .item(&item("guider", "Guider")?)
+        .item(&item("focus_plot", "Focus plot")?)
+        .item(&item("guide_monitor", "Guide monitor")?)
+        .item(&item("collimate", "Collimate")?)
+        .separator()
+        // Messages from the actors and the users.
         .item(&item("alerts", "Alerts")?)
         .item(&item("chat", "Chat")?)
-        .item(&item("collimate", "Collimate")?)
-        .item(&item("configuration", "Configuration")?)
-        .item(&item("ephemeris", "Ephemeris")?)
-        .item(&item("focus_plot", "Focus plot")?)
-        .item(&item("FPS", "FPS")?)
-        .item(&item("guide_monitor", "Guide monitor")?)
-        .item(&item("guider", "Guider")?)
-        .item(&item("HAL", "HAL")?)
         .item(&item("keywords", "Keywords")?)
-        .item(&item("snapshots", "Snapshots")?)
+        .separator()
+        // The sky and the site.
+        .item(&item("ephemeris", "Ephemeris")?)
         .item(&item("weather", "Weather")?)
         .build()?;
 
