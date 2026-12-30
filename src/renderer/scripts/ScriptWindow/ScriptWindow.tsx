@@ -35,7 +35,7 @@ interface ScriptWindowProps {
   script: Script;
   /** The current values of its settings. */
   settings?: ScriptSettingValues;
-  /** Whether it can show the commands without sending them, which is the default. */
+  /** Whether it can show the commands without sending them, if the user selects it. */
   hasDryRun?: boolean;
 }
 
@@ -86,8 +86,7 @@ export default function ScriptWindow(props: ScriptWindowProps) {
     ])
   );
 
-  // The user has to ask for the commands to be sent.
-  const [wantsDryRun, setWantsDryRun] = React.useState(hasDryRun);
+  const [wantsDryRun, setWantsDryRun] = React.useState(false);
 
   const status = useConnectionStatus();
   const connectedAt = status?.state === 'connected' ? status.connectedAt : null;
@@ -109,12 +108,12 @@ export default function ScriptWindow(props: ScriptWindowProps) {
     (wantsDryRun || connectedAt !== null) &&
     ![...values.values()].includes(null);
 
+  const valid = Object.fromEntries(
+    [...values].flatMap(([name, value]) =>
+      value === null ? [] : [[name, value]]
+    )
+  );
   const handleStart = () => {
-    const valid = Object.fromEntries(
-      [...values].flatMap(([name, value]) =>
-        value === null ? [] : [[name, value]]
-      )
-    );
     void runner.start(script, valid, wantsDryRun, settings);
   };
 
@@ -242,7 +241,7 @@ export default function ScriptWindow(props: ScriptWindowProps) {
             </Stack>
           </Panel>
         )}
-        {script.View && <script.View />}
+        {script.View && <script.View parameters={valid} />}
         <ScriptLog messages={messages} />
       </Stack>
     </>

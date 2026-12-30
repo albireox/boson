@@ -5,6 +5,11 @@
 ### 🚀 New
 
 - The external scripts can move the telescope and the robots, if they ask for the permissions `axes` or `robots` in their manifest. They still cannot take the semaphore of the MCP.
+- The `View` of an external script receives the current values of its parameters.
+
+### ✨ Improved
+
+- _Dry run_, in the windows of the external scripts, is not selected by default, so _Run_ sends the commands.
 
 ## 0.8.0-beta.4 - 2026-12-30
 

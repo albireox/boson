@@ -135,6 +135,11 @@ export interface ScriptContext {
   log: (message: string) => void;
 }
 
+export interface ViewProps {
+  /** What the user has chosen, by name. Those that are not valid are missing. */
+  parameters?: Readonly<Record<string, number | string | boolean>>;
+}
+
 export interface Script<
   Parameters extends Record<string, Parameter> = Record<string, Parameter>,
 > {
@@ -142,7 +147,7 @@ export interface Script<
   keywords?: readonly string[];
   parameters?: Parameters;
   /** Shown between the parameters and the log. */
-  View?: ComponentType;
+  View?: ComponentType<ViewProps>;
   /** Called when the user clicks on _Run_. */
   run: (
     context: ScriptContext,
