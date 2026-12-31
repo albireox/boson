@@ -12,6 +12,7 @@ import {
   describePetals,
   getAlive,
   getCounterweights,
+  getEnclosure,
   getFiducialsVersion,
   getInstrument,
   getLamp,
@@ -137,6 +138,30 @@ describe('other devices', () => {
       'warning'
     );
     expect(getFiducialsVersion(undefined, keyword(true)).text).toBe('Unknown');
+  });
+
+  it('describes the enclosure', () => {
+    const get = (clear: boolean, on: boolean, clearAz = clear) =>
+      getEnclosure(
+        new Interlocks(
+          new Map([
+            ['bldg_clear_alt', clear],
+            ['bldg_clear_az', clearAz],
+            ['bldg_on_alt', on],
+            ['bldg_on_az', on],
+          ])
+        )
+      );
+    expect(get(true, false)).toEqual({ text: 'Clear', severity: 'normal' });
+    expect(get(false, true)).toEqual({
+      text: 'Closed',
+      severity: 'warning',
+    });
+    expect(get(true, false, false).severity).toBe('error');
+    expect(getEnclosure(new Interlocks(new Map()))).toEqual({
+      text: 'Unknown',
+      severity: 'normal',
+    });
   });
 
   it('explains why the petals cannot be opened', () => {

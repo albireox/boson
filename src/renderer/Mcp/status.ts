@@ -10,8 +10,9 @@
 
 import type { Keyword } from 'renderer/api';
 import type { Severity } from 'renderer/components';
-import type { Tone } from 'renderer/components/tones';
+import { isProblem, type Tone } from 'renderer/components/tones';
 import { getFlag, getNumber, getString, getStrings } from 'renderer/keywords';
+import { getBuildingStatus } from 'renderer/Interlocks/hardware';
 import { getDescription, type Interlocks } from 'renderer/plc';
 
 export type Keywords = Readonly<Record<string, Keyword | undefined>>;
@@ -307,6 +308,15 @@ export function getWindscreen(
   return switches.some(({ isTouched }) => isTouched === undefined)
     ? NOT_KNOWN
     : { text: 'Clear', severity: 'normal' };
+}
+
+/** The building, from its switches, as in the interlocks window. */
+export function getEnclosure(interlocks: Interlocks): Text {
+  const { text, tone } = getBuildingStatus(interlocks);
+  return {
+    text,
+    severity: isProblem(tone) ? tone : 'normal',
+  };
 }
 
 export interface Counterweight {

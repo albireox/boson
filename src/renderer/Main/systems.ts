@@ -293,7 +293,7 @@ export function getEnclosure(keywords: Keywords): System {
 
   return createSystem({
     name: 'Enclosure',
-    window: 'weather',
+    window: 'mcp',
     state: isOpen === undefined ? UNKNOWN : isOpen ? 'Open' : 'Closed',
     isKnown: ![humidity, wind, difference].includes(undefined),
     details: [

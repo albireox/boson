@@ -275,6 +275,7 @@ describe('getEnclosure', () => {
 
   it('has the weather', () => {
     expect(getEnclosure(toKeywords(values))).toMatchObject({
+      window: 'mcp',
       state: 'Open',
       tone: 'success',
       details: [

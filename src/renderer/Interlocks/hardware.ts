@@ -117,7 +117,7 @@ export const HARDWARE_BITS: Record<HardwareName, string> = {
 };
 
 /** There are different switches for the logic of each axis. */
-function getBuildingStatus(interlocks: Interlocks): Status {
+export function getBuildingStatus(interlocks: Interlocks): Status {
   const clear = ['alt', 'az'].map((axis) =>
     interlocks.getState(`bldg_clear_${axis}`)
   );
@@ -137,7 +137,7 @@ function getBuildingStatus(interlocks: Interlocks): Status {
       : { text: 'Clear', tone: 'success' };
   }
   return on.every(Boolean)
-    ? { text: 'On the telescope', tone: 'warning' }
+    ? { text: 'Closed', tone: 'warning' }
     : { text: 'Not clear', tone: 'warning' };
 }
 

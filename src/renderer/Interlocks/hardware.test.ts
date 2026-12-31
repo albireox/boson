@@ -77,7 +77,7 @@ describe('getHardware', () => {
         })
       ).building.text;
     expect(get(true, false)).toBe('Clear');
-    expect(get(false, true)).toBe('On the telescope');
+    expect(get(false, true)).toBe('Closed');
     expect(get(false, false)).toBe('Not clear');
     expect(get(true, true)).toBe('Invalid');
     expect(get(true, false, false)).toBe('Only alt. clear');

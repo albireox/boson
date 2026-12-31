@@ -32,6 +32,7 @@ import SemaphoreField from './SemaphoreField';
 import {
   getAlive,
   getCounterweights,
+  getEnclosure,
   getFiducialsVersion,
   getInstrument,
   getLamp,
@@ -150,6 +151,7 @@ function Status({ keywords, current, interlocks }: StatusProps) {
     get('instrumentNum'),
     get('instrumentNumConsistent')
   );
+  const enclosure = getEnclosure(interlocks);
   const azimuth = getWindscreen([
     { side: 'CW', isTouched: interlocks.getState('az_bump_cw') },
     { side: 'CCW', isTouched: interlocks.getState('az_bump_ccw') },
@@ -182,6 +184,9 @@ function Status({ keywords, current, interlocks }: StatusProps) {
           >
             {instrument.text}
           </Value>
+        </Field>
+        <Field label='Enclosure'>
+          <Value severity={enclosure.severity}>{enclosure.text}</Value>
         </Field>
         <Field label='Windscreen, azimuth'>
           <Value severity={azimuth.severity}>{azimuth.text}</Value>

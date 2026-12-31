@@ -2,9 +2,15 @@
 
 ## Next release
 
+### ✨ Improved
+
+- The _MCP_ window shows whether the enclosure is clear or closed, from the same switches as the _Interlocks_ window.
+- _Enclosure_, in the _Status_ tab of the main window, opens the _MCP_ window instead of _Weather_, which is still in the _Tools_ menu.
+- The building in the _Interlocks_ window is _Closed_, instead of _On the telescope_, when it is around the telescope.
+
 ### 🔧 Fixed
 
-- The long values in the list of the _Telescope_ panel of the _Interlocks_ window, such as _On the telescope_, are aligned with the rest.
+- The long values in the list of the _Telescope_ panel of the _Interlocks_ window, such as _Fault, bypassed_, are aligned with the rest.
 
 ## 0.8.0-beta.5 - 2026-12-31
 
