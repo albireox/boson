@@ -71,7 +71,8 @@ function HardwareList({ hardware, onOpen }: HardwareListProps) {
             onClick={() => onOpen(HARDWARE_BITS[name])}
             sx={{
               display: 'grid',
-              gridTemplateColumns: '1fr',
+              // The long values are cut instead of making the row wider than the list.
+              gridTemplateColumns: 'minmax(0, 1fr)',
               justifyItems: 'start',
               px: 0.75,
               py: 0,
@@ -83,7 +84,11 @@ function HardwareList({ hardware, onOpen }: HardwareListProps) {
             <Typography variant='caption' color='textSecondary' noWrap>
               {HARDWARE_LABELS[name]}
             </Typography>
-            <Stack direction='row' spacing={0.75} sx={{ alignItems: 'center' }}>
+            <Stack
+              direction='row'
+              spacing={0.75}
+              sx={{ alignItems: 'center', maxWidth: '100%' }}
+            >
               <ToneSwatch tone={tone} />
               <Typography
                 variant='value'
@@ -238,7 +243,7 @@ function InterlocksView() {
             </Panel>
             <Panel title='Telescope'>
               <Stack direction='row' spacing={1}>
-                <Box sx={{ width: 170, flexShrink: 0, alignSelf: 'center' }}>
+                <Box sx={{ width: 156, flexShrink: 0, alignSelf: 'center' }}>
                   <TelescopeDiagram
                     hardware={hardware}
                     altitude={getNumber(axes, 1)}

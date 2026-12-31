@@ -127,7 +127,7 @@ function getBuildingStatus(interlocks: Interlocks): Status {
   if (clear.includes(undefined)) return UNKNOWN;
   if (clear[0] !== clear[1]) {
     return {
-      text: `Clear only in ${clear[0] ? 'altitude' : 'azimuth'}`,
+      text: `Only ${clear[0] ? 'alt.' : 'az.'} clear`,
       tone: 'error',
     };
   }

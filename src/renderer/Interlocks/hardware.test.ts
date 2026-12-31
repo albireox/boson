@@ -80,7 +80,8 @@ describe('getHardware', () => {
     expect(get(false, true)).toBe('On the telescope');
     expect(get(false, false)).toBe('Not clear');
     expect(get(true, true)).toBe('Invalid');
-    expect(get(true, false, false)).toBe('Clear only in altitude');
+    expect(get(true, false, false)).toBe('Only alt. clear');
+    expect(get(false, false, true)).toBe('Only az. clear');
   });
 
   it('does not know anything without the MCP', () => {

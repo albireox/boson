@@ -1,5 +1,11 @@
 # Changelog
 
+## Next release
+
+### 🔧 Fixed
+
+- The long values in the list of the _Telescope_ panel of the _Interlocks_ window, such as _On the telescope_, are aligned with the rest.
+
 ## 0.8.0-beta.5 - 2026-12-31
 
 ### 🚀 New
