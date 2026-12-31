@@ -8,12 +8,12 @@
 // The state of each system in the main window, only to know if something needs attention.
 // The details are in the window of each one.
 
-import type { Keyword } from 'renderer/api';
 import {
   type Alerts,
   STATUS_COMMAND as ALERTS_COMMAND,
 } from 'renderer/Alerts/model';
 import { getSeverityColor } from 'renderer/Alerts/severity';
+import type { Keyword } from 'renderer/api';
 import { getTelemetry, TELEMETRY_KEYWORDS } from 'renderer/Apogee/telemetry';
 import * as bossIcc from 'renderer/Boss/environment';
 import { getExposureProgress } from 'renderer/Boss/status';
@@ -33,12 +33,12 @@ import { isGuiding, type Limits } from 'renderer/guiderStatus';
 import { getNumber, getString, getStrings } from 'renderer/keywords';
 import { getAlive, getSemaphore } from 'renderer/Mcp/status';
 import { type Interlocks, STATUS_COMMAND as MCP_COMMAND } from 'renderer/plc';
-import { getTelescopeState } from 'renderer/Slew/telescope';
 import {
   getWindNames,
   readValue,
   WEATHER_SEVERITY,
 } from 'renderer/scripts/StartupStatus/status';
+import { getTelescopeState } from 'renderer/Slew/telescope';
 import { getAxes, isOnlyStopButton } from 'renderer/tcc';
 import { isEnclosureOpen } from 'renderer/Weather/status';
 
@@ -297,7 +297,7 @@ export function getEnclosure(keywords: Keywords): System {
     state: isOpen === undefined ? UNKNOWN : isOpen ? 'Open' : 'Closed',
     isKnown: ![humidity, wind, difference].includes(undefined),
     details: [
-      air !== undefined && normal(`Temp. ${air.toFixed(1)} °C`),
+      air !== undefined && normal(`Temp ${air.toFixed(1)} °C`),
       describe(humidity, 'humidity', (value) => `RH ${value.toFixed(0)} %`),
       describe(wind, 'wind', (value) => `Wind ${value.toFixed(0)} mph`),
       // Only if it is a problem, which is when they are within 5 °C.

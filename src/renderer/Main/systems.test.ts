@@ -5,8 +5,8 @@
  *  @License: BSD 3-clause (http://www.opensource.org/licenses/BSD-3-Clause)
  */
 
-import type { Keyword } from 'renderer/api';
 import type { Alert } from 'renderer/Alerts/model';
+import type { Keyword } from 'renderer/api';
 import type { Positioner } from 'renderer/Fps/positioners';
 import { describe, expect, it } from 'vite-plus/test';
 import {
@@ -279,7 +279,7 @@ describe('getEnclosure', () => {
       state: 'Open',
       tone: 'success',
       details: [
-        { text: 'Temp. 12.0 °C' },
+        { text: 'Temp 12.0 °C' },
         { text: 'RH 40 %' },
         { text: 'Wind 10 mph' },
       ],
@@ -291,7 +291,7 @@ describe('getEnclosure', () => {
       getEnclosure(
         toKeywords({ ...values, 'apo.dewpoint': [dewPoint] })
       ).details.map(({ text }) => text);
-    expect(getDetails(7)).toEqual(['Temp. 12.0 °C', 'RH 40 %', 'Wind 10 mph']);
+    expect(getDetails(7)).toEqual(['Temp 12.0 °C', 'RH 40 %', 'Wind 10 mph']);
     expect(getDetails(8)[0]).toBe('4.0 °C over dew point');
   });
 
@@ -308,7 +308,7 @@ describe('getEnclosure', () => {
       details: [
         { text: 'Wind 40 mph', severity: 'error' },
         { text: 'RH 80 %', severity: 'warning' },
-        { text: 'Temp. 12.0 °C', severity: 'normal' },
+        { text: 'Temp 12.0 °C', severity: 'normal' },
       ],
     });
   });
