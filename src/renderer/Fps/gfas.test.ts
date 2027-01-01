@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Keyword } from 'renderer/api';
 import { MAX_STATUS_AGE } from './cameras';
-import { getGfa, type GfaKeywords } from './gfas';
+import { getGfa, type GfaKeywords, updateOffDates } from './gfas';
 
 const NOW = 10_000_000;
 
@@ -113,5 +113,37 @@ describe('guide cameras', () => {
     expect(get({ nodes: [node] })[0]).toBe('error');
     // The power is only known when someone asks for it.
     expect(get({ statuses: [status(4)], power: off })[0]).toBe('success');
+  });
+
+  it('ignores the status from before the power was off', () => {
+    const offDates = updateOffDates({}, off);
+    expect(offDates).toEqual({ 3: NOW });
+    const statuses = [status(4, NOW - 1000)];
+    expect(get({ statuses, power: off, offDates })).toEqual([
+      'off',
+      'Power off',
+    ]);
+    expect(get({ statuses, computerPower: off, offDates })).toEqual([
+      'off',
+      'NUC off',
+    ]);
+
+    // With power again, but it has not sent anything since then.
+    const on = keyword([true, true, true, true, true, true], NOW + 1000);
+    const dates = updateOffDates(offDates, on);
+    expect(dates).toBe(offDates);
+    expect(get({ statuses, power: on, offDates: dates })).toEqual([
+      'warning',
+      'Not responding',
+    ]);
+    const replied = [status(4, NOW + 2000)];
+    expect(get({ statuses: replied, power: on, offDates: dates })).toEqual([
+      'success',
+      'Ready',
+    ]);
+  });
+
+  it('does not use the date of a copy of the power', () => {
+    expect(updateOffDates({}, { ...off, isCopy: true })).toEqual({});
   });
 });

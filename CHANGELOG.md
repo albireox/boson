@@ -1,5 +1,15 @@
 # Changelog
 
+## Next release
+
+### ✨ Improved
+
+- The _GFAs_ section of the _FPS_ window has a button to update the status and the power of the cameras. The button at the top of the window also updates them, and the FVC.
+
+### 🔧 Fixed
+
+- The GFAs in the _FPS_ window are shown without power as soon as `jaeger` reports that it is off, instead of staying as ready until their last status is too old. When the power is back they are not ready until they send a new status.
+
 ## 0.8.0-beta.6 - 2027-01-01
 
 ### ✨ Improved

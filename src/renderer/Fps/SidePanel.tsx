@@ -29,6 +29,7 @@ import {
 } from 'renderer/fpsStatus';
 import { useDelayed, useNow } from 'renderer/hooks';
 import { getBoolean, getNumber } from 'renderer/keywords';
+import { FVC_STATUS_COMMANDS, GFA_STATUS_COMMANDS } from './commands';
 import Details, { type FpsData } from './Details';
 import { formatTime } from './format';
 import GfaTemperatureButton from './GfaTemperatureButton';
@@ -448,12 +449,6 @@ function Sensors({ keywords, currentKeywords }: KeywordsProps) {
   );
 }
 
-/**
- * Report the power and the temperature of the IEB of the FVC, and whether its NUC responds.
- * The second one is for all the NUCs, since `fliswarm status` cannot select one.
- */
-const FVC_STATUS_COMMANDS = ['jaeger fvc status', 'fliswarm status'] as const;
-
 /** The camera values are updated by themselves, but those of its IEB only on request. */
 function FvcSection({ data }: { data: FpsData }) {
   const { fvc, keywords, currentKeywords } = data;
@@ -603,7 +598,17 @@ export default function SidePanel(props: SidePanelProps) {
       <Power keywords={currentKeywords} />
       <Sensors keywords={keywords} currentKeywords={currentKeywords} />
       <Chiller keywords={keywords} currentKeywords={currentKeywords} />
-      <Section title='GFAs'>
+      <Section
+        title='GFAs'
+        action={
+          <CommandIconButton
+            Icon={RefreshCw}
+            label='Update the status and the power of the GFAs'
+            runningLabel='Updating the GFAs'
+            command={GFA_STATUS_COMMANDS}
+          />
+        }
+      >
         <GfaTemperatureButton />
       </Section>
       <FvcSection data={data} />

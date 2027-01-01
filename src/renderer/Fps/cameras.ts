@@ -42,6 +42,11 @@ export interface CameraKeywords {
 interface CameraOptions {
   power?: boolean;
   computerPower?: boolean;
+  /**
+   * UNIX time, in milliseconds, when it was last known that the camera or its computer did
+   * not have power. A status from before that is not valid, even if it is recent.
+   */
+  offDate?: number;
   /** Of the temperature of the base. */
   limits?: { warning: number; error: number };
 }
@@ -74,7 +79,7 @@ export function getCamera(
 
   const base = getNumber(status, 17);
   const ccd = getNumber(status, 16);
-  const { limits, power, computerPower } = options;
+  const { limits, power, computerPower, offDate = -Infinity } = options;
   const tone = getLimitTone(
     base,
     limits ?? { warning: Infinity, error: Infinity }
@@ -92,7 +97,7 @@ export function getCamera(
     date: status?.date,
   };
 
-  if (!isRecent(status)) {
+  if (!status || !isRecent(status) || status.date <= offDate) {
     camera.summary = 'No data';
     if (camera.power === false) {
       return { ...camera, tone: 'off', text: 'Power off', summary: 'Off' };

@@ -20,6 +20,7 @@ import { isFpsMoving } from 'renderer/fpsStatus';
 import {
   useIsCurrent,
   useKeywordHistory,
+  useKeywordListener,
   useKeywords,
   useNow,
   useObservatory,
@@ -27,10 +28,16 @@ import {
   useStore,
   useWindowSize,
 } from 'renderer/hooks';
+import { STATUS_COMMANDS } from './commands';
 import Details, { type FpsData } from './Details';
 import Diagram from './Diagram';
 import { FVC_KEYWORDS, getFvc } from './fvc';
-import { getGfa } from './gfas';
+import {
+  getGfa,
+  GFA_POWER_KEYWORDS,
+  type OffDates,
+  updateOffDates,
+} from './gfas';
 import { getPowerTone, IEB_KEYWORDS } from './ieb';
 import { type Item, getPositionerName, parsePositionerName } from './items';
 import { getLayout, type Layout, SEXTANTS } from './layout';
@@ -49,9 +56,6 @@ import useMovements from './useMovements';
 const HEADER_HEIGHT = 50;
 /** The minimum width of the panel. The diagram is square and uses the rest. */
 const PANEL_WIDTH = 270;
-
-/** Reports the status and position of all the positioners, and the values of the IEB. */
-const STATUS_COMMAND = 'jaeger status';
 
 const KEYWORDS = [
   'jaeger.configuration_loaded',
@@ -80,6 +84,10 @@ function useFpsData(layout: Layout): FpsData {
   const movements = useMovements();
   const exposures = useKeywordHistory('fliswarm.exposure_state');
   const nodes = useKeywordHistory('fliswarm.node');
+  const [offDates, setOffDates] = React.useState<OffDates>({});
+  useKeywordListener(GFA_POWER_KEYWORDS, (keyword) =>
+    setOffDates((dates) => updateOffDates(dates, keyword))
+  );
   // The cameras that stop sending their status.
   const now = useNow(30_000);
 
@@ -132,6 +140,7 @@ function useFpsData(layout: Layout): FpsData {
         nodes,
         power: currentKeywords['jaeger.power_gfa'],
         computerPower: currentKeywords['jaeger.power_nuc'],
+        offDates,
       },
       now
     )
@@ -210,7 +219,7 @@ function FpsView({ layout }: { layout: Layout }) {
               : 'Update the status'
           }
           runningLabel='Updating the status'
-          command={STATUS_COMMAND}
+          command={STATUS_COMMANDS}
           disabled={isMoving}
         />
         <SearchBox
