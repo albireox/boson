@@ -1,6 +1,6 @@
 # Changelog
 
-## Next release
+## 0.8.0-beta.6 - 2027-01-01
 
 ### ✨ Improved
 
