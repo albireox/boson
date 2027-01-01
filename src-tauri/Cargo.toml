@@ -1,6 +1,6 @@
 [package]
 name = "boson"
-version = "0.8.0-beta.6"
+version = "0.8.0-beta.7"
 description = "SDSS observer graphical user interface"
 authors = ["José Sánchez-Gallego <gallegoj@uw.edu>"]
 license = "BSD-3-Clause"
