@@ -34,6 +34,15 @@ impl<E: Into<anyhow::Error>> From<E> for ConnectError {
     }
 }
 
+/// Why a command could not be sent. Includes a message for the user.
+#[derive(Debug)]
+pub enum SendError {
+    /// No actor has received it.
+    Rejected(String),
+    /// The actor may have received it.
+    Unknown(String),
+}
+
 /// An open connection, used to send commands. The connection is closed when this is
 /// dropped.
 pub enum Session {
@@ -96,14 +105,14 @@ impl Session {
         }
     }
 
-    /// Sends a command. The error is a message for the user.
+    /// Sends a command.
     pub async fn send(
         &self,
         actor: &str,
         command_string: &str,
         command_id: &str,
         commander_id: &str,
-    ) -> Result<(), String> {
+    ) -> Result<(), SendError> {
         match self {
             Self::Amqp(session) => {
                 session

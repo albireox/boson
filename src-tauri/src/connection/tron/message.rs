@@ -123,6 +123,7 @@ impl Decoder {
 
         // Messages that are not replies to a command come from .<actor>.
         let is_reply = message.id != 0 && !message.commander.starts_with('.');
+        let rejection = rejection(&message);
         ActorReply {
             text: ActorReply::format_text(
                 &message.commander,
@@ -142,6 +143,7 @@ impl Decoder {
             internal: false,
             keywords,
             announcement: None,
+            rejection,
         }
     }
 
@@ -203,8 +205,20 @@ impl Decoder {
             internal: running.internal,
             keywords: keywords.clone(),
             announcement,
+            rejection: None,
         })
     }
+}
+
+/// Why the hub did not send a command to the actor, which is not connected or needs a
+/// permission that the user does not have. See `addCommand` in `tron/hub.py`.
+fn rejection(message: &Message) -> Option<String> {
+    if message.sender != "hub" || !message.code.is_failed() {
+        return None;
+    }
+    message
+        .text_value("NoTarget")
+        .or_else(|| message.text_value("NoPermission"))
 }
 
 /// Splits the first word from the rest of the text.
@@ -340,6 +354,33 @@ mod tests {
         assert_eq!(broadcast.commander_id, None);
         assert_eq!(broadcast.command_id, None);
         assert_eq!(broadcast.text, ".mcp mcp w ffsStatus=01");
+    }
+
+    #[test]
+    fn finds_rejected_commands() {
+        let rejection = |line| decode(&mut Decoder::new("APO.Jose"), line).rejection;
+        assert_eq!(
+            rejection(r#"APO.Jose 1 hub f NoTarget="the target named foo is not connected""#)
+                .as_deref(),
+            Some("the target named foo is not connected")
+        );
+        assert_eq!(
+            rejection(r#"APO.Jose 1 hub f NoPermission="not allowed""#).as_deref(),
+            Some("not allowed")
+        );
+        // The actor received these.
+        assert_eq!(
+            rejection(r#"APO.Jose 1 hub f why="unknown""#),
+            None
+        );
+        assert_eq!(
+            rejection(r#"APO.Jose 1 tcc f NoTarget="x""#),
+            None
+        );
+        assert_eq!(
+            rejection(r#"APO.Jose 1 hub i NoTarget="x""#),
+            None
+        );
     }
 
     #[test]

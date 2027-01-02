@@ -28,6 +28,7 @@ describe('exposure sequence', () => {
           commandId: '1',
           succeeded: command !== fail,
           error: command === fail ? 'no' : null,
+          rejected: false,
         });
       },
       isCancelled: () => cancel,

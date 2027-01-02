@@ -18,7 +18,12 @@ import {
 } from './commands';
 
 const result = (succeeded: boolean, error: string | null = null) =>
-  ({ commandId: '1', succeeded, error }) satisfies CommandResult;
+  ({
+    commandId: '1',
+    succeeded,
+    error,
+    rejected: false,
+  }) satisfies CommandResult;
 
 describe('commands', () => {
   it('slews', () => {

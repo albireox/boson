@@ -17,7 +17,12 @@ import {
 import LoopRunner from './LoopRunner';
 import parseLoop from './parseLoop';
 
-const OK: CommandResult = { commandId: 'a', succeeded: true, error: null };
+const OK: CommandResult = {
+  commandId: 'a',
+  succeeded: true,
+  error: null,
+  rejected: false,
+};
 const FAILED: CommandResult = { ...OK, succeeded: false };
 const OPTIONS = { cycles: 2, stopOnFailure: true };
 const { steps } = parseLoop('tcc status\nboss status');

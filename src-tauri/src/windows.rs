@@ -317,6 +317,10 @@ fn kind(label: &str) -> Option<&str> {
     }
 }
 
+pub fn is_log(label: &str) -> bool {
+    kind(label) == Some("log")
+}
+
 /// The size and limits of a window, or `None` if it does not exist.
 fn default_params(app: &AppHandle, label: &str) -> Option<WindowParams> {
     let scripts = app.state::<Scripts>();
@@ -346,7 +350,7 @@ pub fn update_titles(app: &AppHandle, key: &str) {
         return;
     }
     for (label, window) in app.webview_windows() {
-        if kind(&label) == Some("log")
+        if is_log(&label)
             && let Err(error) = window.set_title(&title(app, &label))
         {
             log::error!("Failed changing the title of {label}: {error}");

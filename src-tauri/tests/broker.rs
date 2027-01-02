@@ -305,6 +305,7 @@ async fn receives_replies_and_commands_actors() {
 
     let result = send(&client, "hal nonsense").await;
     assert!(!result.succeeded);
+    assert!(!result.rejected);
     wait_reply(&client, "Unknown command.").await;
 
     // The replies to other clients are received, but are not ours.
@@ -337,6 +338,7 @@ async fn reports_actor_not_connected() {
         result.error.as_deref(),
         Some("tcc is not connected")
     );
+    assert!(result.rejected);
     wait_reply(&client, "tcc is not connected").await;
 }
 
@@ -438,6 +440,7 @@ async fn reconnects() {
     wait_state(&client, ConnectionState::Reconnecting).await;
     let result = timeout(TIMEOUT, command).await.unwrap().unwrap().unwrap();
     assert!(!result.succeeded);
+    assert!(!result.rejected);
     assert!(result.error.unwrap().contains("lost the connection"));
 
     let _proxy = proxy(&address, broker.address.clone()).await;

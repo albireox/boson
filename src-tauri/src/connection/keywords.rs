@@ -254,6 +254,7 @@ mod tests {
             keywords: Keywords::from([(name.into(), vec![json!(value)])]),
             text: String::new(),
             announcement: None,
+            rejection: None,
         }
     }
 

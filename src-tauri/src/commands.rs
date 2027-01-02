@@ -25,7 +25,7 @@ use crate::connection::{
 };
 use crate::scripts::{self, ScriptInfo, ScriptSettings, Scripts};
 use crate::secrets::Secrets;
-use crate::sounds::Sounds;
+use crate::sounds::{SoundEvent, Sounds};
 use crate::store::Store;
 use crate::updates::{ReleaseNotes, UpdateStatus, Updates};
 use crate::{STORE_CHANGED_EVENT, chat, download, files, menu, tunnels, updates, windows};
@@ -159,6 +159,7 @@ pub async fn send_command(
     window: WebviewWindow,
     client: State<'_, Client>,
     scripts: State<'_, Scripts>,
+    sounds: State<'_, Arc<Sounds>>,
     command: String,
     internal: bool,
 ) -> Result<CommandResult> {
@@ -166,7 +167,13 @@ pub async fn send_command(
     scripts.check_command(label, &client.status().observatory, &command)?;
     // The log always shows what the scripts do.
     let internal = internal && !scripts::is_script(label);
-    Ok(client.send_command(&command, internal).await?)
+    let result = client.send_command(&command, internal).await;
+    // There is no reply, which would have the sound. The other windows only send valid
+    // commands.
+    if result.is_err() && windows::is_log(label) {
+        sounds.play_event(SoundEvent::Error);
+    }
+    Ok(result?)
 }
 
 #[tauri::command]

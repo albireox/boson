@@ -238,6 +238,8 @@ async fn receives_replies_and_commands_actors() {
 
     let result = client.send_command("mcp status", false).await.unwrap();
     assert!(!result.succeeded);
+    assert!(result.rejected);
+    assert_eq!(result.error.as_deref(), Some("not connected"));
     wait_reply(&client, "NoTarget").await;
 }
 
@@ -440,6 +442,7 @@ async fn refuses_commands_that_the_hub_would_not_understand() {
         .send_command("not-valid status", false)
         .await
         .unwrap();
+    assert!(result.rejected);
     assert!(result.error.unwrap().contains("invalid actor name"));
     assert!(
         client

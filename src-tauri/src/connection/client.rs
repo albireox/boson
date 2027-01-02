@@ -21,7 +21,7 @@ use tokio::time::Instant;
 
 use super::exposures::{self, ExposureTracker};
 use super::keywords::{Keyword, KeywordChanges, KeywordTracker, split_name};
-use super::session::{ConnectError, Replies, Session};
+use super::session::{ConnectError, Replies, SendError, Session};
 use super::session_log::{SessionLog, Snapshot};
 use super::types::{
     ActorReply, Announcement, CommandResult, ConnectionSettings, ConnectionState, ConnectionStatus,
@@ -466,6 +466,7 @@ impl Client {
                 command_id,
                 succeeded: false,
                 error: Some("lost the connection while the command was running".into()),
+                rejected: false,
             });
         }
     }
@@ -610,13 +611,18 @@ impl Client {
             let _ = command.sender.send(CommandResult {
                 command_id,
                 succeeded: !reply.code.is_failed(),
-                error: None,
+                rejected: reply.rejection.is_some(),
+                error: reply.rejection,
             });
         }
     }
 
-    /// Fails a command that never got to the actor.
-    fn fail_command(&self, command_id: &str, actor: &str, commander_id: &str, error: String) {
+    /// Fails a command that could not be sent.
+    fn fail_command(&self, command_id: &str, actor: &str, commander_id: &str, error: SendError) {
+        let (error, rejected) = match error {
+            SendError::Rejected(error) => (error, true),
+            SendError::Unknown(error) => (error, false),
+        };
         let Some(command) = lock(&self.0.pending).remove(command_id) else {
             return;
         };
@@ -633,6 +639,7 @@ impl Client {
             command_id: command_id.to_string(),
             succeeded: false,
             error: Some(error),
+            rejected,
         });
     }
 

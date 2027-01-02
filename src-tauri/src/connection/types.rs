@@ -194,6 +194,9 @@ pub struct ActorReply {
     /// would not report those sent to an actor that is not connected. For that reason it is
     /// not sent to the front-end.
     pub announcement: Option<Announcement>,
+    /// Why the server did not send the command to the actor, if this is its reply saying
+    /// so. Only Tron does it. RabbitMQ reports it when sending the command.
+    pub rejection: Option<String>,
 }
 
 impl ActorReply {
@@ -240,6 +243,9 @@ pub struct CommandResult {
     /// Why the command failed, if boson knows. Failures reported by the actor are
     /// in its replies.
     pub error: Option<String>,
+    /// Whether it is certain that no actor received the command, for example because it is
+    /// not connected.
+    pub rejected: bool,
 }
 
 #[cfg(test)]

@@ -20,7 +20,7 @@ use tokio::sync::Mutex;
 use tokio::time::timeout;
 
 use super::message::{Decoder, Message, command_id};
-use crate::connection::session::ConnectError;
+use crate::connection::session::{ConnectError, SendError};
 use crate::connection::types::{ActorReply, ConnectionSettings};
 
 /// Time to wait for the TCP connection and login.
@@ -132,19 +132,25 @@ impl Session {
         actor: &str,
         command_string: &str,
         command_id: &str,
-    ) -> Result<(), String> {
+    ) -> Result<(), SendError> {
         // The hub does not reply to the command if the name is not valid. See
         // `ASCIICmdDecoder` in Tron.
         let is_valid = actor.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
             && actor.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
         if !is_valid {
-            return Err(format!("invalid actor name {actor:?}"));
+            return Err(SendError::Rejected(format!(
+                "invalid actor name {actor:?}"
+            )));
         }
 
-        let (_, id) = command_id.rsplit_once('/').ok_or("invalid command ID")?;
+        let (_, id) = command_id
+            .rsplit_once('/')
+            .ok_or_else(|| SendError::Rejected("invalid command ID".into()))?;
 
         let mut writer = self.writer.lock().await;
-        let mut open = writer.take().ok_or("lost the connection")?;
+        let mut open = writer
+            .take()
+            .ok_or_else(|| SendError::Rejected("lost the connection".into()))?;
         match timeout(
             SEND_TIMEOUT,
             write_command(&mut open, id, actor, command_string),
@@ -155,8 +161,12 @@ impl Session {
                 *writer = Some(open);
                 Ok(())
             }
-            Ok(Err(error)) => Err(format!("failed sending the command: {error}")),
-            Err(_) => Err("the hub is not responding".into()),
+            Ok(Err(error)) => Err(SendError::Unknown(format!(
+                "failed sending the command: {error}"
+            ))),
+            Err(_) => Err(SendError::Unknown(
+                "the hub is not responding".into(),
+            )),
         }
     }
 }

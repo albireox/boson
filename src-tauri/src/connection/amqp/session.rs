@@ -28,7 +28,7 @@ use tokio::time::timeout;
 use uuid::Uuid;
 
 use super::message::{command_properties, parse_reply};
-use crate::connection::session::ConnectError;
+use crate::connection::session::{ConnectError, SendError};
 use crate::connection::types::{ActorReply, ConnectionSettings};
 
 /// Time to wait for the TCP connection and login.
@@ -157,19 +157,18 @@ impl Session {
         )
     }
 
-    /// Sends a command and waits until the broker has delivered it to the actor. The
-    /// error is a message for the user.
+    /// Sends a command and waits until the broker has delivered it to the actor.
     pub async fn publish(
         &self,
         actor: &str,
         command_string: &str,
         command_id: &str,
         commander_id: &str,
-    ) -> Result<(), String> {
+    ) -> Result<(), SendError> {
         let routing_key = ShortString::try_new(format!("command.{actor}"))
-            .map_err(|_| "the name of the actor is too long".to_string())?;
+            .map_err(|_| SendError::Rejected("the name of the actor is too long".into()))?;
         let properties = command_properties(command_id, commander_id, &self.replies_queue)
-            .map_err(|error| error.to_string())?;
+            .map_err(|error| SendError::Rejected(error.to_string()))?;
         let payload = json!({ "command_string": command_string }).to_string();
 
         // Commands are sent one at a time. If the broker refuses one it closes the
@@ -181,8 +180,8 @@ impl Session {
                 open_commands_channel(&self.connection),
             )
             .await
-            .map_err(|_| "the broker is not responding".to_string())?
-            .map_err(|error| format!("failed opening a channel: {error}"))?;
+            .map_err(|_| SendError::Rejected("the broker is not responding".into()))?
+            .map_err(|error| SendError::Rejected(format!("failed opening a channel: {error}")))?;
         }
 
         let confirmation = timeout(
@@ -198,19 +197,25 @@ impl Session {
         .await;
 
         match confirmation {
-            Ok(Ok(Confirmation::Nack(None))) => Err("the broker rejected the command".into()),
+            Ok(Ok(Confirmation::Nack(None))) => Err(SendError::Unknown(
+                "the broker rejected the command".into(),
+            )),
             // The broker returns the message if there is no queue for that actor.
             Ok(Ok(confirmation)) => match confirmation.take_message() {
-                Some(_) => Err(format!("{actor} is not connected")),
+                Some(_) => Err(SendError::Rejected(format!(
+                    "{actor} is not connected"
+                ))),
                 None => Ok(()),
             },
-            Ok(Err(error)) if soft_error(&error) == Some(AMQPSoftError::ACCESSREFUSED) => {
-                Err(format!("not allowed to command {actor}"))
-            }
-            Ok(Err(error)) => Err(format!("failed sending the command: {error}")),
-            Err(_) => {
-                Err("the broker did not confirm the command, which may still be executed".into())
-            }
+            Ok(Err(error)) if soft_error(&error) == Some(AMQPSoftError::ACCESSREFUSED) => Err(
+                SendError::Rejected(format!("not allowed to command {actor}")),
+            ),
+            Ok(Err(error)) => Err(SendError::Unknown(format!(
+                "failed sending the command: {error}"
+            ))),
+            Err(_) => Err(SendError::Unknown(
+                "the broker did not confirm the command, which may still be executed".into(),
+            )),
         }
     }
 }

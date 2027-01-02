@@ -10,7 +10,12 @@ import type { CommandResult } from 'renderer/api';
 import { expect, test } from 'vite-plus/test';
 import ScriptRunner from './ScriptRunner';
 
-const DONE: CommandResult = { commandId: '1', succeeded: true, error: null };
+const DONE: CommandResult = {
+  commandId: '1',
+  succeeded: true,
+  error: null,
+  rejected: false,
+};
 
 function createRunner(send = () => Promise.resolve(DONE)) {
   const sent: string[] = [];

@@ -124,6 +124,8 @@ export interface CommandResult {
   commandId: string;
   succeeded: boolean;
   error: string | null;
+  /** Whether it is certain that no actor received it. */
+  rejected: boolean;
 }
 
 /** An external script. See `src-tauri/src/scripts/mod.rs`. */

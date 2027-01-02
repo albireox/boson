@@ -13,6 +13,7 @@
 
 ### 🔧 Fixed
 
+- If a command written in a log window does not get to any actor, for example because the actor does not exist, its text stays in the input, with a red outline, the reason is shown, and the error sound is played. With Tron the text disappeared without an explanation. The other windows also show the reason with Tron.
 - The GFAs in the _FPS_ window are shown without power as soon as `jaeger` reports that it is off, instead of staying as ready until their last status is too old. When the power is back they are not ready until they send a new status.
 
 ## 0.8.0-beta.6 - 2027-01-01

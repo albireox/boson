@@ -24,6 +24,8 @@ import type { MessageViewportHandle } from './viewports/MessageViewport';
 /** The number of commands in the history menu. */
 const MAX_MENU_COMMANDS = 10;
 
+const EMPTY_INPUT = { value: '', isInvalid: false };
+
 interface HistoryMenuProps extends MenuProps {
   commands: string[];
   onItemClick?: (event: React.MouseEvent<HTMLLIElement, MouseEvent>) => void;
@@ -63,7 +65,12 @@ interface CommandInputProps {
 export default function CommandInput(props: CommandInputProps) {
   const { tabId, history, onSend, viewportRef } = props;
 
-  const [value, setValue] = React.useState('');
+  // It is invalid if the command that it has was rejected, until it changes.
+  const [{ value, isInvalid }, setInput] = React.useState(EMPTY_INPUT);
+  const setValue = React.useCallback(
+    (text: string) => setInput({ value: text, isInvalid: false }),
+    []
+  );
 
   const [error, setError] = React.useState<string | null>(null);
 
@@ -89,30 +96,35 @@ export default function CommandInput(props: CommandInputProps) {
     setHistoryMenuAnchor(null);
   }, []);
 
-  const handleChange = React.useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      setValue(event.target.value);
-    },
-    []
-  );
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) =>
+    setValue(event.target.value);
 
   const sendCommand = React.useCallback(
     (command: string) => {
       onSend(command);
-      setValue('');
+      setInput(EMPTY_INPUT);
       setError(null);
+
+      const reject = (reason: string) => {
+        setError(reason);
+        // Unless the user is already writing another one.
+        setInput((current) =>
+          current.value ? current : { value: command, isInvalid: true }
+        );
+      };
+
       // If the actor fails the command the reason is in the log.
       send(command)
         .then((result) => {
+          if (!result.error) return;
+          const reason = `${command}: ${result.error}`;
+          if (result.rejected) reject(reason);
           // It is not known what happened with it, for example because the connection was
           // lost, so do not write it again in the input.
-          if (result.error) setError(`${command}: ${result.error}`);
+          else setError(reason);
         })
-        .catch((reason: unknown) => {
-          // It was not sent.
-          setError(String(reason));
-          setValue((current) => current || command);
-        });
+        // It was not sent.
+        .catch((reason: unknown) => reject(String(reason)));
       setHistoryIndex(0);
       viewportRef?.current?.gotoBottom();
     },
@@ -151,7 +163,7 @@ export default function CommandInput(props: CommandInputProps) {
         }, 10);
       }
     },
-    [handleCommand, history, historyIndex]
+    [handleCommand, history, historyIndex, setValue]
   );
 
   const handleMenuClick = (
@@ -178,6 +190,7 @@ export default function CommandInput(props: CommandInputProps) {
           },
         }}
         value={value}
+        error={isInvalid}
         fullWidth
         autoFocus
         inputRef={textRef}

@@ -206,6 +206,7 @@ pub fn create_reply(keywords: Keywords) -> ActorReply {
         keywords,
         text: String::new(),
         announcement: None,
+        rejection: None,
     }
 }
 
