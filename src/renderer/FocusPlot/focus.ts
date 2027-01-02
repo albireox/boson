@@ -12,7 +12,7 @@ export interface FocusPoint {
   camera: string;
   /** The number of the camera, to identify the point. */
   number: number;
-  /** Focus offset, in microns. */
+  /** Focus offset, in microns at the focal plane unless it has been converted. */
   x: number;
   /** FWHM, in arcsec. */
   y: number;
@@ -94,6 +94,35 @@ export function parseFocusFit(
     offset: hasMinimum ? -b / 2 / a : undefined,
     fwhm: hasMinimum ? getNumber(keyword, 1) : undefined,
     r2: getNumber(keyword, 5),
+  };
+}
+
+/** Where the offsets are measured. */
+export type Units = 'secondary' | 'focalPlane';
+
+/**
+ * Converts the results from microns at the focal plane, as cherno sends them, to how much
+ * the secondary has to move, as in the focus error and the corrections of the guider. The
+ * sensitivity is how much the focal plane moves for each micron of the secondary, in the
+ * opposite direction. See `delta_focus` in `guider.py`, in cherno.
+ */
+export function toSecondary(
+  points: readonly FocusPoint[],
+  limits: Limits,
+  fit: FocusFit | undefined,
+  sensitivity: number
+) {
+  const convert = (x: number) => (x === 0 ? 0 : -x / sensitivity);
+  const [min, max] = limits.x;
+  return {
+    points: points.map((point) => ({ ...point, x: convert(point.x) })),
+    limits: { ...limits, x: [convert(max), convert(min)] } as Limits,
+    fit: fit && {
+      ...fit,
+      a: fit.a * sensitivity ** 2,
+      b: -fit.b * sensitivity,
+      offset: fit.offset === undefined ? undefined : convert(fit.offset),
+    },
   };
 }
 

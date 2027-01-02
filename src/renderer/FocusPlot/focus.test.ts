@@ -13,6 +13,7 @@ import {
   parseFocusData,
   parseFocusFit,
   getSecFocusKeyword,
+  toSecondary,
 } from './focus';
 
 function keyword(values: unknown[]): Keyword {
@@ -63,6 +64,34 @@ describe('focus plot', () => {
   it('ignores the fits that failed', () => {
     const values = [12, -999, -999, -999, -999, -999, -999];
     expect(parseFocusFit(keyword(values))).toBeUndefined();
+  });
+
+  it('converts the results to the offsets of the secondary', () => {
+    // From a real exposure at APO. The last value is calculated by cherno.
+    const values = [162, 1.6, 1.561e-6, 0.0005714, 1.653, 0.871, 30.8];
+    const fit = parseFocusFit(keyword(values));
+    const data = keyword([162, 3, 1.614, -428, 6, 2.399, 566, 5, 1.708, 0]);
+    const points = parseFocusData(data);
+    const limits = getLimits(data, points);
+    const converted = toSecondary(points, limits, fit, 5.94);
+
+    expect(converted.fit?.offset).toBeCloseTo(30.8, 1);
+    expect(converted.fit?.fwhm).toBe(1.6);
+    expect(converted.points.map(({ x }) => x)).toEqual([
+      428 / 5.94,
+      -566 / 5.94,
+      0,
+    ]);
+    expect(converted.limits).toEqual({
+      x: [-616 / 5.94, 478 / 5.94],
+      y: limits.y,
+    });
+    // The curve is the same one, seen from the other side.
+    const original = fitCurve(fit!, limits.x).y.toReversed();
+    fitCurve(converted.fit!, converted.limits.x).y.forEach((y, i) =>
+      expect(y).toBeCloseTo(original[i])
+    );
+    expect(toSecondary([], limits, undefined, 5.94).fit).toBeUndefined();
   });
 
   it('uses the keyword of each observatory', () => {

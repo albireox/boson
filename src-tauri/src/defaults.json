@@ -143,7 +143,7 @@
     "focus_plot": {
       "width": 620,
       "height": 420,
-      "minWidth": 400,
+      "minWidth": 530,
       "minHeight": 300
     },
     "FPS": {
@@ -393,6 +393,10 @@
       "rms": { "warning": 0.5, "error": 1 },
       "fwhm": { "warning": 1.5, "error": 2.5 }
     }
+  },
+  "focusPlot": {
+    "units": "secondary",
+    "sensitivity": { "APO": 5.94, "LCO": 7.25 }
   },
   "hal": {
     "allowGotoFieldAutoMode": true,

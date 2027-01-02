@@ -8,6 +8,7 @@
 import { useStore } from 'renderer/hooks';
 import type { Limits } from 'renderer/guiderStatus';
 import BooleanOption from 'renderer/Preferences/components/BooleanOption';
+import MenuOption from 'renderer/Preferences/components/MenuOption';
 import NumberOption from 'renderer/Preferences/components/NumberOption';
 import Pane from 'renderer/Preferences/components/Pane';
 import {
@@ -72,6 +73,26 @@ export default function GuiderPane() {
             description='Only those of the guide RMS. Also in the guide monitor window.'
             param='guider.showRmsLimits'
           />
+        </SettingList>
+      </Section>
+      <Section title='Focus plot'>
+        <SettingList>
+          <MenuOption
+            title='Units of the offsets'
+            description='Those of the secondary are the ones in the guider. Also in the focus plot window.'
+            option='focusPlot.units'
+            values={['secondary', 'focalPlane']}
+            labels={['Secondary', 'Focal plane']}
+          />
+          {['APO', 'LCO'].map((observatory) => (
+            <NumberOption
+              key={observatory}
+              title={`Focus sensitivity at ${observatory}`}
+              description='How much the focal plane moves for each micron of the secondary. It must be focus_sensitivity in the configuration of cherno.'
+              param={`focusPlot.sensitivity.${observatory}`}
+              min={0.1}
+            />
+          ))}
         </SettingList>
       </Section>
       <Section title='Images'>

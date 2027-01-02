@@ -17,8 +17,18 @@ import { useXScale, useYScale } from '@mui/x-charts/hooks';
 import { LinePlot } from '@mui/x-charts/LineChart';
 import { ScatterPlot } from '@mui/x-charts/ScatterChart';
 import React from 'react';
-import { BosonHeader, Value, WindowTitle } from 'renderer/components';
-import { useIsCurrent, useKeywords, useObservatory } from 'renderer/hooks';
+import {
+  BosonHeader,
+  SegmentedControl,
+  Value,
+  WindowTitle,
+} from 'renderer/components';
+import {
+  useIsCurrent,
+  useKeywords,
+  useObservatory,
+  useStore,
+} from 'renderer/hooks';
 import { getNumber } from 'renderer/keywords';
 import {
   fitCurve,
@@ -27,7 +37,19 @@ import {
   parseFocusData,
   parseFocusFit,
   getSecFocusKeyword,
+  toSecondary,
+  type Units,
 } from './focus';
+
+const UNITS: Record<Units, string> = {
+  secondary: 'Secondary',
+  focalPlane: 'Focal plane',
+};
+
+const DESCRIPTIONS: Record<Units, string> = {
+  secondary: 'Microns that the secondary has to move, as in the guider',
+  focalPlane: 'Microns at the focal plane, as the heights of the cameras',
+};
 
 /** The radius of the points, with space for the number of the camera. */
 const MARKER_SIZE = 8;
@@ -140,7 +162,14 @@ export default function FocusPlot() {
   const { palette } = theme;
   const clipId = React.useId();
   const isCurrent = useIsCurrent();
-  const secFocusName = getSecFocusKeyword(useObservatory());
+  const observatory = useObservatory();
+  const secFocusName = getSecFocusKeyword(observatory);
+  const [units, setUnits] = useStore<Units>('focusPlot.units');
+  const [sensitivities] = useStore<Partial<Record<string, number>>>(
+    'focusPlot.sensitivity'
+  );
+  const sensitivity = sensitivities[observatory];
+  const shownUnits = sensitivity ? units : 'focalPlane';
   const keywords = useKeywords([
     'cherno.focus_data',
     'cherno.focus_fit',
@@ -148,14 +177,21 @@ export default function FocusPlot() {
   ]);
 
   const data = keywords['cherno.focus_data'];
-  const points = parseFocusData(data);
-  const limits = getLimits(data, points);
+  const measured = parseFocusData(data);
+  const original = {
+    points: measured,
+    limits: getLimits(data, measured),
+    fit: parseFocusFit(keywords['cherno.focus_fit']),
+  };
+  const { points, limits, fit } =
+    shownUnits === 'secondary' && sensitivity
+      ? toSecondary(original.points, original.limits, original.fit, sensitivity)
+      : original;
   const exposure = getNumber(data);
   const pointColor = isCurrent(data)
     ? palette.info.main
     : palette.text.disabled;
 
-  const fit = parseFocusFit(keywords['cherno.focus_fit']);
   const curve = fit && fitCurve(fit, limits.x);
   // The focus is not fitted in all the exposures, so it can be from a previous one.
   const isFitCurrent =
@@ -184,6 +220,16 @@ export default function FocusPlot() {
         <Typography variant='caption' color='textSecondary' noWrap>
           Exposure #{exposure ?? '?'}
         </Typography>
+        <Box sx={{ pl: 1, flexShrink: 0 }}>
+          <SegmentedControl
+            label='Units of the offsets'
+            options={UNITS}
+            descriptions={DESCRIPTIONS}
+            disabledOptions={sensitivity ? [] : ['secondary']}
+            value={shownUnits}
+            onChange={(value) => setUnits(value as Units)}
+          />
+        </Box>
       </BosonHeader>
       <Box sx={{ display: 'flex', flexGrow: 1, minHeight: 0, px: 2, py: 1.5 }}>
         <Paper
@@ -260,7 +306,7 @@ export default function FocusPlot() {
                     { dataIndex }: { dataIndex: number }
                   ) =>
                     value &&
-                    `${points[dataIndex]?.camera}: offset ${value.x} μm, FWHM ${value.y.toFixed(2)}″`,
+                    `${points[dataIndex]?.camera}: offset ${value.x.toFixed(shownUnits === 'secondary' ? 1 : 0)} μm, FWHM ${value.y.toFixed(2)}″`,
                 },
               ]}
               xAxis={[
@@ -269,7 +315,7 @@ export default function FocusPlot() {
                   data: curve?.x,
                   min: limits.x[0],
                   max: limits.x[1],
-                  label: 'Offset (μm)',
+                  label: `${UNITS[shownUnits]} offset (μm)`,
                   height: 48,
                   tickLabelStyle,
                   // Without separators, as in the rest of the values.

@@ -8,6 +8,7 @@
 
 ### ✨ Improved
 
+- The _Focus plot_ window can show the offsets in microns of the secondary, as the focus in the _Guider_ window, or at the focal plane. The secondary is now the default. The factors between them are in the _Guider_ preferences.
 - The _GFAs_ section of the _FPS_ window has a button to update the status and the power of the cameras. The button at the top of the window also updates them, and the FVC.
 
 ### 🔧 Fixed
