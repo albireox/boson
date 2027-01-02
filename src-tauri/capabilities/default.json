@@ -23,6 +23,7 @@
     "focus_plot",
     "FPS",
     "function_log",
+    "fvc",
     "gfa_focus_sweep",
     "guide_monitor",
     "guider",

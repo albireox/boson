@@ -44,9 +44,9 @@ const CAN_ACTIVATE: &str = "can-activate-accel";
 
 /// The shortcuts of the items, by ID. Those of the windows are `Shift` and a letter of their
 /// name, or `Alt` if it is already used. Do not use those of the system: in macOS
-/// `Cmd+Shift+Q` closes the session and `Cmd+Alt+D` hides the Dock, and in Linux
-/// `Ctrl+Shift+U` writes a character, and `Ctrl+Alt+T` and `Ctrl+Alt+L` open a terminal and
-/// lock the screen.
+/// `Cmd+Shift+Q` closes the session, `Cmd+Alt+D` hides the Dock, and `Cmd+Shift+V` pastes
+/// without format, and in Linux `Ctrl+Shift+U` writes a character, and `Ctrl+Alt+T` and
+/// `Ctrl+Alt+L` open a terminal and lock the screen.
 const SHORTCUTS: &[(&str, &str)] = &[
     (PREFERENCES, "CmdOrCtrl+,"),
     (CHECK_UPDATES, "CmdOrCtrl+Alt+U"),
@@ -65,6 +65,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("ephemeris", "CmdOrCtrl+Alt+E"),
     ("focus_plot", "CmdOrCtrl+Shift+P"),
     ("FPS", "CmdOrCtrl+Shift+F"),
+    ("fvc", "CmdOrCtrl+Alt+V"),
     ("guide_monitor", "CmdOrCtrl+Alt+G"),
     ("guider", "CmdOrCtrl+Shift+G"),
     ("HAL", "CmdOrCtrl+Shift+H"),
@@ -203,6 +204,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .item(&item("HAL", "HAL")?)
         .item(&item("configuration", "Configuration")?)
         .item(&item("snapshots", "Snapshots")?)
+        .item(&item("fvc", "FVC")?)
         .separator()
         // Guiding and focus.
         .item(&item("guider", "Guider")?)

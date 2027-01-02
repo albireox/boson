@@ -13,6 +13,8 @@ export interface SegmentedControlProps {
   options: Record<string, string>;
   /** The tooltips of the options that need one. */
   descriptions?: Record<string, string>;
+  /** Those that cannot be selected now. */
+  disabledOptions?: readonly string[];
   value: string;
   onChange: (value: string) => void;
 }
@@ -20,6 +22,7 @@ export interface SegmentedControlProps {
 /** A radio group in which the options are next to each other in a box. */
 export default function SegmentedControl(props: SegmentedControlProps) {
   const { label, options, descriptions, value, onChange } = props;
+  const { disabledOptions = [] } = props;
 
   return (
     <RadioGroup
@@ -43,6 +46,7 @@ export default function SegmentedControl(props: SegmentedControlProps) {
           <FormControlLabel
             value={option}
             label={text}
+            disabled={disabledOptions.includes(option)}
             // The button is not visible, but it is what receives the focus.
             control={<Radio sx={{ position: 'absolute', opacity: 0 }} />}
             slotProps={{ typography: { variant: 'button' } }}
@@ -55,6 +59,7 @@ export default function SegmentedControl(props: SegmentedControlProps) {
                 borderRadius: 0.75,
                 color: 'text.secondary',
                 '&:hover': { color: 'text.primary' },
+                '&.Mui-disabled': { color: 'text.disabled' },
                 '&:has(.Mui-focusVisible)': {
                   outline: 2,
                   outlineColor: 'text.secondary',

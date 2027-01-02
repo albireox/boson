@@ -21,6 +21,7 @@ import React from 'react';
 import { fetchFile, openInDs9 } from 'renderer/api';
 import { HeaderIconButton } from 'renderer/components';
 import { useFeedback } from 'renderer/hooks';
+import loadImage from './loadImage';
 import { getCameraLabel, getImageLabel, getSnapshotPath } from './files';
 
 /** How to show an image, as it is in the configuration. */
@@ -45,8 +46,18 @@ export interface FitsFrameProps {
    * previous image.
    */
   path: string | null;
-  /** The width and height, in pixels. */
-  size: number;
+  /**
+   * Downloads the image itself, for the cameras that do not have a smaller version. It can
+   * take several seconds.
+   */
+  isFullSize?: boolean;
+  /**
+   * Path of the processed version of the image, if there is or will be one. Until it exists
+   * it shows the one in `path`.
+   */
+  processedPath?: string;
+  /** The width and height, in pixels or as a percentage of its container. */
+  size: number | string;
   options: ImageOptions;
   /** The camera is not in the last exposure, so the image is from a previous one. */
   outdated?: boolean;
@@ -54,9 +65,9 @@ export interface FitsFrameProps {
   /** Whether it is the only image shown. */
   expanded?: boolean;
   hidden?: boolean;
-  onClick: () => void;
-  /** Expands the image, or restores its size. */
-  onExpand: () => void;
+  onClick?: () => void;
+  /** Expands the image, or restores its size. Without it there is no button. */
+  onExpand?: () => void;
   ref?: React.Ref<FitsFrameHandle>;
 }
 
@@ -91,6 +102,7 @@ function formatPixel({ x, y, value }: Pixel) {
 export default function FitsFrame(props: FitsFrameProps) {
   const { display, path, size, options, outdated, ref } = props;
   const { selected, expanded, hidden, onClick, onExpand } = props;
+  const { isFullSize = false, processedPath } = props;
   const { colormap, scale, scalelim } = options;
 
   const name = getCameraLabel(display);
@@ -100,6 +112,7 @@ export default function FitsFrame(props: FitsFrameProps) {
   const [error, setError] = React.useState<string | null>(null);
   /** The path of the image that is visible. */
   const [shown, setShown] = React.useState<string | null>(null);
+  const shownPath = React.useRef<string | null>(null);
   const [pixel, setPixel] = React.useState<Pixel | null>(null);
 
   React.useEffect(() => {
@@ -120,26 +133,38 @@ export default function FitsFrame(props: FitsFrameProps) {
     if (!path) return undefined;
 
     let active = true;
-    fetchFile(getSnapshotPath(path))
-      .then((data) => {
-        // There may be a newer image.
-        if (!active) return;
-        viewer.current?.setImage(readImage(readFits(data)));
-        setShown(path);
-        setError(null);
-      })
-      .catch((reason: unknown) => {
-        if (!active) return;
-        viewer.current?.setImage(null);
-        setShown(null);
-        setError(reason instanceof Error ? reason.message : String(reason));
-      });
+    const show = async (newPath: string) => {
+      const data = await fetchFile(
+        isFullSize ? newPath : getSnapshotPath(newPath)
+      );
+      // There may be a newer image.
+      if (!active) return;
+      viewer.current?.setImage(readImage(readFits(data)));
+      shownPath.current = newPath;
+      setShown(newPath);
+      setError(null);
+    };
+    loadImage({
+      path,
+      processedPath,
+      isShown: shownPath.current === path,
+      show,
+      isActive: () => active,
+    }).catch((reason: unknown) => {
+      if (!active) return;
+      viewer.current?.setImage(null);
+      shownPath.current = null;
+      setShown(null);
+      setError(reason instanceof Error ? reason.message : String(reason));
+    });
     return () => {
       active = false;
     };
-  }, [path]);
+  }, [path, processedPath, isFullSize]);
 
-  const lastPath = path ?? shown;
+  const isProcessed = shown !== null && shown === processedPath;
+  const lastPath = isProcessed ? shown : (path ?? shown);
+  const isLoading = isFullSize && lastPath !== shown && !error;
 
   React.useImperativeHandle(
     ref,
@@ -202,6 +227,8 @@ export default function FitsFrame(props: FitsFrameProps) {
       >
         {getImageLabel(shown) ?? name}
         {outdated && (shown ? ' (previous exposure)' : ' (no image)')}
+        {isLoading &&
+          (shown ? ' (loading the next image)' : ' (loading the image)')}
         {error && (
           <Box component='span' sx={{ color: 'error.main' }}>
             {' '}
@@ -233,13 +260,15 @@ export default function FitsFrame(props: FitsFrameProps) {
             }}
           />
         )}
-        <HeaderIconButton
-          // It moves after a click, and the tooltip of the same element would stay open.
-          key={String(expanded)}
-          Icon={expanded ? Minimize2 : Maximize2}
-          label={expanded ? 'Show all the images' : `Expand ${name}`}
-          onClick={onExpand}
-        />
+        {onExpand && (
+          <HeaderIconButton
+            // It moves after a click, and the tooltip of the same element would stay open.
+            key={String(expanded)}
+            Icon={expanded ? Minimize2 : Maximize2}
+            label={expanded ? 'Show all the images' : `Expand ${name}`}
+            onClick={onExpand}
+          />
+        )}
       </Stack>
       {pixel && (
         <Typography

@@ -2,6 +2,10 @@
 
 ## Next release
 
+### 🚀 New
+
+- The _FVC_ window, in the _Tools_ menu, shows the last image of the last FVC loop, the plots of its analysis, and its results: the RMS and how much it has decreased, the 90th percentile, and how many robots are on target. The plots and the results are available when the loop ends, and then the image is the processed one, without the dark.
+
 ### ✨ Improved
 
 - The _GFAs_ section of the _FPS_ window has a button to update the status and the power of the cameras. The button at the top of the window also updates them, and the FVC.

@@ -24,6 +24,12 @@ const GFA1 = '/data/gcam/1/gimg-gfa1n-0042.fits';
 
 it('labels the images with the camera and the number', () => {
   expect(getImageLabel(GFA1)).toBe('GFA1n: 0042');
+  expect(getImageLabel('/data/fcam/1/fimg-fvc1s-0005.fits')).toBe(
+    'FVC1s: 0005'
+  );
+  expect(getImageLabel('/data/fcam/1/proc-fimg-fvc1s-0005.fits')).toBe(
+    'FVC1s: 0005 (processed)'
+  );
   expect(getImageLabel('/data/image.fits')).toBeUndefined();
   expect(getImageLabel(null)).toBeUndefined();
 });

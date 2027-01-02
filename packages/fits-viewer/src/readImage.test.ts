@@ -7,7 +7,8 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 import decodeRice from './decodeRice';
-import { GZIP_1, GZIP_2, RICE_1 } from './fixtures';
+import { GZIP_1, GZIP_2, QUANTIZED, RICE_1 } from './fixtures';
+import Header from './Header';
 import readFits from './readFits';
 import readImage from './readImage';
 
@@ -111,6 +112,36 @@ describe('readImage', () => {
       return y < 10 ? noise : 1000 + (noise % 50);
     });
     expect(read(decode(RICE_1)).pixels).toEqual(expected);
+  });
+
+  it('reads quantised images', () => {
+    const { pixels, header } = read(decode(QUANTIZED));
+    expect(pixels).toBeInstanceOf(Float32Array);
+    expect(pixels).toHaveLength(384);
+    pixels.forEach((value, i) => {
+      const [x, y] = [i % 24, Math.floor(i / 24)];
+      if (y === 5 && x === 2) expect(value).toBeNaN();
+      else if (y === 3) expect(value).toBe(7.25);
+      else {
+        const expected = 1000 + ((x * 7919 + y * 104729) % 50) / 4;
+        // It is rounded to a fraction of the noise.
+        expect(Math.abs(value - expected)).toBeLessThan(0.5);
+      }
+    });
+    expect(header.get('BITPIX')).toBe(-32);
+    expect(header.get('ZBLANK')).toBeUndefined();
+
+    const dithered = readFits(decode(QUANTIZED));
+    dithered[1].header.cards.push({
+      keyword: 'ZQUANTIZ',
+      value: 'SUBTRACTIVE_DITHER_1',
+      comment: '',
+    });
+    const other = {
+      ...dithered[1],
+      header: new Header(dithered[1].header.cards),
+    };
+    expect(() => readImage([other])).toThrow('are not supported');
   });
 
   it.each([

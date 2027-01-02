@@ -219,6 +219,12 @@
       "minWidth": 600,
       "minHeight": 580
     },
+    "fvc": {
+      "width": 800,
+      "height": 900,
+      "minWidth": 720,
+      "minHeight": 580
+    },
     "status": {
       "width": 950,
       "height": 650,
@@ -417,6 +423,11 @@
   },
   "fps": {
     "animate": true
+  },
+  "fvc": {
+    "colormap": "heat",
+    "scale": "linear",
+    "scalelim": "zscale"
   },
   "bossMonitor": {
     "minutes": 30

@@ -127,14 +127,16 @@ function Message({ children }: { children: React.ReactNode }) {
 
 interface PdfViewerProps extends ViewProps {
   path: string;
-  searchText: string;
+  /** The positioner to find, if any. */
+  searchText?: string;
 }
 
 /**
  * Downloads and shows a PDF. Use the wheel to zoom, and drag to move it. Use the path as
  * key.
  */
-export default function PdfViewer({ path, ...rest }: PdfViewerProps) {
+export default function PdfViewer(props: PdfViewerProps) {
+  const { path, searchText = '', ...rest } = props;
   const pdf = usePdf(path);
   const [size, setSize] = React.useState<Size>({ width: 0, height: 0 });
 
@@ -157,7 +159,7 @@ export default function PdfViewer({ path, ...rest }: PdfViewerProps) {
     }
     if ('error' in pdf) return <Message>{pdf.error}</Message>;
     if (size.width === 0 || size.height === 0) return null;
-    return <PdfPage {...pdf} size={size} {...rest} />;
+    return <PdfPage {...pdf} size={size} searchText={searchText} {...rest} />;
   };
 
   return (

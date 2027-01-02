@@ -57,7 +57,8 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `Lamps/` — The calibration lamps at LCO, from `lcolamps` and `lcotcc`.
   - `GuideMonitor/` — The RMS and corrections of the guider over time. `iterations.ts` joins the keywords of each exposure, by their order, and calculates the ranges of the plots.
   - `KeywordViewer/` — The window with all the keywords. It is the only one that asks for the changes periodically, with `getKeywordChanges`, instead of using `useKeywords`. The directory cannot be `Keywords/`, since in macOS it would be the same name as `keywords.ts`.
-  - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider and collimate windows.
+  - `FitsFrame/` — A component to show FITS images and the buttons to control them, used by the guider, collimate, and FVC windows. `loadImage.ts` shows the processed version of an image when it is available.
+  - `Fvc/` — The last loop of the FVC: its last image, and the plots and results of its analysis, which are only shown when the command ends. `model.ts` decides the state of the loop, from the replies of its command and the order of the keywords, and `useLoop.ts` checks if the plots exist when the order is not known. The plots use the `PdfViewer` of `Snapshots/`.
   - `scripts/` — The windows in the _Scripts_ menu, and what only they use. A new one goes here.
     - `LogFunction/`, `LoopCommands/`, `TestActors/`, `Versions/` — Windows based on scripts of STUI. `LogFunction/EventTracker.ts` finds the events in the replies, and `LoopCommands/LoopRunner.ts` sends the commands of a loop.
     - `AltitudeCalculator/` — The position in the sky of a target at some time. `calculator.ts` has the logic, with the calculations of `Slew/` and `Ephemeris/`, and the plot is that of `Ephemeris/`.
@@ -77,7 +78,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
   - `version.ts` — Compares the versions of the actors.
   - `profile.ts` — The connection profiles, with `hooks/useProfiles.ts`, used by the main window and the preferences.
   - `gfaExposure.ts` — The exposures of the guide cameras, with `hooks/useGfaExposure.ts` and `components/GfaExposureProgress.tsx`, used by the guider and collimate windows.
-  - `panZoom.ts` — The part that is visible of something that can be zoomed and moved with the mouse, with `hooks/usePanZoom.ts`. Used by the FPS and snapshots windows. The FITS images have their own in `fits-viewer`.
+  - `panZoom.ts` — The part that is visible of something that can be zoomed and moved with the mouse, with `hooks/usePanZoom.ts`. Used by the FPS, snapshots, and FVC windows. The FITS images have their own in `fits-viewer`.
   - `theme/` — The style of the application. `colors.ts` has the colours of the default theme for each mode, `themes.ts` the rest of the themes that the user can choose, and `theme.ts` the MUI theme.
   - `components/`, `hooks/` — Shared components and hooks.
 - `packages/boson-script/` — The interface for the external scripts, and examples of the commands that they can send. See its `README.md`. The scripts, and everything to write them, are in [boson-scripts](https://github.com/sdss/boson-scripts).

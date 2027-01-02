@@ -69,7 +69,7 @@ export function getImageHeader(header: Header) {
     } else if (keyword === 'ZTENSION') {
       cards.push({ ...card, keyword: 'XTENSION' });
     } else if (
-      !/^Z(IMAGE|SIMPLE|EXTEND|BLOCKED|CMPTYPE|TILE\d+|NAME\d+|VAL\d+|HECKSUM|DATASUM|QUANTIZ|DITHER0)$/.test(
+      !/^Z(IMAGE|SIMPLE|EXTEND|BLOCKED|CMPTYPE|TILE\d+|NAME\d+|VAL\d+|HECKSUM|DATASUM|QUANTIZ|DITHER0|BLANK|SCALE|ZERO)$/.test(
         keyword
       )
     ) {
@@ -90,6 +90,24 @@ function writeElements(elements: Int32Array, size: number, tile: Uint8Array) {
   }
 }
 
+/**
+ * Calculates the values with decimals from the integers, as `writeElements`. See section
+ * 10.2 of the standard.
+ */
+function writeQuantized(
+  elements: Int32Array,
+  { scale, zero, blank }: { scale: number; zero: number; blank: unknown },
+  size: number,
+  tile: Uint8Array
+) {
+  const view = new DataView(tile.buffer, tile.byteOffset, tile.byteLength);
+  for (let i = 0; i < elements.length; i += 1) {
+    const value = elements[i] === blank ? NaN : elements[i] * scale + zero;
+    if (size === 4) view.setFloat32(i * 4, value);
+    else view.setFloat64(i * 8, value);
+  }
+}
+
 /** The value of a parameter of the algorithm, which are pairs of keywords. */
 function getParameter(header: Header, name: string, defaultValue: number) {
   const card = header.cards.find(
@@ -98,6 +116,14 @@ function getParameter(header: Header, name: string, defaultValue: number) {
   return card
     ? header.getNumber(card.keyword.replace('ZNAME', 'ZVAL'))
     : defaultValue;
+}
+
+/** The length of a tile, and its position in the heap. */
+function getLocation(view: DataView, row: number, { offset, type }: Column) {
+  const start = row + offset;
+  return type === 'P'
+    ? [view.getUint32(start), view.getUint32(start + 4)]
+    : [Number(view.getBigUint64(start)), Number(view.getBigUint64(start + 8))];
 }
 
 /** Uncompresses the first plane of the image, and returns it as it would be in a file. */
@@ -113,11 +139,26 @@ export function uncompress({ header, data }: Extension) {
   if (!column || (column.type !== 'P' && column.type !== 'Q')) {
     throw new Error('The compressed image is not valid');
   }
-  // The algorithm is only for integers. Those with decimals are rounded before.
+  // The algorithm is only for integers. Those with decimals are rounded before, with a
+  // different scale for each tile.
   const bitpix = header.getNumber('ZBITPIX');
-  if (columns.has('ZSCALE') || (isRice && bitpix < 0)) {
-    throw new Error('Images with quantised values are not supported');
+  const scaleColumn = columns.get('ZSCALE');
+  const zeroColumn = columns.get('ZZERO');
+  const isQuantized = scaleColumn !== undefined || (isRice && bitpix < 0);
+  const method = header.get('ZQUANTIZ') ?? 'NO_DITHER';
+  if (
+    isQuantized &&
+    (!isRice ||
+      bitpix > 0 ||
+      method !== 'NO_DITHER' ||
+      scaleColumn?.type !== 'D' ||
+      zeroColumn?.type !== 'D')
+  ) {
+    throw new Error('Images quantised in this way are not supported');
   }
+  // The tiles that cannot be rounded, for example if all their values are the same.
+  const exactColumn = columns.get('GZIP_COMPRESSED_DATA');
+  const blank = header.get('ZBLANK');
   const pixelSize = getParameter(header, 'BYTEPIX', 4);
   const blockSize = getParameter(header, 'BLOCKSIZE', 32);
 
@@ -137,14 +178,11 @@ export function uncompress({ header, data }: Extension) {
   let row = 0;
   for (let y = 0; y < height; y += tileHeight) {
     for (let x = 0; x < width; x += tileWidth) {
-      const start = row * rowSize + column.offset;
-      const [length, offset] =
-        column.type === 'P'
-          ? [view.getUint32(start), view.getUint32(start + 4)]
-          : [
-              Number(view.getBigUint64(start)),
-              Number(view.getBigUint64(start + 8)),
-            ];
+      let [length, offset] = getLocation(view, row * rowSize, column);
+      const isExact = length === 0 && isQuantized && exactColumn !== undefined;
+      if (isExact) {
+        [length, offset] = getLocation(view, row * rowSize, exactColumn);
+      }
       if (length === 0) {
         throw new Error(
           'The compressed image has tiles that are not supported'
@@ -157,10 +195,19 @@ export function uncompress({ header, data }: Extension) {
       const elements = columnsInTile * rowsInTile;
       const compressed = data.subarray(heap + offset, heap + offset + length);
       let tile = buffer.subarray(0, elements * size);
-      if (isRice) {
+      if (isRice && !isExact) {
         const values = integers.subarray(0, elements);
         decodeRice(compressed, values, pixelSize, blockSize);
-        writeElements(values, size, tile);
+        if (isQuantized && scaleColumn && zeroColumn) {
+          const scaling = {
+            scale: view.getFloat64(row * rowSize + scaleColumn.offset),
+            zero: view.getFloat64(row * rowSize + zeroColumn.offset),
+            blank,
+          };
+          writeQuantized(values, scaling, size, tile);
+        } else {
+          writeElements(values, size, tile);
+        }
       } else {
         tile = gunzipSync(compressed, { out: tile });
       }

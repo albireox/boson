@@ -81,10 +81,13 @@ function OptionMenu<T extends string>(props: OptionMenuProps<T>) {
 export interface ImageToolbarProps {
   onZoom: (direction: 'in' | 'out') => void;
   onReset: () => void;
+  /** The section of the configuration with the options. */
+  section?: 'guider' | 'fvc';
 }
 
 /** The buttons that change how all the images, or the selected one, are shown. */
-export default function ImageToolbar({ onZoom, onReset }: ImageToolbarProps) {
+export default function ImageToolbar(props: ImageToolbarProps) {
+  const { onZoom, onReset, section = 'guider' } = props;
   return (
     <Stack direction='row' sx={{ alignItems: 'center', flexShrink: 0 }}>
       <HeaderIconButton
@@ -107,21 +110,21 @@ export default function ImageToolbar({ onZoom, onReset }: ImageToolbarProps) {
         name='limits'
         label='Limits'
         Icon={SunDim}
-        param='guider.scalelim'
+        param={`${section}.scalelim`}
         options={LIMITS}
       />
       <OptionMenu
         name='scale'
         label='Scale'
         Icon={Contrast}
-        param='guider.scale'
+        param={`${section}.scale`}
         options={SCALES}
       />
       <OptionMenu
         name='colormap'
         label='Colour map'
         Icon={Palette}
-        param='guider.colormap'
+        param={`${section}.colormap`}
         options={COLORMAPS}
         getPreview={(option) => <ColormapPreview colormap={option} />}
       />
