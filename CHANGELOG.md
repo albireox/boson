@@ -4,7 +4,7 @@
 
 ### 🚀 New
 
-- The _FVC_ window, in the _Tools_ menu, shows the last image of the last FVC loop, the plots of its analysis, and its results: the RMS and how much it has decreased, the 90th percentile, and how many robots are on target. The plots and the results are available when the loop ends, and then the image is the processed one, without the dark.
+- The _FVC_ window, in the _Tools_ menu, shows the last image of the last FVC loop, the plots of its analysis, and its results: the RMS and how much it has decreased, the 90th percentile, and how many robots are on target. The plots and the results are available when the loop ends, and then the image is the processed one, without the dark. The FVC snapshots are labelled as such, since their results compare the robots with the positions that they report.
 
 ### ✨ Improved
 

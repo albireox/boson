@@ -11,6 +11,7 @@ import {
   type FvcKeywords,
   getAvailableChoice,
   getImageName,
+  getLoopKind,
   getLoopState,
   getMetrics,
   getPlotPath,
@@ -187,6 +188,33 @@ describe('state of the loop', () => {
   });
 });
 
+describe('type of the loop', () => {
+  const create = (path: string, kind: string): FvcKeywords => {
+    const all = receive(['filename', PATH], ...RESULTS);
+    const image = all['jaeger.fvc_filename'] as Keyword;
+    return { ...all, 'boson.fvcImage': { ...image, values: [path, kind] } };
+  };
+
+  it('is that of the command of the image', () => {
+    expect(getLoopKind(create(PATH, 'snapshot'))).toBe('snapshot');
+    expect(getLoopKind(create(PATH, 'loop'))).toBe('loop');
+    expect(getLoopKind(create(PATH, '?'))).toBe('unknown');
+    expect(getLoopKind(create('/b.fits', 'snapshot'))).toBe('unknown');
+    expect(getLoopKind(receive(['filename', PATH]))).toBe('unknown');
+    expect(getLoopKind({})).toBe('unknown');
+  });
+
+  it('changes the descriptions of the results, but not their values', () => {
+    const loop = getMetrics(create(PATH, 'loop'), 'done');
+    const snapshot = getMetrics(create(PATH, 'snapshot'), 'done');
+    expect(snapshot.map(({ value }) => value)).toEqual(
+      loop.map(({ value }) => value)
+    );
+    expect(snapshot[0].description).toContain('that they report');
+    expect(loop[0].description).toContain('their targets');
+  });
+});
+
 describe('metrics', () => {
   it('formats the results', () => {
     expect(getValues(receive(['filename', PATH], ...RESULTS))).toEqual([
@@ -196,7 +224,7 @@ describe('metrics', () => {
       '59.7%',
       'flex',
     ]);
-    expect(getValues({})).toEqual(KEYWORDS.slice(1).map(() => '?'));
+    expect(getValues({})).toEqual(KEYWORDS.slice(1, 6).map(() => '?'));
     expect(
       getValues(receive(['filename', PATH], ['percent_reached', null]))
     ).toEqual(['?', '-', '?', '?', '?']);

@@ -20,6 +20,7 @@ use tokio::task::AbortHandle;
 use tokio::time::Instant;
 
 use super::exposures::{self, ExposureTracker};
+use super::fvc::FvcTracker;
 use super::keywords::{Keyword, KeywordChanges, KeywordTracker, split_name};
 use super::session::{ConnectError, Replies, SendError, Session};
 use super::session_log::{SessionLog, Snapshot};
@@ -72,6 +73,7 @@ struct Inner {
     log: Mutex<ReplyLog>,
     keywords: Mutex<KeywordTracker>,
     exposures: Mutex<ExposureTracker>,
+    fvc: Mutex<FvcTracker>,
     actors: Mutex<ActorsByObservatory>,
 }
 
@@ -135,6 +137,7 @@ impl Client {
             }),
             keywords: Mutex::default(),
             exposures: Mutex::default(),
+            fvc: Mutex::default(),
             actors: Mutex::default(),
         }))
     }
@@ -330,11 +333,13 @@ impl Client {
         );
 
         // Before the actor can reply.
-        lock(&self.0.exposures).add_command(&Announcement {
+        let announcement = Announcement {
             command_id: command_id.clone(),
             actor: actor.to_string(),
             command: command_string.to_string(),
-        });
+        };
+        lock(&self.0.exposures).add_command(&announcement);
+        lock(&self.0.fvc).add_command(&announcement);
 
         if let Err(error) = session
             .send(actor, command_string, &command_id, &commander_id)
@@ -568,18 +573,22 @@ impl Client {
 
     fn handle_reply(&self, reply: ActorReply, name: &str) {
         let date = now();
-        let exposure_keywords = {
+        let created_keywords = {
             let mut exposures = lock(&self.0.exposures);
+            let mut fvc = lock(&self.0.fvc);
             if let Some(command) = &reply.announcement {
                 exposures.add_command(command);
+                fvc.add_command(command);
             }
-            exposures.add_reply(&reply)
+            let mut created = exposures.add_reply(&reply);
+            created.extend(fvc.add_reply(&reply));
+            created
         };
         {
             let mut keywords = lock(&self.0.keywords);
             keywords.add(&reply, date);
-            if !exposure_keywords.is_empty() {
-                keywords.add(&exposures::create_reply(exposure_keywords), date);
+            if !created_keywords.is_empty() {
+                keywords.add(&exposures::create_reply(created_keywords), date);
             }
         }
 

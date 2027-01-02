@@ -20,6 +20,7 @@ export const KEYWORDS = [
   'jaeger.fvc_perc_90',
   'jaeger.fvc_percent_reached',
   'jaeger.fvc_centroid_method',
+  'boson.fvcImage',
 ] as const;
 
 export type FvcKeywords = Partial<
@@ -37,6 +38,14 @@ export const PLOTS = {
 } as const;
 
 export type Plot = keyof typeof PLOTS;
+
+/** The command that took the image. */
+export type LoopKind =
+  | 'loop'
+  /** A loop with one iteration, in which the targets are the positions of the robots. */
+  | 'snapshot'
+  /** boson did not see the command. */
+  | 'unknown';
 
 /** What the window shows. */
 export type Choice = 'fits' | Plot;
@@ -151,6 +160,16 @@ export function getLoopState(
   return outcome === 'failed' ? 'failed' : 'done';
 }
 
+/** The type of the last loop, which the back-end gets from the command. See `fvc.rs`. */
+export function getLoopKind(keywords: FvcKeywords): LoopKind {
+  const image = keywords['boson.fvcImage'];
+  const path = getString(keywords['jaeger.fvc_filename']);
+  // It can be that of a previous image, if this one is from before connecting.
+  if (!path || getString(image) !== path) return 'unknown';
+  const kind = getString(image, 1);
+  return kind === 'loop' || kind === 'snapshot' ? kind : 'unknown';
+}
+
 /** Whether the plots and the results are those of the end of the loop. */
 export function isComplete(state: LoopState) {
   return state === 'done' || state === 'failed';
@@ -171,6 +190,7 @@ export interface Metric {
 /** The results of the last image of the loop, or none until it ends. */
 export function getMetrics(keywords: FvcKeywords, state: LoopState): Metric[] {
   const image = keywords['jaeger.fvc_filename'];
+  const isSnapshot = getLoopKind(keywords) === 'snapshot';
   const noValue = state === 'unknown' || state === 'none' ? '?' : '-';
 
   const getMetric = (
@@ -195,7 +215,9 @@ export function getMetrics(keywords: FvcKeywords, state: LoopState): Metric[] {
   const change = getMetric(
     'jaeger.fvc_deltarms',
     'RMS decrease',
-    'How much the RMS has decreased since the previous iteration',
+    isSnapshot
+      ? 'Snapshots do not have it, since they only have one iteration'
+      : 'How much the RMS has decreased since the previous iteration',
     formatNumber(2, ' μm')
   );
   if (isComplete(state)) {
@@ -210,20 +232,26 @@ export function getMetrics(keywords: FvcKeywords, state: LoopState): Metric[] {
     getMetric(
       'jaeger.fvc_rms',
       'RMS',
-      'RMS of the distances between the assigned robots and their targets',
+      isSnapshot
+        ? 'RMS of the distances between the measured positions of the robots and those that they report'
+        : 'RMS of the distances between the assigned robots and their targets',
       formatNumber(2, ' μm')
     ),
     change,
     getMetric(
       'jaeger.fvc_perc_90',
       '90th percentile',
-      'The distance to the target of 90% of the robots is less than this',
+      isSnapshot
+        ? 'The distance between the measured and the reported positions of 90% of the robots is less than this'
+        : 'The distance to the target of 90% of the robots is less than this',
       formatNumber(1, ' μm')
     ),
     getMetric(
       'jaeger.fvc_percent_reached',
       'On target',
-      'Robots that have reached their target',
+      isSnapshot
+        ? 'Robots that are where they report. It is not related to the targets of the configuration'
+        : 'Robots that have reached their target',
       formatNumber(1, '%')
     ),
     getMetric(

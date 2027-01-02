@@ -35,6 +35,7 @@ import {
   type Choice,
   getAvailableChoice,
   getImageName,
+  getLoopKind,
   getMetrics,
   getPlotPath,
   getProcessedPath,
@@ -81,6 +82,28 @@ const BADGES: Partial<Record<LoopState, Badge>> = {
   },
 };
 
+const SNAPSHOT_BADGES: typeof BADGES = {
+  running: {
+    text: 'Snapshot running',
+    description: 'The plots and the results are available when it ends',
+  },
+  done: {
+    text: 'Snapshot complete',
+    description:
+      'The results compare the measured positions of the robots with those that they report, and not with the configuration',
+  },
+  failed: {
+    text: 'Snapshot failed',
+    description: 'There was an error after analysing the image',
+    color: 'error',
+  },
+  missing: {
+    text: 'Snapshot not analysed',
+    description:
+      'There are no results for this image, for example because it does not have light',
+  },
+};
+
 function FvcView() {
   const isCurrent = useIsCurrent();
   const { showError } = useFeedback();
@@ -104,7 +127,8 @@ function FvcView() {
   // All the plots have the same axes, so keep the zoom to compare them.
   const [view, setView] = React.useState(FULL_VIEW);
   const frame = React.useRef<FitsFrameHandle>(null);
-  const badge = BADGES[state];
+  const kind = getLoopKind(keywords);
+  const badge = (kind === 'snapshot' ? SNAPSHOT_BADGES : BADGES)[state];
   const isImageCurrent = isCurrent(keywords['jaeger.fvc_filename']);
 
   return (
@@ -178,7 +202,14 @@ function FvcView() {
           </Value>
           <Box role='status' sx={{ display: 'flex' }}>
             {badge && (
-              <Tooltip title={badge.description} describeChild>
+              <Tooltip
+                title={
+                  kind === 'unknown' && isComplete(state)
+                    ? `${badge.description}. It may be a snapshot, since boson did not see the command`
+                    : badge.description
+                }
+                describeChild
+              >
                 <span>
                   <StatusBadge
                     text={badge.text}

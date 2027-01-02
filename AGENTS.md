@@ -17,6 +17,7 @@ The commands sent from `boson` move telescopes and instruments, so correctness m
     - `amqp/`, `tron/` — The implementation for each type of server. `session.rs` has the connection and `message.rs` the message format.
     - `keywords.rs` — The last value of each keyword, the history of a few of them, and the last value for each element (such as a positioner) of those that are sent once for each one.
     - `exposures.rs` — The numbers and flavours of the BOSS exposures, from the commands that start them and the state of the actors, as the keywords `boson.bossCurrent` and `boson.bossLast`. They are created by boson and do not exist in the server.
+    - `fvc.rs` — Whether each image of the FVC is from a loop or a snapshot, from the command, as the keyword `boson.fvcImage`, which does not exist in the server.
     - `session_log.rs` — All the replies since the connection was opened, in a temporary file, for _Download logs_.
     - `types.rs` — The types common to all the servers, and those shared with the front-end.
   - `src/commands.rs` — The functions that the front-end can call.
